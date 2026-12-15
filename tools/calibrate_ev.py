@@ -33,32 +33,61 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from mjpilot.core.state import Game                       # noqa: E402
 from mjpilot.agents.rule_ai import EV_DEFAULTS, RuleAI     # noqa: E402
 
+#: 风格权重不参与「EV 常数」覆盖：它们属于档案（`StyleSpec.ranges`），
+#: 要固定就用 `--home-params w_g=..,w_l=..`。否则 `ev_params` 会把风格采样结果冲掉
+#: （v0.3.1 第一次跑就踩了：steady 臂与 rational 臂数字完全一致）。
+STYLE_KEYS = ('w_g', 'w_l', 'nerve', 'tol')
+
 #: 坐标下降的候选值（每项只影响对应常数，其余保持当前值）。
 GRID: dict[str, list[float]] = {
     'kappa_g': [0.8, 1.0, 1.3],
     'kappa_w': [1.0, 1.2, 1.5],
     'kappa_u': [0.6, 0.8, 1.1],
-    'w_l': [0.8, 1.0, 1.2],
     'p_meld': [0.03, 0.05, 0.08],
     'f_base': [0.8, 0.9, 1.1],
     'pung_value': [0.4, 0.6, 0.9],
     'sacrifice': [0.6, 0.8, 1.2],
     'kappa_d': [0.2, 0.5, 0.9],
     'kappa_loose': [0.0, 0.3, 0.6],
+    'early_k': [0.0, 0.4, 0.8, 1.2],
+    'early_rounds': [4.0, 8.0, 12.0],
 }
 
-#: 座位映射：偶数局理性型坐 0/1，奇数局坐 2/3，抵消座位偏差。
-HOME = {0: {0: 'rational', 1: 'rational', 2: 'efficiency', 3: 'efficiency'},
-        1: {0: 'efficiency', 1: 'efficiency', 2: 'rational', 3: 'rational'}}
+#: 默认对阵：偶数局「主队」坐 0/1，奇数局坐 2/3，抵消庄家/座位偏差。
+#: `--home/--away` 可换（比如把主队换成 steady 看稳健型的净分）。
+HOME_DEFAULT = 'rational'
+AWAY_DEFAULT = 'efficiency'
 
 
-def play(seed: int, ev: dict, level: str = 'normal', budget: float | None = None) -> dict | None:
+def style_map(seed: int, home: str, away: str) -> dict[int, str]:
+    if seed % 2 == 0:
+        return {0: home, 1: home, 2: away, 3: away}
+    return {0: away, 1: away, 2: home, 3: home}
+
+
+def ev_params_for(ev: dict, home_params: dict | None = None) -> dict:
+    """把「EV 常数」与「风格权重」分开：风格权重属于档案，不能被常数覆盖。
+
+    v0.3.1 第一次跑标定时就踩了这个坑——`ev_params` 里带着 `w_g/w_l`，把档案采样出来的
+    权重整个冲掉，于是 steady 臂与 rational 臂的数字**一模一样**（240/273、63.0 步）。
+    要固定权重请显式走 `--home-params`。
+    """
+    params = {k: v for k, v in ev.items() if k not in STYLE_KEYS}
+    if home_params:
+        params.update(home_params)
+    return params
+
+
+def play(seed: int, ev: dict, level: str = 'normal', budget: float | None = None,
+         home: str = HOME_DEFAULT, away: str = AWAY_DEFAULT,
+         home_params: dict | None = None) -> dict | None:
     """打一局，返回该局统计；未正常结束返回 None。"""
-    styles = HOME[seed % 2]
+    styles = style_map(seed, home, away)
+    params = ev_params_for(ev, home_params)
     game = Game(seed=seed)
     agents = {
         seat: RuleAI(level, rng=random.Random(seed * 31 + seat), style=style,
-                     budget=budget, ev_params=ev if style == 'rational' else None)
+                     budget=budget, ev_params=params if style == home else None)
         for seat, style in styles.items()
     }
     steps = 0
@@ -72,27 +101,30 @@ def play(seed: int, ev: dict, level: str = 'normal', budget: float | None = None
         return None
     game.settle()
     delta = game.delta or {}
-    home = [s for s in range(4) if styles[s] == 'rational']
-    wins = {m: 0 for m in ('rational', 'efficiency')}
+    home_seats = [s for s in range(4) if styles[s] == home]
+    wins = {m: 0 for m in (home, away)}
     for rec in game.win_log:
         wins[styles[rec['seat']]] += 1
     return {
-        'net': sum(delta.get(s, 0) for s in home),
+        'net': sum(delta.get(s, 0) for s in home_seats),
         'liuju': bool(game.is_liuju()),
-        'wins_home': wins['rational'],
-        'wins_away': wins['efficiency'],
+        'wins_home': wins[home],
+        'wins_away': wins[away],
         'steps': steps,
         'errors': sum(a.stats['errors'] + a.stats['over_budget'] for a in agents.values()),
     }
 
 
-def evaluate(ev: dict, games: int, seed0: int, level: str, budget: float | None) -> dict:
+def evaluate(ev: dict, games: int, seed0: int, level: str, budget: float | None,
+             home: str = HOME_DEFAULT, away: str = AWAY_DEFAULT,
+             home_params: dict | None = None) -> dict:
     """跑 `games` 局，返回聚合指标与目标函数值。"""
     nets, steps, errs = [], [], 0
     liuju = wins_home = wins_away = played = 0
     t0 = time.perf_counter()
     for i in range(games):
-        rec = play(seed0 + i, ev, level=level, budget=budget)
+        rec = play(seed0 + i, ev, level=level, budget=budget,
+                   home=home, away=away, home_params=home_params)
         if rec is None:
             continue
         played += 1
@@ -125,10 +157,13 @@ def _fmt(ev: dict, res: dict) -> str:
 
 
 def calibrate(games: int, rounds: int, seed0: int, level: str,
-              budget: float | None, base_ev: dict, log=print) -> tuple[dict, dict]:
+              budget: float | None, base_ev: dict, log=print,
+              home: str = HOME_DEFAULT, away: str = AWAY_DEFAULT,
+              home_params: dict | None = None) -> tuple[dict, dict]:
     """坐标下降：逐个参数在候选值里挑目标函数最高的那个。"""
     ev = dict(base_ev)
-    res = evaluate(ev, games, seed0, level, budget)
+    kw = dict(home=home, away=away, home_params=home_params)
+    res = evaluate(ev, games, seed0, level, budget, **kw)
     log(f'基线 EV            {_fmt(ev, res)}')
     for rnd in range(1, rounds + 1):
         log(f'--- 第 {rnd} 轮 ---')
@@ -141,7 +176,7 @@ def calibrate(games: int, rounds: int, seed0: int, level: str,
                     continue
                 trial = dict(ev)
                 trial[key] = val
-                r = evaluate(trial, games, seed0, level, budget)
+                r = evaluate(trial, games, seed0, level, budget, **kw)
                 trials.append((val, r))
                 log(f'  {key}={val:<6} {_fmt(trial, r)}')
             for val, r in trials:
@@ -163,15 +198,25 @@ def main(argv=None) -> int:
     ap.add_argument('--level', default='normal', choices=['easy', 'normal', 'hard'])
     ap.add_argument('--budget', type=float, default=None, help='覆盖决策预算（秒）')
     ap.add_argument('--final-only', action='store_true', help='只按当前常数跑一遍验证')
+    ap.add_argument('--home', default=HOME_DEFAULT, help='主队风格（默认 rational）')
+    ap.add_argument('--away', default=AWAY_DEFAULT, help='客队风格（默认 efficiency）')
+    ap.add_argument('--home-params', default='', metavar='K=V,...',
+                    help='给主队固定几个 EV 参数（如 w_g=0.62,w_l=0.62），用于比较风格区间')
     ap.add_argument('--only', default='', metavar='KEYS',
                     help='只调这几个参数（逗号分隔，如 kappa_g,w_l），其余保持不动')
     ap.add_argument('--json', default=None, metavar='FILE', help='结果写 JSON')
     args = ap.parse_args(argv)
 
     ev = dict(EV_DEFAULTS)
+    home_params = {}
+    for part in (args.home_params or '').split(','):
+        if '=' in part:
+            k, v = part.split('=', 1)
+            home_params[k.strip()] = float(v)
+    kw = dict(home=args.home, away=args.away, home_params=home_params or None)
     if args.final_only:
-        res = evaluate(ev, args.games, args.seed, args.level, args.budget)
-        print(f'当前 EV_DEFAULTS ({args.games} 局) {_fmt(ev, res)}')
+        res = evaluate(ev, args.games, args.seed, args.level, args.budget, **kw)
+        print(f'当前 EV_DEFAULTS ({args.games} 局, {args.home} vs {args.away}) {_fmt(ev, res)}')
         out = {'ev': ev, 'result': res, 'mode': 'final-only'}
     else:
         global GRID
@@ -183,7 +228,7 @@ def main(argv=None) -> int:
                 return 2
             GRID = {k: GRID[k] for k in keep}
         ev, res = calibrate(args.games, args.rounds, args.seed, args.level,
-                            args.budget, ev)
+                            args.budget, ev, **kw)
         print('\n建议 EV_DEFAULTS：')
         for key in sorted(ev):
             flag = '' if ev[key] == EV_DEFAULTS.get(key) else '   # 改过'

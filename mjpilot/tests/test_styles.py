@@ -420,3 +420,34 @@ class TestProfileRounds(unittest.TestCase):
         self.assertEqual(games, 6)
         self.assertIn('rational', seen_styles)
         self.assertIn('efficiency', seen_styles)
+
+
+class TestCalibrationHarness(unittest.TestCase):
+    """标定工具的两个坑：常数不能覆盖风格权重；等权重时排序不变（数学事实）。"""
+
+    def test_ev_params_do_not_clobber_style_weights(self):
+        from tools.calibrate_ev import STYLE_KEYS, ev_params_for
+        from mjpilot.agents.rule_ai import EV_DEFAULTS
+
+        params = ev_params_for(dict(EV_DEFAULTS))
+        for key in STYLE_KEYS:
+            self.assertNotIn(key, params, f'{key} 属档案权重，不该出现在常数覆盖里')
+        self.assertIn('kappa_g', params)
+
+    def test_explicit_home_params_win(self):
+        from tools.calibrate_ev import ev_params_for
+        from mjpilot.agents.rule_ai import EV_DEFAULTS
+
+        params = ev_params_for(dict(EV_DEFAULTS), {'w_g': 0.62, 'w_l': 0.62})
+        self.assertEqual(params['w_g'], 0.62)
+        self.assertEqual(params['w_l'], 0.62)
+
+    def test_equal_weights_do_not_change_ranking(self):
+        """w_g == w_l 时整体缩放不改变决策：C(0.62) 与 D(0.68) 必须逐手一致。"""
+        game, _ = _play(seed=31)
+        view = game.view(0)
+        a = RuleAI('normal', rng=random.Random(9), style='rational',
+                   ev_params={'w_g': 0.62, 'w_l': 0.62})
+        b = RuleAI('normal', rng=random.Random(9), style='rational',
+                   ev_params={'w_g': 0.68, 'w_l': 0.68})
+        self.assertEqual(a.decide(view), b.decide(view))

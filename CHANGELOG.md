@@ -3,6 +3,17 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.3.2 — 2026-12-15
+
+共 1 条。
+
+### 修复（fixed）
+
+- `tools/calibrate` `medium` 标定工具把 EV 常数灌进风格权重，导致稳健型与理性型跑出一模一样的数字；600 局重跑结论：稳健型区间最优、早巡惩罚不再调大
+  - ①ev_params_for() 把 w_g/w_l/nerve/tol 从常数覆盖里剔除（要固定请显式 --home-params），修正后 steady 臂才真正独立；②calibrate_ev.py 支持 --home/--away/--home-params，可跑任意两风格对照；③600 局（3×200）结果：理性型均值 -0.56，稳健型 -0.44（最优），钉死权重 0.62/0.62 为 -0.52、0.75/0.85 为 -0.51，早巡 early_k=1.2/rounds=12 均值 -0.57（首块好看、泛化更差，不采纳）；④新增 3 条回归测试：常数不得覆盖风格权重、显式 home-params 优先、等权重不影响排序
+  - 文件：`tools/calibrate_ev.py`、`mjpilot/tests/test_styles.py`、`design/16-电脑玩家策略规则.md`、`docs/ai-players.md`
+  - 测试：`mjpilot/tests/test_styles.py`
+
 ## v0.3.1 — 2026-12-15
 
 共 3 条。

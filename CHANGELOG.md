@@ -5,7 +5,7 @@
 
 ## v0.2.2 — 2026-12-15
 
-共 2 条。
+共 3 条。
 
 ### 新增（added）
 
@@ -13,6 +13,12 @@
   - changelog.jsonl 为真源；pre-commit 强制「改代码必须记 changelog」；tools/release.py 串起校验/测试/打包/归档/MANIFEST/tag
   - 文件：`tools/changelog.py`、`tools/pre-commit`、`tools/install-hooks.sh`、`tools/release.py`、`changelog.jsonl`、`CHANGELOG.md`
   - 测试：`mjpilot/tests/test_changelog.py`
+
+### 修复（fixed）
+
+- `tooling` `low` 发布快照漏打包 qa/，导致 changelog 校验在快照内失败；release.py 现加自检
+  - 打包改为包含 qa/，并在临时目录解包后跑一遍 changelog check；tag 已存在时提示 --force-tag 而不是静默失败
+  - 文件：`tools/release.py`
 
 ### 测试（test）
 

@@ -41,6 +41,7 @@ def main(argv=None):
     ap.add_argument('--bump', choices=['major', 'minor', 'patch'])
     ap.add_argument('--skip-tests', action='store_true')
     ap.add_argument('--commit', action='store_true', help='自动 git commit + tag')
+    ap.add_argument('--force-tag', action='store_true', help='允许覆盖同名标签（重打同一版本时用）')
     args = ap.parse_args(argv)
 
     if args.bump:
@@ -118,9 +119,17 @@ def main(argv=None):
 
     if args.commit:
         run(['git', 'add', '-A'])
-        run(['git', 'commit', '-m', f'release: v{ver}'])
-        run(['git', 'tag', '-a', f'v{ver}', '-m', f'v{ver}'])
-        print(f'已提交并打标签 v{ver}')
+        r = subprocess.run(['git', 'commit', '-m', f'release: v{ver}'], cwd=ROOT,
+                           capture_output=True, text=True)
+        if r.returncode and 'nothing to commit' not in (r.stdout + r.stderr):
+            raise SystemExit(f'git commit 失败：{r.stdout}{r.stderr}')
+        existing = subprocess.run(['git', 'tag', '-l', f'v{ver}'], cwd=ROOT,
+                                  capture_output=True, text=True).stdout.strip()
+        if existing and not args.force_tag:
+            print(f'标签 v{ver} 已存在；若确认要覆盖重打，加 --force-tag')
+        else:
+            run(['git', 'tag', '-f', '-a', f'v{ver}', '-m', f'v{ver}'])
+            print(f'已提交并打标签 v{ver}')
     else:
         print('\n下一步：')
         print(f'  git add -A && git commit -m "release: v{ver}"')

@@ -646,9 +646,12 @@ class RuleAI:
         return time.perf_counter() > self._deadline
 
 
-def make_agent(level: str = 'normal') -> RuleAI:
-    """按档位造代理（design/05 §4：托管统一走该入口）。"""
-    return RuleAI(level)
+def make_agent(level: str = 'normal', rng: random.Random | None = None) -> RuleAI:
+    """按档位造代理（design/05 §4：托管统一走该入口）。
+
+    传 ``rng`` 可让该座位的随机决策可复现；不传则各造一个新 RNG。
+    """
+    return RuleAI(level, rng=rng)
 
 
 def quality(view: View, hand: list[int] | None = None) -> int:

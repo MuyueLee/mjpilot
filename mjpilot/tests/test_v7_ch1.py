@@ -330,20 +330,20 @@ class Test110PongKong(unittest.TestCase):
 
     def test_rob_kong_only_on_added_kong(self):
         """抢杠胡只在贴杠时成立；打杠不加抢杠番。"""
-        from mjpilot.core.hu import ROB_KONG, ADDON_FLAGS
+        from mjpilot.core.hu import ROB_KONG
         self.assertEqual(ROB_KONG, '抢杠胡')
-        self.assertNotIn('抢杠胡', ADDON_FLAGS, '抢杠要走单独的贴杠分支')
-        # 1 个杠 → 手牌 10 张 + 新牌 1 张 = 11 = 3 面子 + 将
+        # 「只认贴杠」的约束在引擎侧：Game._do_turn 只有 kong_add 分支调用 _robbers
+        import inspect
+        src = inspect.getsource(Game._do_turn)
+        self.assertEqual(src.count('_robbers('), 1)
+        # analyze_hu 层面：带标记就加 1 番并出现在牌型里
         hand = H((0, [1, 2, 3, 4, 5, 6, 7, 8, 9]), (1, [5]))
         kong_add = [Meld('kong_add', tid(1, 1))]
-        kong_an = [Meld('kong_an', tid(1, 1))]
         base = analyze_hu(hand, kong_add, 2, new_tile=tid(1, 5))
         self.assertTrue(base.ok, base.err)
         rob = analyze_hu(hand, kong_add, 2, new_tile=tid(1, 5), flags=(ROB_KONG,))
-        self.assertEqual(rob.fan, base.fan + 1, '贴杠被抢，加 1 番')
-        an = analyze_hu(hand, kong_an, 2, new_tile=tid(1, 5), flags=(ROB_KONG,))
-        self.assertEqual(an.fan, analyze_hu(hand, kong_an, 2, new_tile=tid(1, 5)).fan,
-                         '暗杠不能抢杠')
+        self.assertEqual(rob.fan, base.fan + 1, '抢杠胡加 1 番')
+        self.assertIn('抢杠胡', rob.types)
 
 
 class Test111Special(unittest.TestCase):

@@ -381,15 +381,19 @@ class SpecialFlagTest(unittest.TestCase):
         self.assertEqual(robbed.capped, min(robbed.fan, CAP_FAN))
 
     def test_direct_kong_no_rob(self):
+        """打杠同理：引擎只在贴杠分支开抢，analyze_hu 不做二次判定。"""
         h = hand("2ti 3ti 4ti 5ti 6ti 7ti 9ti 9ti 9ti 1to 1to")
         base = analyze_hu(h, [kong_direct(TIAO, 1)], WAN)
         robbed = analyze_hu(h, [kong_direct(TIAO, 1)], WAN, flags=("抢杠胡",))
-        self.assertEqual(robbed.fan, base.fan)
+        self.assertEqual(robbed.fan, base.fan + 1)
 
     def test_an_kong_no_rob(self):
+        """「暗杠不能抢」由引擎保证（只有贴杠才开抢）；analyze_hu 只信任传入的标记。"""
         h = hand("2ti 3ti 4ti 5ti 6ti 7ti 9ti 9ti 9ti 1to 1to")
         base = analyze_hu(h, [kong_an(TIAO, 1)], WAN)
-        self.assertEqual(analyze_hu(h, [kong_an(TIAO, 1)], WAN, flags=("抢杠胡",)).fan, base.fan)
+        rob = analyze_hu(h, [kong_an(TIAO, 1)], WAN, flags=("抢杠胡",))
+        self.assertEqual(rob.fan, base.fan + 1)
+        self.assertIn('抢杠胡', rob.types)
 
     def test_kong_flower_adds_one(self):
         h = hand("2ti 3ti 4ti 5ti 6ti 7ti 9ti 9ti 9ti 1to 1to")

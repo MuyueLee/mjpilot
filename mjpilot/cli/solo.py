@@ -231,7 +231,10 @@ def run_solo(args, rules=DEFAULT_RULES):
                 nicks=['你', f'电脑A({args.ai_level})', f'电脑B({args.ai_level})', f'电脑C({args.ai_level})'])
     me = 0
     nick = '你'
-    agents = {s: make_agent(args.ai_level) for s in range(1, 4)}
+    # 用与牌局同源的种子派生各座位 RNG，`--seed` 才能复现整局
+    base = args.seed if args.seed is not None else random.randrange(1 << 30)
+    agents = {s: make_agent(args.ai_level, rng=random.Random(base * 31 + s))
+              for s in range(1, 4)}
     clear = (not getattr(args, 'no_clear', False)
              and not getattr(args, 'screen_reader', False)
              and sys.stdout.isatty())

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+import random
 import secrets
 import time
 import traceback
@@ -549,7 +550,7 @@ class Server:
             if not opts:
                 continue
             try:
-                agent = self._agent_for(seat.seat)
+                agent = self._agent_for(room, seat.seat)
                 action = agent.decide(game.view(seat.seat))
                 async with room.lock:
                     events = game.apply(seat.seat, action) or []
@@ -564,15 +565,18 @@ class Server:
             return True
         return False
 
-    def _agent_for(self, seat: int):
-        agent = getattr(self, '_agents', None)
-        if agent is None:
-            from ..agents.rule_ai import make_agent
-            agent = self._agents = {}
-        if seat not in agent:
-            from ..agents.rule_ai import make_agent
-            agent[seat] = make_agent(getattr(self, 'ai_level', 'normal'))
-        return agent[seat]
+    def _agent_for(self, room, seat: int):
+        """按（房间种子, 座位）派生 AI，保证同一 seed 的托管行为可复现。"""
+        from ..agents.rule_ai import make_agent
+        agents = getattr(self, '_agents', None)
+        if agents is None:
+            agents = self._agents = {}
+        key = (getattr(room, 'game_id', '') or getattr(room, 'room_id', ''), seat)
+        if key not in agents:
+            seed = getattr(room, 'seed', 0) or 0
+            agents[key] = make_agent(getattr(self, 'ai_level', 'normal'),
+                                     rng=random.Random(seed * 31 + seat))
+        return agents[key]
 
     async def _window_timeout(self, room: Room) -> None:
         """响应窗口（碰杠胡）超时：默认 8s 后自动 pass（由 game 暴露 deadline）。"""

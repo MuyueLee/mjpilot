@@ -3,6 +3,25 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.2.3 — 2026-12-15
+
+共 3 条。
+
+### 修复（fixed）
+
+- `core/state` `high` 五种特效牌全是死代码：杠上开花/海底捞月/海底炮/抢杠胡/杠上炮在 600 局随机对局里触发 0 次
+  - 现在分别接上：杠后补牌标记 → 杠上开花；摸到最后一张标记 → 海底捞月/海底炮；贴杠前查抢杠 → 抢杠胡（原杠不成立、不产生杠分）；开杠后打牌放炮 → kong_log 标 transfer 走杠分转移。修复后 600 局：杠上开花 13、海底捞月 8、海底炮 15、抢杠胡 8、杠上炮 38
+  - 文件：`mjpilot/core/state.py`、`mjpilot/core/hu.py`
+  - 测试：`mjpilot/tests/test_special_wins.py`
+- `agents/rule_ai` `high` 不能复现对局：make_agent 用未播种的 random.Random()，AI 决策不可复现
+  - solo 与 server 改为按「牌局种子×31+座位」派生各座位 RNG；make_agent 新增 rng 参数；同种子两次对局事件流完全一致
+  - 文件：`mjpilot/agents/rule_ai.py`、`mjpilot/cli/solo.py`、`mjpilot/net/server.py`
+  - 测试：`mjpilot/tests/test_special_wins.py`
+- `core/hu` `medium` 加番项不出现在牌型列表里，结算屏看不到「杠上开花」「抢杠胡」
+  - ADDON_FLAGS 只影响番数不进 types；新增 ADDON_ORDER 把它们追加到 r.types，并去掉 analyze_hu 里错误的「必须有 kong_add 副露」二次判定（被抢的那家本来就没有）
+  - 文件：`mjpilot/core/hu.py`
+  - 测试：`mjpilot/tests/test_special_wins.py`
+
 ## v0.2.2 — 2026-12-15
 
 共 3 条。

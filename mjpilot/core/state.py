@@ -44,6 +44,8 @@ class Player:
     hosted: bool = False
     out: bool = False
     draws: int = 0          # 本局摸牌次数，用于天胡/地胡判定
+    kong_draw: bool = False     # 手里的这张是杠后补牌
+    last_draw_was_end: bool = False   # 最近一次摸的是牌墙最后一张
 
     @property
     def hand_count(self) -> int:
@@ -97,6 +99,9 @@ class Game:
         self.window_deadline: float | None = None
         self.window_seconds = 8.0
         self.kong_log: list[dict] = []
+        self._pending_kong: dict[int, int] = {}   # 座位 -> kong_log 下标（杠后待打）
+        self._discard_from_kong: int | None = None  # 这张弃牌是「杠后打的」
+        self._rob_kong_seat: int | None = None      # 正在被抢杠的座位
         self.win_log: list[dict] = []
         self.over = False
         self.delta: dict[int, int] = {}
@@ -264,6 +269,18 @@ class Game:
             if tile is None:
                 tile = next(m.tile for m in p.melds
                             if m.kind == 'pung' and p.hand[m.tile] >= 1)
+            robbers = self._robbers(seat, tile)
+            if robbers:
+                # 抢杠胡：原杠不成立，直接按点炮结算（v7 §1.10）
+                self._rob_kong_seat = seat
+                self.players[seat].hand[tile] -= 1
+                for w in robbers:
+                    self._declare_win(w, tile, from_seat=seat, selfdraw=False)
+                self._rob_kong_seat = None
+                self.phase = 'play'
+                if not self.over:
+                    self._next_turn(robbers[-1])
+                return
             for i, m in enumerate(p.melds):
                 if m.kind == 'pung' and m.tile == tile:
                     p.melds[i] = Meld('kong_add', tile, m.from_seat)
@@ -289,6 +306,9 @@ class Game:
         hand[tile] -= 1
         p.hand = hand
         self.drawn = None
+        p.kong_draw = False                     # 牌已打出，补牌标记作废
+        # 若这一张是「刚开完杠打出来的」，记下来等着判杠上炮
+        self._discard_from_kong = seat if seat in self._pending_kong else None
         self.river.append(tile)
         active = [p.seat for p in self.players if not p.won and not p.out]
         row = min((self.discard_counts[s] for s in active), default=0)  # 只看还在打的人
@@ -301,6 +321,24 @@ class Game:
         self._open_window(seat, tile)
 
     # ---------------------------------------------------------------- 响应窗口
+    def _robbers(self, kong_seat: int, tile: int) -> list[int]:
+        """贴杠时能抢杠胡的座位（只看胡，且必须有真胡型）。"""
+        out = []
+        for s in self.alive():
+            if s == kong_seat or self.players[s].won or self.players[s].out:
+                continue
+            p = self.players[s]
+            if not self._can_touch(s, tile):
+                continue
+            r = analyze_hu(p.hand, p.melds,
+                           p.missing if p.missing is not None else -1,
+                           new_tile=tile)
+            if r.ok:
+                out.append(s)
+        if not out:
+            return []
+        return sorted(out)[:1] if not self.rules.multi_ron else out
+
     def _responses(self, seat: int, tile: int) -> list[str]:
         p = self.players[seat]
         if p.out or p.won or not self._can_touch(seat, tile):
@@ -425,6 +463,9 @@ class Game:
                 return
 
     def _next_turn(self, from_seat: int) -> None:
+        # 这一张没人胡 → 该家「杠后打牌」的转移窗口关闭
+        self._pending_kong.pop(from_seat, None)
+        self._discard_from_kong = None
         self.phase = 'play'
         if self._check_end():
             return
@@ -445,6 +486,9 @@ class Game:
         self.turn = seat
         self.drawn = tile
         self.phase = 'play'
+        p = self.players[seat]
+        p.kong_draw = False                     # 普通摸牌，不是杠后补牌
+        p.last_draw_was_end = not self.wall     # 摸的是牌墙最后一张
         self._emit({'e': 'draw', 'seat': seat, 'tile': tile, 'left': len(self.wall)})
 
     def _supplement(self, seat: int) -> None:
@@ -457,6 +501,9 @@ class Game:
         self.turn = seat
         self.drawn = tile
         self.phase = 'play'
+        p = self.players[seat]
+        p.kong_draw = True                      # 杠后补牌，自摸即「杠上开花」
+        p.last_draw_was_end = not self.wall
         self._emit({'e': 'draw', 'seat': seat, 'tile': tile, 'left': len(self.wall), 'kong': True})
 
     def expire_window(self) -> list[dict]:
@@ -496,8 +543,18 @@ class Game:
         first = self._first_turn_bonus(seat, selfdraw)
         if first:
             flags.append(first)
-        if selfdraw and p.kong_count and self.drawn is not None and getattr(self, '_just_kong', False):
-            flags.append('杠上开花')
+        if selfdraw and self.drawn is not None:
+            if p.kong_draw:
+                flags.append('杠上开花')
+            if p.last_draw_was_end:
+                flags.append('海底捞月')
+        elif not selfdraw and from_seat is not None:
+            src = self.players[from_seat]
+            if src.last_draw_was_end:
+                flags.append('海底炮')          # 放炮者刚摸的是牌墙最后一张
+            if getattr(self, '_rob_kong_seat', None) == from_seat:
+                flags.append('抢杠胡')          # 这张是贴杠的那张，被抢
+                self._rob_kong_seat = None
         r = analyze_hu(p.hand, p.melds, p.missing if p.missing is not None else -1,
                        new_tile=None if selfdraw else tile, flags=tuple(flags))
         if not r.ok:
@@ -516,8 +573,17 @@ class Game:
                 # 自摸：把胡的那张从手牌里单独拿出来（张数 -1，界面上显示「已胡 X」）
                 if p.hand[tile] > 0:
                     p.hand[tile] -= 1
+            elif self._rob_kong_seat is not None and self._rob_kong_seat == from_seat:
+                pass                                    # 抢杠胡：这张来自贴杠，不在牌河里
             else:
                 self._take_from_river(tile, '胡', seat)   # 点炮：从牌河收走，巡行标注「胡→赢家」
+                # 杠上炮：这一张是「杠后打的」，该杠收入转给胡牌者
+                if self._discard_from_kong == from_seat and from_seat in self._pending_kong:
+                    idx = self._pending_kong.pop(from_seat)
+                    if 0 <= idx < len(self.kong_log):
+                        self.kong_log[idx]['transfer'] = True
+                        self._emit({'e': 'kong_transfer', 'seat': from_seat,
+                                    'to': seat, 'tile': tile})
         rec = {'seat': seat, 'tile': tile, 'from': from_seat, 'selfdraw': selfdraw,
                'fan': r.capped, 'capped': r.capped, 'types': list(r.types), 'roots': r.roots,
                'payers': payers}
@@ -553,6 +619,8 @@ class Game:
                'payers': {p: unit for p in payers if p is not None and p != seat},
                'transfer': False}
         self.kong_log.append(rec)
+        # 杠上炮的前提：该家开杠后打出的下一张被胡 → 这一杠的收入转移
+        self._pending_kong[seat] = len(self.kong_log) - 1
         self._emit({'e': 'kong_score', 'kind': kind, 'seat': seat, 'tile': tile,
                     'payers': list(rec['payers']), 'unit': unit})
 

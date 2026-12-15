@@ -78,12 +78,16 @@ NO_ROOT = frozenset(("七对", "清七对", "龙七对", "清龙七对", "十八
 """不再叠加根的牌型：七对系四张按两对计、罗汉四杠只算杠分（§3.3 / §3.2-8）。"""
 
 ADDON_FLAGS = frozenset(("杠上开花", "海底捞月", "海底炮"))
+
+
 """各加 1 番的加番标记（§3.4）。"""
 
 FLAG_PATTERNS = {"天胡": "天胡", "地胡": "地胡"}
 """作为牌型标记的 flag（§3.3，按封顶 3 番）。"""
 
 ROB_KONG = "抢杠胡"
+
+ADDON_ORDER = ("杠上开花", "海底捞月", "海底炮", ROB_KONG)
 """仅贴杠（kong_add）可抢，加 1 番（§3.4 / §1.10）。"""
 
 
@@ -292,8 +296,8 @@ def analyze_hu(
 
     roots = _roots(h, melds)
     addons = sum(1 for flag in flag_set if flag in ADDON_FLAGS)
-    if ROB_KONG in flag_set and any(m.kind == "kong_add" for m in melds):
-        addons += 1
+    if ROB_KONG in flag_set:
+        addons += 1        # 抢杠胡加 1 番；「只认贴杠」由引擎在开抢前保证
 
     def fan_of(name: str) -> int:
         fan = PATTERN_FAN[name] + addons + (GOLD_HOOK_FAN if shape.gold_hook else 0)
@@ -316,6 +320,12 @@ def analyze_hu(
 
     r.ok = True
     r.types = [name for name in ORDER if name in shape.types]
+    # 加番项虽然不是独立牌型，但要出现在牌型说明里，否则结算屏看不到「杠上开花」
+    for name in ADDON_ORDER:
+        if name in flag_set:
+            # 「抢杠胡只在贴杠成立」由引擎保证（只有贴杠才开抢）；
+            # 这里信任调用方传入的标记，否则抢杠的那家自己没有 kong_add 副露，会被误判掉。
+            r.types.append(name)
     r.roots = roots
     r.fan = fan_of(best)
     r.capped = min(r.fan, CAP_FAN)

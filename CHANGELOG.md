@@ -5,7 +5,7 @@
 
 ## v0.2.3 — 2026-12-15
 
-共 3 条。
+共 4 条。
 
 ### 修复（fixed）
 
@@ -21,6 +21,12 @@
   - ADDON_FLAGS 只影响番数不进 types；新增 ADDON_ORDER 把它们追加到 r.types，并去掉 analyze_hu 里错误的「必须有 kong_add 副露」二次判定（被抢的那家本来就没有）
   - 文件：`mjpilot/core/hu.py`
   - 测试：`mjpilot/tests/test_special_wins.py`
+
+### 构建（build）
+
+- `deploy` 新增 tools/deploy-remote.sh：一条命令把发布存档部署到远端并自检
+  - 传输→sha256 校验→停服清旧→客户端用户级+服务端 systemd 安装→版本/端口核对→用发布源码快照跑全量测试；sudo 密码走环境变量不落盘
+  - 文件：`tools/deploy-remote.sh`
 
 ## v0.2.2 — 2026-12-15
 

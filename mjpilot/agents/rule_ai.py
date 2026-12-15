@@ -33,6 +33,7 @@ import time
 from collections import Counter
 
 from ..core.tiles import TILE_TYPES, rank, suit
+from .styles import StyleSpec, resolve as resolve_style
 from .base import (
     ACTION_KINDS,
     Action,
@@ -51,6 +52,7 @@ from .base import (
     river_attributed,
     river_tiles,
     visible_outside,
+    wall_left,
 )
 
 log = logging.getLogger('mjpilot.agents.rule_ai')
@@ -77,6 +79,29 @@ else:
 #: 档位 -> 决策预算（秒）。design/05 §2 / §6。
 BUDGETS: dict[str, float] = {'easy': 0.005, 'normal': 0.030, 'hard': 0.120}
 LEVELS: tuple[str, ...] = ('easy', 'normal', 'hard')
+
+#: 默认风格模板：`efficiency`（v0.2.x 的牌效率排序），保证既有行为与测试不变。
+#: 想要「少输多赢」的期望分打法时传 `style='rational'`（见 design/16 §3）。
+DEFAULT_STYLE = 'efficiency'
+
+#: 理性型（`kind='ev'`）的常数。标定脚本 `tools/calibrate_ev.py` 调的就是这一组。
+EV_DEFAULTS: dict[str, float] = {
+    'w_g': 1.00,        # 多赢权重
+    'w_l': 1.10,        # 少输权重
+    'nerve': 0.50,      # 胆量：越高越晚转防守、越敢杠
+    'tol': 1,           # 向听容忍：允许为 EV 牺牲几向听（0 或 1）
+    'kappa_g': 0.60,    # 未听牌 Gain 校准
+    'kappa_w': 0.55,    # 已听牌 Gain 校准
+    'p_rob': 0.10,      # 贴杠被抢概率
+    'selfdraw': 0.50,   # 自摸近似加成（分）
+    'p_base': 0.02,     # 对手听牌概率的基线
+    'p_meld': 0.05,     # 每组副露的增量
+    'p_hand': 0.02,     # 每少一张手牌的增量
+    'p_round': 0.008,   # 每巡的增量
+    'f_base': 1.00,     # 对手被胡番估计的基数
+    'f_meld': 0.50,     # 副露 ≥2 组时的加番
+    'f_suit': 0.50,     # 副露同花色时的额外加番
+}
 
 _LEVEL_ALIASES = {
     'easy': 'easy', '简单': 'easy', '低': 'easy', 'e': 'easy',
@@ -305,20 +330,48 @@ def _waits_quality(waits: dict[int, int]) -> tuple[int, int]:
 class RuleAI:
     """三档规则 AI：与人类共用 `decide(view) -> action`。
 
-    `rng` 只用于 easy 的 10% 扰动（design/13 §3 要求随机可复现，调用方可传
-    种子化 Random）；`budget` 覆盖默认预算（秒），主要给自对弈批量测试压档。
+    两个正交维度（design/16 §3.5）：
+
+    - **档位 `level`**：算得多细（预算 5/30/120ms、看多少信息）；
+    - **风格 `style`**：往哪边偏。`efficiency`（默认）= 牌效率贪心（v0.2.x 老策略）；
+      `rational` = 少输多赢，按本局期望分打分。风格可注册扩展（`agents.styles`）。
+
+    `rng` 用于 easy 的 10% 扰动与风格参数抖动（调用方可传种子化 Random 以保证
+    可复现，design/13 §3）；档案（`agents.profiles`）会按个体种子派生 rng，
+    所以「同一个电脑永远是同一个性格」。`budget` 覆盖默认预算（秒）。
+    `ev_params` 覆盖理性型的常数，标定脚本用它扫参。
     """
 
     def __init__(self, level: str = 'normal', rng: random.Random | None = None,
-                 budget: float | None = None) -> None:
+                 budget: float | None = None, style=None,
+                 ev_params: dict | None = None) -> None:
         self.level = normalize_level(level)
         self.budget = float(BUDGETS[self.level] if budget is None else budget)
         self.rng = rng if rng is not None else random.Random()
+        self.style_spec: StyleSpec = resolve_style(DEFAULT_STYLE if style is None else style)
+        # 风格参数由 rng 抖动 → 同一档案（同一 rng 种子）永远同一套权重
+        self.style_params = dict(self.style_spec.params)
+        self.style_params.update(self.style_spec.sample(self.rng))
+        if ev_params:
+            self.style_params.update(ev_params)
         self.stats = {'calls': 0, 'over_budget': 0, 'errors': 0, 'hu_errors': 0}
         self._deadline = 0.0
         self._memo: dict[tuple, int] = {}
         self._remaining: list[int] = [4] * TILE_TYPES
         self._view: View = {}
+
+    @property
+    def style(self) -> str:
+        """风格 key（`rational` / `efficiency` / …）。"""
+        return self.style_spec.key
+
+    def ev(self, key: str, default: float = 0.0) -> float:
+        """取一个 EV 常数：风格参数优先，其次 `EV_DEFAULTS`。"""
+        val = self.style_params.get(key, EV_DEFAULTS.get(key, default))
+        try:
+            return float(val)
+        except (TypeError, ValueError):
+            return float(EV_DEFAULTS.get(key, default))
 
     # -- 公共接口 ---------------------------------------------------------
     def decide(self, view: View) -> Action:
@@ -330,7 +383,7 @@ class RuleAI:
         self._view = public_view(view)           # 不偷看：剥掉对手手牌
         safe = self._view
         try:
-            action = self._decide(safe, actions_of(safe))
+            action = self._dispatch(safe, actions_of(safe))
             if time.perf_counter() > self._deadline:
                 raise _Budget('决策超预算')
             return action
@@ -344,6 +397,12 @@ class RuleAI:
             return self._fallback(safe)
 
     # -- 决策主干 ---------------------------------------------------------
+    def _dispatch(self, view: View, kinds: list[str]) -> Action:
+        """按风格模板选决策算子（`rank` = 牌效率，`ev` = 期望分）。"""
+        if self.style_spec.kind == 'ev':
+            return self._decide_ev(view, kinds)
+        return self._decide(view, kinds)
+
     def _decide(self, view: View, kinds: list[str]) -> Action:
         hand = hand_counts(view)
         melds = melds_of(view)
@@ -621,6 +680,253 @@ class RuleAI:
                 break
         return best, ev
 
+    # -- 理性型：期望分算子（design/16 §2） --------------------------------
+    def _decide_ev(self, view: View, kinds: list[str]) -> Action:
+        """少输多赢：把动作换算成本局期望分，`score = w_g·(Gain+Bold) − w_l·(Loss+Penalty)`。
+
+        三段式：① 合法性（kinds 已由内核给）② 效率门（向听 > 最优 + tol 淘汰）
+        ③ 打分排序。有胡必胡优先于一切（C14，可由 EV 证明：胡后不再承担任何损失）。
+        """
+        hand = hand_counts(view)
+        melds = melds_of(view)
+        void = missing_of(view)
+        f = len(melds)
+        tile = claim_tile(view)
+
+        if 'win' in kinds:                       # C14：有胡必胡，不受风格影响
+            return make_action('win', tile)
+
+        if not any(hand):
+            return self._fallback(view, kinds)
+
+        claim = self._ev_claim(kinds, view, hand, melds, f, void, tile)
+        if claim is not None:
+            return claim
+
+        if 'discard' in kinds:
+            return self._ev_discard(view, kinds, hand, melds, f, void)
+
+        if 'pass' in kinds:
+            return make_action('pass')
+        return self._first_legal(kinds, view)
+
+    def _tol(self) -> int:
+        try:
+            return max(0, min(1, int(self.ev('tol'))))
+        except (TypeError, ValueError):
+            return 1
+
+    def _opp_pressure(self, view: View) -> list[tuple[float, float]]:
+        """对手威胁表：`[(听牌概率 p_i, 被胡番 f_i)]`，只用可见信息。
+
+        `p_i` 随副露数、手牌残数、巡目上升（上限 0.85）；`f_i` 以 1 番为基，
+        副露 ≥2 组加 0.5，副露同花色再加 0.5（多半在做清一色/大对子）。
+        """
+        ops = opponents(view)
+        if not ops:
+            return []
+        try:
+            rnd = int(view.get('cur_round') or 1)
+        except (TypeError, ValueError):
+            rnd = 1
+        out: list[tuple[float, float]] = []
+        for p in ops:
+            if isinstance(p, dict):
+                melds = p.get('melds') or []
+                hc = p.get('hand_count', 13)
+            else:
+                melds = getattr(p, 'melds', None) or []
+                hc = getattr(p, 'hand_count', 13)
+            hc = hc if isinstance(hc, int) else 13
+            p_i = (self.ev('p_base') + self.ev('p_meld') * len(melds)
+                   + self.ev('p_hand') * max(0, 13 - hc)
+                   + self.ev('p_round') * rnd)
+            suits = {suit(t) for t in (meld_tile(m) for m in melds) if t is not None}
+            f_i = self.ev('f_base') + (self.ev('f_meld') if len(melds) >= 2 else 0.0) \
+                + (self.ev('f_suit') if len(melds) >= 2 and len(suits) == 1 else 0.0)
+            out.append((max(0.0, min(0.85, p_i)), max(1.0, min(3.0, f_i))))
+        return out
+
+    def _loss(self, view: View, tile: int | None) -> float:
+        """放铳期望失分：`danger(t) × Σ_i p_i·2^f_i·m`，`m` 是一炮多响放大。"""
+        if tile is None:
+            return 0.0
+        base = danger(view, tile)
+        if base <= 0:
+            return 0.0
+        press = self._opp_pressure(view)
+        if not press:
+            return 0.0
+        total = 0.0
+        for i, (p_i, f_i) in enumerate(press):
+            others = sum(p for j, (p, _) in enumerate(press) if j != i)
+            multi = min(2.0, 1.0 + 0.5 * others)
+            total += p_i * (2 ** min(3.0, f_i)) * multi
+        return base * total
+
+    def _bonus(self, view: View, kind: str) -> float:
+        """主动收益（Bold）：杠分 − 抢杠风险。杠分按未胡家数即时收付。"""
+        if not kind.startswith('kong'):
+            return 0.0
+        alive = max(1, len(opponents(view)))
+        unit = {'kong_an': 2.0, 'kong_add': 1.0, 'kong_direct': 2.0}.get(kind, 0.0)
+        if kind == 'kong_direct':
+            return unit                          # 只有点杠者付
+        score = unit * alive
+        if kind == 'kong_add':                   # 贴杠可被抢：只此一种
+            score -= self.ev('p_rob') * 2 ** 2
+        return score
+
+    def _fan_potential(self, counts: list[int], melds: list, void: int | None) -> int:
+        """番潜力 `Φ`（0–3）：清一色 / 大对子 / 七对 / 根，取加分最大者，封 3。"""
+        suits = {s for s in range(3) if s != void
+                 and any(counts[s * 9 + i] for i in range(9))}
+        pairs = sum(1 for t in range(TILE_TYPES)
+                    if (void is None or suit(t) != void) and counts[t] >= 2)
+        best = 0
+        if len(suits) == 1:
+            best = max(best, 2)                  # 清一色
+        if pairs >= 3 and len(melds) <= 1:
+            best = max(best, 1)                  # 大对子
+        if pairs >= 4 and not melds:
+            best = max(best, 2)                  # 七对
+        if any(counts[t] >= 4 for t in range(TILE_TYPES)):
+            best = max(best, 1)                  # 根
+        return max(0, min(3, best))
+
+    def _penalty(self, view: View, after: list[int], void: int | None) -> float:
+        """结构性损失（Penalty）：花猪风险。随牌墙减少而变大。"""
+        p_liuju = max(0.0, min(0.9, 0.10 + 0.5 * (1.0 - wall_left(view) / 55.0)))
+        if void is None:
+            return 0.0
+        residue = sum(after[void * 9:void * 9 + 9])
+        if not residue:
+            return 0.0
+        payers = len(opponents(view)) or 3
+        return p_liuju * 8.0 * payers
+
+    def _gain(self, view: View, after: list[int], melds: list, f: int,
+              void: int | None, waits: dict[int, int]) -> float:
+        """进攻价值（Gain，单位：分）：`完成概率 × 平均胡分`。
+
+        - 已听牌：完成概率 ≈ 1，平均胡分 = `Σ张数·2^番/Σ张数 + 自摸近似`；
+        - 未听牌：完成概率按向听衰减（`0.62^向听`），胡分取番潜力 `2^Φ`。
+          衰减指数必须真的压过「进张变多」，否则 `tol=1` 时会为了多出来的进张
+          主动退向听——这条曾经把理性型打到 20 局 0 胡（见 design/16 §6 标定记录）。
+        - 牌墙越少，进攻越不值（`horizon`），与末期 `w_l ×1.5` 配合转向防守。
+        """
+        kappa_w, kappa_g = self.ev('kappa_w', 0.55), self.ev('kappa_g', 0.60)
+        wall = max(1, wall_left(view))
+        horizon = min(1.0, wall / 45.0)
+        if waits:
+            _fan, ev = self._fan_ev(after, melds, void, waits)
+            total = max(1, sum(waits.values()))
+            e_points = ev / total + self.ev('selfdraw')
+            return kappa_w * e_points * max(0.5, horizon)
+        shanten = self._shanten(after, f, void)
+        p_finish = max(0.02, 0.62 ** max(0, shanten))
+        phi = self._fan_potential(after, melds, void)
+        # 番潜力要打折：清一色/大对子是「方向」不是「已到手」，按 0.6 折算，
+        # 否则一有单门花色就压过听牌，AI 会一直追番直到流局。
+        e_points = 1.0 if phi <= 0 else 0.6 * (2 ** min(3, phi))
+        ukeire, _good = self._ukeire(after, f, void, shanten)
+        width = 0.7 + 0.3 * min(1.0, ukeire / 8.0)   # 进张宽度只做小幅修正
+        return kappa_g * p_finish * e_points * width * horizon
+
+    def _ev_claim(self, kinds: list[str], view: View, hand: list[int], melds: list,
+                  f: int, void: int | None, tile: int | None) -> Action | None:
+        """碰/杠的 EV 判据：向听变好就要；持平则要「杠分为正」或「番潜力上升」。"""
+        options = [k for k in _CLAIM_ORDER if k in kinds]
+        if 'kong' in kinds:                      # design/03 的合并写法
+            options.extend(k for k in self._kong_options(kinds, hand, melds, tile)
+                           if k not in options)
+            options = [k for k in _CLAIM_ORDER if k in options]
+        if not options:
+            return None
+        tiles = self._claim_tiles(hand, melds, options, tile)
+        if not tiles:
+            return None
+        base = self._rest_value(hand, f, void)
+        best: tuple[float, str, int] | None = None
+        for t in tiles:
+            for kind in options:
+                need = _CLAIM_CONSUME[kind]
+                if hand[t] < need:
+                    continue
+                if kind == 'kong_add' and not _has_pung(melds, t):
+                    continue
+                after = list(hand)
+                after[t] -= need
+                f_after = f if kind == 'kong_add' else f + 1
+                shanten = self._rest_value(after, f_after, void)
+                if shanten > base + self._tol():     # 效率门：不许把牌打散
+                    continue
+                bold = self._bonus(view, kind)
+                phi_now = self._fan_potential(hand, melds, void)
+                phi_after = self._fan_potential(after, melds if kind == 'kong_add'
+                                                else melds + [t], void)
+                fan_gain = (2 ** min(3, phi_after)) - (2 ** min(3, phi_now))
+                # 向听「不变差」即可进场（与效率型同口径），但账面必须是正的：
+                # 拿一次摸牌换副露，若既不加番、也不带来杠分、还要冒放铳风险，就不做。
+                score = self.ev('w_g') * (bold + max(0.0, fan_gain)) \
+                    - self.ev('w_l') * self._loss(view, t)
+                if shanten < base:
+                    score += 1.0                     # 向听进步本身值 1 分
+                if score <= 0:
+                    continue
+                if best is None or score > best[0]:
+                    best = (score, kind, t)
+                if self._over():
+                    raise _Budget('理性型碰杠评估超预算')
+        if best is None or best[0] <= 0:
+            return None
+        return make_action(best[1], best[2])
+
+    def _ev_discard(self, view: View, kinds: list[str], hand: list[int],
+                    melds: list, f: int, void: int | None) -> Action:
+        """出牌：效率门筛掉「向听恶化超过 tol」的牌，其余按 EV 打分。"""
+        cands = [t for t in range(TILE_TYPES) if hand[t] > 0]
+        if not cands:                            # pragma: no cover
+            return self._fallback(view, kinds)
+        self._remaining = _remaining_counts(view)
+        w_g, w_l = self.ev('w_g'), self.ev('w_l')
+        wall = wall_left(view)
+        if wall <= max(0, int(round(4 + 8 * (1.0 - self.ev('nerve', 0.5))))):
+            w_l *= 1.5                           # 末期：多怕输一点（S10）
+        scored: list[tuple[float, int, int, int]] = []
+        rows: list[tuple[int, int]] = []         # (向听, 牌)
+        for t in cands:
+            after = list(hand)
+            after[t] -= 1
+            shanten = self._shanten(after, f, void)
+            rows.append((shanten, t))
+            if self._over():
+                break
+        if not rows:                             # pragma: no cover
+            return self._fallback(view, kinds)
+        best_shanten = min(r[0] for r in rows)
+        limit = best_shanten + self._tol()
+        for shanten, t in rows:
+            if shanten > limit:                  # 效率门
+                continue
+            after = list(hand)
+            after[t] -= 1
+            waits = self._waits(after, melds, f, void) if self.level != 'easy' else {}
+            gain = self._gain(view, after, melds, f, void, waits)
+            loss = self._loss(view, t)
+            pen = self._penalty(view, after, void)
+            score = w_g * gain - w_l * (loss + pen)
+            if shanten < best_shanten:
+                score += 1.0 + 0.5 * (best_shanten - shanten)   # 向听进步折算成分
+            scored.append((score, -shanten, int(_keep_value(hand, t) * 10), -t))
+            if self._over():
+                break
+        if not scored:                           # pragma: no cover
+            return self._fallback(view, kinds)
+        scored.sort(reverse=True)
+        tile = -scored[0][3]
+        return make_action('discard', tile, view)
+
     # -- 回落 -------------------------------------------------------------
     def _fallback(self, view: View, kinds: list[str] | None = None) -> Action:
         """最简单规则：有胡就胡 → 缺门/少张/边张先打 → 过。
@@ -646,12 +952,14 @@ class RuleAI:
         return time.perf_counter() > self._deadline
 
 
-def make_agent(level: str = 'normal', rng: random.Random | None = None) -> RuleAI:
-    """按档位造代理（design/05 §4：托管统一走该入口）。
+def make_agent(level: str = 'normal', rng: random.Random | None = None,
+               style=None, ev_params: dict | None = None) -> RuleAI:
+    """按档位 + 风格造代理（design/05 §4：托管统一走该入口）。
 
-    传 ``rng`` 可让该座位的随机决策可复现；不传则各造一个新 RNG。
+    传 ``rng`` 可让该座位的随机决策与风格参数可复现（档案走这一条）；
+    不传 ``style`` 时是 ``efficiency``（牌效率贪心，v0.2.x 行为）。
     """
-    return RuleAI(level, rng=rng)
+    return RuleAI(level, rng=rng, style=style, ev_params=ev_params)
 
 
 def quality(view: View, hand: list[int] | None = None) -> int:

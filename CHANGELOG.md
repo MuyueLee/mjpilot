@@ -3,6 +3,17 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.3.3 — 2026-12-15
+
+共 1 条。
+
+### 新增（added）
+
+- `tools/calibrate` `high` 标定加配对比较（同副牌消牌运）+ 标准误；修正结论：EV 两种风格无差别，且都显著差于效率型
+  - ①新增 paired()/paired_evaluate() 与 CLI --paired-with/--paired-params：同一 seed 同一发牌，A/B 两套风格各打一遍，逐对差值求均值与标准误，报告 t 与胜负平；②配对模式内部固定 5 秒预算，避免 decide() 超时回落把计时噪声混进差值（不足预算时同组比较会得到 -0.30~-0.52 的假「接近打平」）；③evaluate() 输出每局标准差与均值标准误；④实测：单局净分 sd 4.73、600 局 SE ±0.19、200 局 SE ±0.33；配对 300 对 稳健型 vs 效率型 -0.66±0.24（t=-2.8 显著）、理性型 vs 稳健型 -0.08±0.085 且 85% 同局、激进 vs 保守 +0.20±0.24 且 50% 同局；⑤结论回写 design/16 §6.4：此前「稳健型 -0.44 最优」属噪声，EV 对权重尺度不变（只依赖 w_l/w_g 比值）导致风格杠杆很小；⑥新增 3 条测试（噪声字段、同策略配对必为 0 差、A/B 参数可分别固定）
+  - 文件：`tools/calibrate_ev.py`、`mjpilot/tests/test_styles.py`、`design/16-电脑玩家策略规则.md`、`docs/ai-players.md`
+  - 测试：`mjpilot/tests/test_styles.py`
+
 ## v0.3.2 — 2026-12-15
 
 共 1 条。

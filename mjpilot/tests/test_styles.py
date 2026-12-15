@@ -451,3 +451,41 @@ class TestCalibrationHarness(unittest.TestCase):
         b = RuleAI('normal', rng=random.Random(9), style='rational',
                    ev_params={'w_g': 0.68, 'w_l': 0.68})
         self.assertEqual(a.decide(view), b.decide(view))
+
+
+class TestPairedStatistics(unittest.TestCase):
+    """衡量口径：单局噪声大，必须报标准误；配对比较用同一副牌消掉发牌运气。"""
+
+    def test_evaluate_reports_noise(self):
+        from tools.calibrate_ev import evaluate
+        from mjpilot.agents.rule_ai import EV_DEFAULTS
+
+        res = evaluate(dict(EV_DEFAULTS), 4, 1000, 'normal', 0.005)
+        self.assertTrue(res['ok'])
+        self.assertIn('net_sd', res)
+        self.assertIn('net_se', res)
+        self.assertGreaterEqual(res['net_sd'], 0.0)
+        self.assertGreaterEqual(res['net_se'], 0.0)
+
+    def test_paired_same_policy_is_identical(self):
+        """同一策略自配对：同一副牌必然打出同一局 → 差值 0、全部平局。"""
+        from tools.calibrate_ev import paired_evaluate
+        from mjpilot.agents.rule_ai import EV_DEFAULTS
+
+        res = paired_evaluate(dict(EV_DEFAULTS), 3, 1000, 'rational', 'rational',
+                              'efficiency')          # 不给 budget：配对模式内部用足量预算
+        self.assertTrue(res['ok'])
+        self.assertEqual(res['diff_mean'], 0.0)
+        self.assertEqual(res['ties'], res['pairs'])
+
+    def test_paired_params_are_per_arm(self):
+        """A 方与 B 方可以各自钉死权重（`--home-params` / `--paired-params`）。"""
+        from tools.calibrate_ev import paired_evaluate
+        from mjpilot.agents.rule_ai import EV_DEFAULTS
+
+        res = paired_evaluate(dict(EV_DEFAULTS), 3, 1000, 'rational', 'rational',
+                              'efficiency',
+                              home_params={'w_g': 1.5, 'w_l': 0.5},
+                              b_params={'w_g': 0.6, 'w_l': 1.5})
+        self.assertTrue(res['ok'])
+        self.assertIn('diff_se', res)

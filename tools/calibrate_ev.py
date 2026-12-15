@@ -138,9 +138,12 @@ def evaluate(ev: dict, games: int, seed0: int, level: str, budget: float | None,
         return {'ok': False, 'games': 0}
     liuju_rate = liuju / played
     net_mean = sum(nets) / played
+    net_sd = (sum((x - net_mean) ** 2 for x in nets) / (played - 1)) ** 0.5 if played > 1 else 0.0
+    net_se = net_sd / (played ** 0.5) if played else 0.0
     objective = net_mean - 2.0 * max(0.0, liuju_rate - 0.45)
     return {
         'ok': True, 'games': played, 'net_mean': round(net_mean, 2),
+        'net_sd': round(net_sd, 2), 'net_se': round(net_se, 3),
         'liuju_rate': round(liuju_rate, 3),
         'wins_home': wins_home, 'wins_away': wins_away,
         'steps_mean': round(sum(steps) / played, 1),
@@ -154,6 +157,62 @@ def _fmt(ev: dict, res: dict) -> str:
     return (f"净分/局 {res['net_mean']:+6.2f} | 流局 {res['liuju_rate']:.0%} | "
             f"胡 {res['wins_home']}/{res['wins_away']} | 步 {res['steps_mean']:5.1f} | "
             f"目标 {res['objective']:+6.3f} | {res['seconds']:5.1f}s")
+
+
+def paired(seed: int, ev: dict, home_a: str, home_b: str, away: str,
+           level: str = 'normal', budget: float | None = None,
+           home_params: dict | None = None,
+           b_params: dict | None = None) -> tuple | None:
+    """同一副牌（同 seed → 同一发牌与牌墙）分别交给 A、B 两套风格打，返回 (net_a, net_b)。
+
+    这是消掉「抓牌运气」的唯一干净办法：两局摸到的牌**逐张相同**，差别只来自决策。
+    对手风格与它的个体种子也相同（`rng(seed*31+seat)`），所以差异可以全部归给风格。
+
+    ⚠️ 预算必须给足（默认这里用 5 秒而不是档位预算）：预算紧时 `decide()` 会因
+    `time.perf_counter()` 超时而回落到 `_fallback`，同一副牌两次跑就可能不一样，
+    配对差值里混进计时噪声。宁可慢，也不要不可复现。
+    """
+    budget = 5.0 if budget is None else budget
+    a = play(seed, ev, level=level, budget=budget, home=home_a, away=away,
+             home_params=home_params)
+    b = play(seed, ev, level=level, budget=budget, home=home_b, away=away,
+             home_params=b_params)
+    if a is None or b is None:
+        return None
+    return a['net'], b['net']
+
+
+def paired_evaluate(ev: dict, games: int, seed0: int, home_a: str, home_b: str,
+                    away: str, level: str = 'normal', budget: float | None = None,
+                    home_params: dict | None = None,
+                    b_params: dict | None = None) -> dict:
+    """配对比较 A vs B（同一副牌），报告均值差、标准误、胜/负/平局数。"""
+    diffs, only_a, only_b = [], 0, 0
+    wins = {'a': 0, 'b': 0, 'tie': 0}
+    for i in range(games):
+        got = paired(seed0 + i, ev, home_a, home_b, away, level=level, budget=budget,
+                     home_params=home_params, b_params=b_params)
+        if got is None:
+            continue
+        na, nb = got
+        diffs.append(na - nb)
+        if na > nb:
+            wins['a'] += 1
+        elif nb > na:
+            wins['b'] += 1
+        else:
+            wins['tie'] += 1
+    n = len(diffs)
+    if not n:
+        return {'ok': False, 'games': 0}
+    mean = sum(diffs) / n
+    sd = (sum((x - mean) ** 2 for x in diffs) / (n - 1)) ** 0.5 if n > 1 else 0.0
+    se = sd / n ** 0.5
+    return {'ok': True, 'games': n, 'pairs': n,
+            'diff_mean': round(mean, 3), 'diff_sd': round(sd, 2),
+            'diff_se': round(se, 3),
+            't': round(mean / se, 2) if se else 0.0,
+            'wins_a': wins['a'], 'wins_b': wins['b'], 'ties': wins['tie']}
 
 
 def calibrate(games: int, rounds: int, seed0: int, level: str,
@@ -199,7 +258,11 @@ def main(argv=None) -> int:
     ap.add_argument('--budget', type=float, default=None, help='覆盖决策预算（秒）')
     ap.add_argument('--final-only', action='store_true', help='只按当前常数跑一遍验证')
     ap.add_argument('--home', default=HOME_DEFAULT, help='主队风格（默认 rational）')
+    ap.add_argument('--paired-with', default=None, metavar='STYLE_B',
+                    help='与主队做「同一副牌」配对比较（例：--home rational --paired-with steady）')
     ap.add_argument('--away', default=AWAY_DEFAULT, help='客队风格（默认 efficiency）')
+    ap.add_argument('--paired-params', default='', metavar='K=V,...',
+                    help='配对模式下给「B 方」固定参数（A 方用 --home-params）')
     ap.add_argument('--home-params', default='', metavar='K=V,...',
                     help='给主队固定几个 EV 参数（如 w_g=0.62,w_l=0.62），用于比较风格区间')
     ap.add_argument('--only', default='', metavar='KEYS',
@@ -214,9 +277,33 @@ def main(argv=None) -> int:
             k, v = part.split('=', 1)
             home_params[k.strip()] = float(v)
     kw = dict(home=args.home, away=args.away, home_params=home_params or None)
+    b_params = {}
+    for part in (args.paired_params or '').split(','):
+        if '=' in part:
+            k, v = part.split('=', 1)
+            b_params[k.strip()] = float(v)
+    if args.paired_with:
+        res = paired_evaluate(ev, args.games, args.seed, args.home, args.paired_with,
+                              args.away, level=args.level, budget=args.budget,
+                              home_params=kw['home_params'],
+                              b_params=b_params or None)
+        if not res.get('ok'):
+            print('配对比较没有有效对局')
+            return 1
+        print(f"配对比较（同副牌，{res['pairs']} 对）：{args.home} vs {args.paired_with}")
+        print(f"  均值差 {res['diff_mean']:+.3f} 分/局 | 标准差 {res['diff_sd']} "
+              f"| 标准误 {res['diff_se']} | t≈{res['t']}")
+        print(f"  逐局胜负：A 赢 {res['wins_a']} / B 赢 {res['wins_b']} / 平 {res['ties']}")
+        if args.json:
+            with open(args.json, 'w', encoding='utf-8') as fh:
+                json.dump({'mode': 'paired', 'result': res, 'ev': ev}, fh,
+                          ensure_ascii=False, indent=1)
+            print(f'[写盘] {args.json}')
+        return 0
     if args.final_only:
         res = evaluate(ev, args.games, args.seed, args.level, args.budget, **kw)
         print(f'当前 EV_DEFAULTS ({args.games} 局, {args.home} vs {args.away}) {_fmt(ev, res)}')
+        print(f"  波动：每局标准差 {res.get('net_sd')} 分，均值标准误 ±{res.get('net_se')}")
         out = {'ev': ev, 'result': res, 'mode': 'final-only'}
     else:
         global GRID

@@ -14,7 +14,8 @@
 | 对局状态机 `core/state.py` | 完成，24 用例 |
 | AI 三档 `agents/` | 完成，59 用例 |
 | AI 风格模板 + 电脑档案 `agents/styles.py` `agents/profiles.py` | 完成，33 用例（`test_styles.py`） |
-| 电脑玩家说明 `docs/ai-players.md` | 完成（12 人档案、两种风格、选人与自测） |
+| 电脑玩家说明 `docs/ai-players.md` | 完成（12 人档案、三种风格、选人、自动复盘与自测） |
+| 每局自动复盘 `replay_report.py` | 完成，20 用例（`test_replay_report.py`） |
 | 联网 `net/` | 完成，60 用例（协议 + 服务端 + 客户端） |
 | 存储 `store/db.py` | 完成，20 用例 |
 | CLI 渲染/输入/屏读 | 完成，13 用例 |
@@ -37,6 +38,8 @@
 ```bash
 python3 -m mjpilot solo                 # 单机：本地开房，三家电脑托管（从档案池随机抽人）
 python3 -m mjpilot --ai-roster solo     # 只看电脑档案池（昵称/风格/档位/战绩）
+python3 -m mjpilot --log /tmp/g.log solo      # 打完后自动生成 /tmp/g-复盘.md
+python3 tools/replay_report.py --help         # 单独对任意历史日志生成复盘
 python3 -m mjpilot --ai-style rational solo   # 指定全场风格（rational 理性型 / efficiency 效率型）
 python3 -m mjpilot --ai-level hard solo       # 临场覆盖档位（风格仍跟档案走）
 python3 -m mjpilot --seed 42 solo       # 固定种子，可复盘

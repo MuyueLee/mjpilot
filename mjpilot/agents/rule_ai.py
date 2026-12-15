@@ -114,6 +114,8 @@ EV_DEFAULTS: dict[str, float] = {
     'loose_mid': 0.50,     # 松紧估计：牌河中张占比的权重
     'loose_fresh': 0.50,   # 松紧估计：牌河「只出现过一次」占比的权重
     'loose_pull': 0.40,    # 松的对手听牌概率下调比例
+    'early_rounds': 8.0,   # 「早巡」的长度：前 8 巡算早
+    'early_k': 0.80,       # 早巡放铳的额外惩罚强度（0 = 不区分巡目）
 }
 
 _LEVEL_ALIASES = {
@@ -397,6 +399,8 @@ class RuleAI:
         if ev_params:
             self.style_params.update(ev_params)
         self.stats = {'calls': 0, 'over_budget': 0, 'errors': 0, 'hu_errors': 0}
+        #: 调试用：置为 list 后，`_ev_discard` 会把候选打分记进来（复盘/标定分析用）
+        self.debug_rows: list | None = None
         self._deadline = 0.0
         self._memo: dict[tuple, int] = {}
         self._remaining: list[int] = [4] * TILE_TYPES
@@ -853,8 +857,27 @@ class RuleAI:
                         max(1.0, min(3.0, f_i))))
         return out
 
+    def _early_factor(self, view: View) -> float:
+        """早巡放铳的额外惩罚系数（design/16 §2.2）。
+
+        理由：早巡的牌还有大把时间改，此时点炮等于「本可以不点」；
+        越早越贵。`early_k = 0` 时退化为不区分巡目。
+
+        **注意**：这不是「越晚越安全」的线性时间项（那条已按 design/05 明确不做），
+        只惩罚开局阶段的放铳。
+        """
+        rounds = self.ev('early_rounds', 8.0)
+        if rounds <= 0:
+            return 1.0
+        try:
+            rnd = max(1.0, float(view.get('cur_round') or 1))
+        except (TypeError, ValueError):
+            rnd = 1.0
+        overshoot = max(0.0, (rounds - rnd) / rounds)
+        return 1.0 + self.ev('early_k', 0.0) * overshoot
+
     def _loss(self, view: View, tile: int | None) -> float:
-        """放铳期望失分：`danger(t) × Σ_i p_i·2^f_i·m`，`m` 是一炮多响放大。"""
+        """放铳期望失分：`danger(t) × Σ_i p_i·2^f_i·m × 早巡系数`。"""
         if tile is None:
             return 0.0
         base = danger(view, tile)
@@ -868,7 +891,7 @@ class RuleAI:
             others = sum(p for j, (p, _) in enumerate(press) if j != i)
             multi = min(2.0, 1.0 + 0.5 * others)
             total += p_i * (2 ** min(3.0, f_i)) * multi
-        return base * total
+        return base * total * self._early_factor(view)
 
     def _bonus(self, view: View, kind: str) -> float:
         """主动收益（Bold）：杠分 − 抢杠风险。杠分按未胡家数即时收付。"""
@@ -1051,6 +1074,10 @@ class RuleAI:
             if shanten < best_shanten:
                 score += 1.0 + 0.5 * (best_shanten - shanten)   # 向听进步折算成分
             scored.append((score, -shanten, int(_keep_value(hand, t) * 10), -t))
+            if self.debug_rows is not None:
+                self.debug_rows.append({'tile': t, 'shanten': shanten, 'gain': round(gain, 3),
+                                        'loss': round(loss, 3), 'pen': round(pen, 3),
+                                        'score': round(score, 3)})
             if self._over():
                 break
         if not scored:                           # pragma: no cover

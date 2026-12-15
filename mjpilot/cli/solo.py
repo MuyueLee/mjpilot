@@ -289,7 +289,8 @@ def run_solo(args, rules=DEFAULT_RULES):
     clear = (not getattr(args, 'no_clear', False)
              and not getattr(args, 'screen_reader', False)
              and sys.stdout.isatty())
-    out = Screen(getattr(args, 'log', None), clear=clear)
+    log_path = getattr(args, 'log', None)
+    out = Screen(log_path, clear=clear)
     style_note = getattr(args, 'ai_style', 'mixed') or 'mixed'
     out.write(f'[单机] 种子 {seed} · 对手 {"/".join(nicks)} · 风格 {style_note} · 你是东家 · q 退出')
     if getattr(args, 'log', None):                    # 风格只进日志，不进名牌
@@ -394,4 +395,24 @@ def run_solo(args, rules=DEFAULT_RULES):
         elif key in ('q', ''):
             break
     out.close()
+    report = write_replay_report(args, log_path)      # 每局自动生成复盘
+    if report:
+        print(f'[复盘] {report}')
     return 0
+
+
+def write_replay_report(args, log_path: str | None) -> str | None:
+    """本局结束顺手生成 Markdown 复盘；`--no-replay-report` 或没日志时返回 None。
+
+    复盘失败一律吞掉——它只是「附赠品」，不能影响退出码或让牌局看起来出错。
+    """
+    if not log_path or getattr(args, 'no_replay_report', False):
+        return None
+    try:
+        from ..replay_report import default_profiles_path, write_report
+        return write_report(
+            log_path,
+            profiles_path=getattr(args, 'ai_profiles', None) or default_profiles_path(log_path))
+    except Exception as e:                            # noqa: BLE001 - 附赠品失败不致命
+        print(f'[复盘] 生成失败：{e}')
+        return None

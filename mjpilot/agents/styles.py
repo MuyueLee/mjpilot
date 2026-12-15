@@ -121,6 +121,18 @@ register_style(StyleSpec(
 ))
 
 register_style(StyleSpec(
+    key='steady',
+    name='稳健型',
+    kind='ev',
+    desc='多赢与少输都不冒进：权重都在 0.6 附近，靠牌效率吃饭、只在明确占优时出手',
+    # 与理性型的区别不是「更保守」，而是「两个权重同时偏低」：EV 项整体缩小，
+    # 决策更贴牌效率本身；极端局面（大牌/必点炮）才明显偏离效率打法。
+    params={'w_g': 0.62, 'w_l': 0.62, 'nerve': 0.52, 'tol': 1},
+    ranges={'w_g': (0.55, 0.70), 'w_l': (0.55, 0.70), 'nerve': (0.45, 0.60)},
+    aliases=('稳手', '稳健', 'steady-type'),
+))
+
+register_style(StyleSpec(
     key='efficiency',
     name='效率型',
     kind='rank',

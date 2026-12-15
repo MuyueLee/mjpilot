@@ -3,6 +3,28 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.3.1 — 2026-12-15
+
+共 3 条。
+
+### 新增（added）
+
+- `agents` `high` 每局自动复盘 + 稳健型风格 + 早巡放铳惩罚（v0.3.1）
+  - ①mjpilot/replay_report.py：解析渲染日志生成 Markdown 复盘（座位/档案权重、逐巡时间线含碰杠胡、逐人统计、结算拆解与零和校验、起手终局手牌与牌河），tools/replay_report.py 提供 CLI，单机结算后自动写 <日志名>-复盘.md，--no-replay-report 可关；②新增 steady 稳健型模板（w_g/w_l 锁 0.55-0.70），档案池改为 4 理性/4 稳健/4 效率，老池自动补齐缺的风格且不改已有档案；③Loss 乘早巡系数 early(r)=1+early_k·max(0,(8-r)/8)，前 8 巡放铳最多贵 1.8 倍；④rule_ai 增加 debug_rows 钩子供复盘/标定分析；测试新增 20 例（夹具为 129 上真实对局日志），全量 729 例通过；文档同步 docs/ai-players.md 三风格与复盘用法，design/16 记录「暗杠不必等缺清干净」的不采纳理由
+  - 文件：`mjpilot/replay_report.py`、`tools/replay_report.py`、`mjpilot/agents/styles.py`、`mjpilot/agents/profiles.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/cli/solo.py`、`mjpilot/cli/app.py`、`mjpilot/tests/test_replay_report.py`、`docs/ai-players.md`、`design/16-电脑玩家策略规则.md`、`README.md`
+  - 测试：`mjpilot/tests/test_replay_report.py`
+
+### 修复（fixed）
+
+- `cli/solo` `medium` 复盘模块未打进安装包导致 solo 起不来；打包清单补 replay_report.py，导入改惰性
+  - build_packages.sh 的 SERVER_MODULES/CLIENT_MODULES 是显式清单，新增的 mjpilot/replay_report.py 没进包，客户端包启动即 ModuleNotFoundError（test_package.test_solo_runs 抓到）。修：两份清单都补该文件；solo 里唯一的顶层 import 收进 write_replay_report 的 try 内，缺模块时只跳过复盘不打挂游戏
+  - 文件：`deploy/build_packages.sh`、`mjpilot/cli/solo.py`
+  - 测试：`mjpilot/tests/test_package.py`
+- `replay_report` `low` 复盘生成器对「0 巡日志」（启动自检/中途退出）给出明确提示，不产出空表
+  - 129 上 latest.log 被安装自检覆盖成一份没有对局的日志，复盘生成出空表且无提示。加一条判定：rounds 为空时在开头写「没有完整对局」的警告，座位/结算表照常输出但不误导
+  - 文件：`mjpilot/replay_report.py`
+  - 测试：`mjpilot/tests/test_replay_report.py`
+
 ## v0.3.0 — 2026-12-15
 
 共 1 条。

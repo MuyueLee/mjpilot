@@ -34,8 +34,9 @@ DEFAULT_NICKS: tuple[str, ...] = (
     '张姐', '老周', '小马', '何叔', '三妹', '幺鸡',
 )
 
-#: 建池时的风格轮换顺序（理性型在前，保证池子里两种都有）。
-STYLE_CYCLE: tuple[str, ...] = ('rational', 'efficiency')
+#: 建池时的风格轮换顺序（12 人池 = 4 理性 / 4 效率 / 4 稳健）。
+#: 老池（只有前两种）由 `ensure_profiles` 自动补齐缺的风格，见 `_top_up_styles`。
+STYLE_CYCLE: tuple[str, ...] = ('rational', 'efficiency', 'steady')
 
 #: 建池时的档位轮换（多数 normal，少量 hard/easy 当强弱差）。
 LEVEL_CYCLE: tuple[str, ...] = ('normal', 'normal', 'hard', 'normal', 'easy')
@@ -185,8 +186,35 @@ def ensure_profiles(path: str | None = None, minimum: int = 12) -> list[Profile]
         if cand.id in have:
             continue
         profiles.append(cand)
+    profiles = _top_up_styles(profiles)
     _try_save(profiles, path)
     return profiles
+
+
+def _top_up_styles(profiles: list[Profile]) -> list[Profile]:
+    """给老档案池补上「新注册但池子里一个都没有」的风格。
+
+    只**追加**、不改已有档案（档案与风格绑定不变）。新池本来就齐，走不到这里；
+    老池会被补进来，id 顺延（p13…），昵称从名单里取下一个。
+    """
+    present = {p.style for p in profiles}
+    missing = [st for st in STYLE_CYCLE if st not in present]
+    if not missing:
+        return profiles
+    used_ids = {p.id for p in profiles}
+    out = list(profiles)
+    for i, style in enumerate(missing):
+        n = len(out) + 1
+        pid = f'p{n:02d}'
+        while pid in used_ids:
+            n += 1
+            pid = f'p{n:02d}'
+        used_ids.add(pid)
+        nick = DEFAULT_NICKS[(len(out)) % len(DEFAULT_NICKS)]
+        out.append(Profile(id=pid, nick=nick, style=style,
+                           level=LEVEL_CYCLE[-1 - (i % 2)],
+                           seed=_crc(f'{pid}:{nick}:{style}')))
+    return out
 
 
 def _try_save(profiles: list[Profile], path: str | None) -> bool:

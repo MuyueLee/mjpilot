@@ -38,6 +38,8 @@ def _global_options(p, suppress=False):
                    help='电脑档案文件（默认用户状态目录下的 ai_profiles.json）')
     p.add_argument('--ai-roster', action='store_true', default=dflt(False),
                    help='打印电脑档案池后退出')
+    p.add_argument('--no-replay-report', action='store_true', default=dflt(False),
+                   help='本局结束不自动生成 Markdown 复盘')
     p.add_argument('--ai-show-style', action='store_true', default=dflt(False),
                    help='在电脑名字后显示风格（默认不显示，只写日志）')
     p.add_argument('--width', type=int, default=dflt(120))

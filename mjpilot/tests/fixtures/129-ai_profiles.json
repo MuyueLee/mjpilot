@@ -1,0 +1,125 @@
+{
+ "version": 1,
+ "profiles": [
+  {
+   "id": "p01",
+   "nick": "老李",
+   "style": "rational",
+   "level": "normal",
+   "seed": 2136010189,
+   "games": 1,
+   "wins": 1,
+   "score": 1
+  },
+  {
+   "id": "p02",
+   "nick": "小陈",
+   "style": "efficiency",
+   "level": "normal",
+   "seed": 2217031268,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p03",
+   "nick": "阿强",
+   "style": "rational",
+   "level": "hard",
+   "seed": 3950495106,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p04",
+   "nick": "王婶",
+   "style": "efficiency",
+   "level": "normal",
+   "seed": 1186456195,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p05",
+   "nick": "大刘",
+   "style": "rational",
+   "level": "easy",
+   "seed": 3045756979,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p06",
+   "nick": "二娃",
+   "style": "efficiency",
+   "level": "normal",
+   "seed": 2393710873,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p07",
+   "nick": "张姐",
+   "style": "rational",
+   "level": "normal",
+   "seed": 1335697171,
+   "games": 1,
+   "wins": 0,
+   "score": -4
+  },
+  {
+   "id": "p08",
+   "nick": "老周",
+   "style": "efficiency",
+   "level": "hard",
+   "seed": 2669824556,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p09",
+   "nick": "小马",
+   "style": "rational",
+   "level": "normal",
+   "seed": 2515659865,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p10",
+   "nick": "何叔",
+   "style": "efficiency",
+   "level": "easy",
+   "seed": 259139783,
+   "games": 1,
+   "wins": 0,
+   "score": -4
+  },
+  {
+   "id": "p11",
+   "nick": "三妹",
+   "style": "rational",
+   "level": "normal",
+   "seed": 3783392462,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  },
+  {
+   "id": "p12",
+   "nick": "幺鸡",
+   "style": "efficiency",
+   "level": "normal",
+   "seed": 677998527,
+   "games": 1,
+   "wins": 0,
+   "score": 0
+  }
+ ]
+}

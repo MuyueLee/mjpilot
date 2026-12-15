@@ -13,11 +13,13 @@ SERVER_MODULES=(
   "mjpilot/__init__.py" "mjpilot/__main__.py" "mjpilot/rules.yaml"
   "mjpilot/core" "mjpilot/net" "mjpilot/agents"
   "mjpilot/cli/__init__.py" "mjpilot/cli/app.py" \
-  "mjpilot/cli/tty.py" "mjpilot/cli/color.py"
+  "mjpilot/cli/tty.py" "mjpilot/cli/color.py" \
+  "mjpilot/replay_report.py"
 )
 CLIENT_MODULES=(
   "mjpilot/__init__.py" "mjpilot/__main__.py" "mjpilot/rules.yaml"
   "mjpilot/core" "mjpilot/net" "mjpilot/agents" "mjpilot/cli" "mjpilot/store"
+  "mjpilot/replay_report.py"
 )
 
 copy_tree() {

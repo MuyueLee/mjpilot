@@ -70,11 +70,22 @@ def main(argv=None):
 
     src = os.path.join(out, f'mjpilot-{ver}-src.tar.gz')
     run(['tar', 'czf', src,
-         '--exclude=dist', '--exclude=releases', '--exclude=qa',
+         '--exclude=dist', '--exclude=releases',
          '--exclude=*.pyc', '--exclude=__pycache__', '--exclude=mjpilot.db',
          '--exclude=models', '--exclude=refs',
-         'mjpilot', 'deploy', 'design', 'docs', 'tools',
+         'mjpilot', 'deploy', 'design', 'docs', 'tools', 'qa',
          'rules_v7.md', 'README.md', 'CHANGELOG.md', 'changelog.jsonl'])
+
+    # 快照必须自洽：解到临时目录里跑一遍 changelog 校验（引用到的文件都得在包里）
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(['tar', 'xzf', src, '-C', tmp], check=True)
+        r = subprocess.run([sys.executable, 'tools/changelog.py', 'check'],
+                           cwd=tmp, capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit('发布快照自检失败（changelog 引用了未打包的文件）：\n'
+                             + r.stdout + r.stderr)
+        print('快照自检通过：changelog 引用完整')
 
     files = sorted(f for f in os.listdir(out) if f.endswith(('.tar.gz', '.zip')))
     with open(os.path.join(out, 'SHA256SUMS'), 'w', encoding='utf-8') as fh:

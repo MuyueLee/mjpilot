@@ -1,7 +1,7 @@
 # mjpilot v0.2.2 — 发布存档
 
 - 版本：**0.2.2**
-- 打标时间：2026-12-15 03:18:55 UTC
+- 打标时间：2026-12-15 03:20:30 UTC
 - 构建机：Linux 6.8.0-155-generic · 3.12.3
 - 运行依赖：仅 Python 3.10+ 标准库，无第三方包
 - 本版变更条目：2 条（见 `CHANGELOG.md` 与 `changelog.jsonl`）
@@ -10,10 +10,10 @@
 
 | 文件 | 大小 | sha256 |
 |---|---|---|
-| `mjpilot-0.2.2-src.tar.gz` | 215K | `b4231af367c0a1bca5219ee81c6a18d960ee4626808838655340c22b31221e10` |
-| `mjpilot-client-0.2.2-win.zip` | 92K | `7946dfd7d1dd80bc013c5e15a59116ca0266b702f3e9879af9e7a71af56bbe67` |
-| `mjpilot-client-0.2.2.tar.gz` | 74K | `e09b06ccc9fe936b42f4c24ae57a7e51fd3b519b05ebc96fa361abc71371b233` |
-| `mjpilot-server-0.2.2.tar.gz` | 56K | `c42e2236b30ab6baa10ea4f9dcfd83c2aebdcb8a4ed4de07fbde13397662f99a` |
+| `mjpilot-0.2.2-src.tar.gz` | 244K | `5603c876393633c11bf5b2f91ec85a970eb6ec6755625a9314747e04c575d629` |
+| `mjpilot-client-0.2.2-win.zip` | 92K | `26c5a1e6bfb780f1a8de7a9ac3f4e9d7981dc50a01e170bc26aa7055e8455852` |
+| `mjpilot-client-0.2.2.tar.gz` | 74K | `d02b7f3cdfb3016b54321d96e0700c18cbc0decf15021334cf7d1b3f41cc5f9c` |
+| `mjpilot-server-0.2.2.tar.gz` | 56K | `a3188e4ea5253a130d7046ff76b8ca79cced2f8f002c33a3909edf519c7990c7` |
 
 ## 校验
 

@@ -103,6 +103,7 @@ class Game:
         self._discard_from_kong: int | None = None  # 这张弃牌是「杠后打的」
         self._rob_kong_seat: int | None = None      # 正在被抢杠的座位
         self.win_log: list[dict] = []
+        self.multi_ron_log: list[dict] = []   # 一炮多响记录（下一局庄家判定用）
         self.over = False
         self.delta: dict[int, int] = {}
         self._build_wall()
@@ -391,6 +392,9 @@ class Game:
         if winners:
             if not self.rules.multi_ron:
                 winners = winners[:1]
+            if len(winners) >= 2:                  # 一炮双响/三响：点炮者下局做庄
+                self.multi_ron_log.append({'kind': 'discard', 'from': from_seat,
+                                           'tile': tile, 'winners': list(winners)})
             for w in winners:
                 self._declare_win(w, tile, from_seat=from_seat, selfdraw=False)
             self.phase = 'play'

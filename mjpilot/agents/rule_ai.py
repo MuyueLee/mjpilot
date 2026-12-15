@@ -111,6 +111,7 @@ EV_DEFAULTS: dict[str, float] = {
     'pung_value': 0.60, # 碰的「提速」价值（少等一张、早一轮听牌）
     'p_base_cap': 0.75, # 听牌概率上限
     'sacrifice': 1.20,  # 退向听闸：Loss 至少低这么多才允许牺牲一向听
+    'loss_scale': 1.00, # 风险系数的总刻度：见 design/16 §7.4（Loss 只有 Gain 的几十分之一）
     'kappa_d': 0.90,    # 摸牌机会的计价：碰花掉一次摸牌、杠（补张）赚一次
     'kappa_loose': 0.60,   # 「对手爱放铳」带来的进攻加成
     'loose_mid': 0.50,     # 松紧估计：牌河中张占比的权重
@@ -901,19 +902,50 @@ class RuleAI:
         risk, _worst = tile_risk(self._reads(view), tile)
         return risk * self._early_factor(view)
 
-    def _bonus(self, view: View, kind: str) -> float:
-        """主动收益（Bold）：杠分 − 抢杠风险。杠分按未胡家数即时收付。"""
+    def _bonus(self, view: View, kind: str, hand: list[int] | None = None,
+               f: int | None = None, void: int | None = None) -> float:
+        """主动收益（Bold）：杠分 − 退税风险 − 杠上炮转移 − 被抢（只贴杠）。
+
+        三条风险（v0.6 补齐，design/16 §7.4）：
+
+        - **流局退税**：开杠者最后流局且未听 → 杠分原路退回。概率 `p_liuju × (未听概率)`；
+        - **杠上炮转移**：杠后打出的那张被胡 → 该杠收入整笔转给胡牌者。概率取「手里最安全
+          那张的放铳概率」（你会挑最安全的打）；
+        - **被抢**：仅贴杠，按 `p_rob × 平均被胡分` 计。
+        """
         if kind == 'pung':
-            return self.ev('pung_value')         # 副露提速：不改变向听但少等一张
+            return self.ev('pung_value')         # 副露提速：不改变向听也少等一张
         if not kind.startswith('kong'):
             return 0.0
         alive = max(1, len(opponents(view)))
         unit = {'kong_an': 2.0, 'kong_add': 1.0, 'kong_direct': 2.0}.get(kind, 0.0)
-        if kind == 'kong_direct':
-            return unit                          # 只有点杠者付
-        score = unit * alive
+        income = unit if kind == 'kong_direct' else unit * alive
+
+        # 未听概率（用向听近似）；没给手牌就按中性 0.5
+        p_not_tenpai = 0.5
+        if hand is not None and f is not None:
+            sh = self._shanten(hand, f, void)
+            p_not_tenpai = max(0.05, min(1.0, 1.0 - max(0.02, 0.62 ** max(0, sh))))
+
+        refund = self._p_liuju(view) * p_not_tenpai * income
+
+        # 杠上炮：找手里放铳概率最低的那张（你会挑它打）
+        transfer = 0.10 * income
+        if hand is not None:
+            reads = self._reads(view)
+            if reads:
+                probs = []
+                for t in range(TILE_TYPES):
+                    if hand[t] > 0:
+                        probs.append(min(1.0, sum(r.wait_tiles.get(t, 0.0) for r in reads)))
+                if probs:
+                    transfer = min(probs) * income
+
+        score = income - refund - transfer
         if kind == 'kong_add':                   # 贴杠可被抢：只此一种
-            score -= self.ev('p_rob') * 2 ** 2
+            reads = self._reads(view) if hand is not None else []
+            payout = max((r.payout for r in reads), default=4.0)
+            score -= self.ev('p_rob') * payout
         return score
 
     def _fan_potential(self, counts: list[int], melds: list, void: int | None) -> int:
@@ -933,9 +965,13 @@ class RuleAI:
             best = max(best, 1)                  # 根
         return max(0, min(3, best))
 
+    def _p_liuju(self, view: View) -> float:
+        """流局概率估计（牌墙越少越高）。花猪 Penalty 与杠的退税风险共用这一把尺。"""
+        return max(0.0, min(0.9, 0.10 + 0.5 * (1.0 - wall_left(view) / 55.0)))
+
     def _penalty(self, view: View, after: list[int], void: int | None) -> float:
         """结构性损失（Penalty）：花猪风险。随牌墙减少而变大。"""
-        p_liuju = max(0.0, min(0.9, 0.10 + 0.5 * (1.0 - wall_left(view) / 55.0)))
+        p_liuju = self._p_liuju(view)
         if void is None:
             return 0.0
         residue = sum(after[void * 9:void * 9 + 9])
@@ -1038,7 +1074,7 @@ class RuleAI:
                 shanten = self._rest_value(after, f_after, void)
                 if shanten > base + self._tol():     # 效率门：不许把牌打散
                     continue
-                bold = self._bonus(view, kind)
+                bold = self._bonus(view, kind, after, f_after, void)
                 phi_now = self._fan_potential(hand, melds, void)
                 phi_after = self._fan_potential(after, melds if kind == 'kong_add'
                                                 else melds + [t], void)
@@ -1051,7 +1087,7 @@ class RuleAI:
                 if kind == 'pung':
                     draw_value = -draw_value
                 score = self.ev('w_g') * (bold + max(0.0, fan_gain) + draw_value) \
-                    - self.ev('w_l') * self._loss(view, t)
+                    - self.ev('w_l') * self.ev('loss_scale') * self._loss(view, t)
                 if shanten < base:
                     score += 1.0                     # 向听进步本身值 1 分
                 if score <= 0:
@@ -1110,7 +1146,7 @@ class RuleAI:
             # 手牌永远不前进（标定实测：4 家理性型 24 局流局 20 局）。
             if shanten > best_shanten and loss + self.ev('sacrifice') >= safe_loss:
                 continue
-            score = w_g * gain - w_l * (loss + pen)
+            score = w_g * gain - w_l * self.ev('loss_scale') * (loss + pen)
             if shanten < best_shanten:
                 score += 1.0 + 0.5 * (best_shanten - shanten)   # 向听进步折算成分
             scored.append((score, -shanten, int(_keep_value(hand, t) * 10), -t))

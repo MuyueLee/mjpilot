@@ -117,8 +117,12 @@ def build_view(game, seat: int, nick: str, reveal: bool = False) -> dict:
                 pl['caller_fan'] = callers[pl['seat']]
             if pl['seat'] in no_call:
                 pl['no_call'] = True
+    dealer = getattr(game, 'dealer', 0) % 4
+    dealer_name = '你' if dealer == seat else next(
+        (pl['nick'] for pl in players if pl['seat'] == dealer), '?')
     return {
         'room': v.get('room', 'LOCAL'), 'round': v.get('round', 1),
+        'dealer': dealer, 'dealer_name': dealer_name,
         'wall_left': v['wall_left'], 'your_turn': v.get('your_turn', False),
         'players': players, 'river': v['river'],
         'river_rows': v.get('river_rows'), 'cur_row': v.get('cur_row'),
@@ -273,132 +277,168 @@ def _solo_opponents(args, seed: int):
     return nicks, agents, seats_pid
 
 
+def totals_line(names: dict, totals: list[int]) -> str:
+    """累计记分的一行文字（跨轮累加，按座位顺序）。"""
+    return '累计: ' + '  '.join(
+        f'{names[s]} {totals[s]:+d}' for s in range(4) if s in names)
+
+
+def _round_log_path(base: str | None, round_no: int) -> str | None:
+    """持续游戏时每局一个日志文件；第 1 局沿用原路径。"""
+    if not base or round_no <= 1:
+        return base
+    root, ext = os.path.splitext(base)
+    return f'{root}-r{round_no}{ext}'
+
+
 def run_solo(args, rules=DEFAULT_RULES):
     from ..core.state import Game
+    from ..core.rotation import next_dealer
     from ..agents.profiles import record_result, ensure_profiles, roster_text
-    seed = args.seed if args.seed is not None else random.randrange(1 << 30)
+    base_seed = args.seed if args.seed is not None else random.randrange(1 << 30)
 
     if getattr(args, 'ai_roster', False):              # --ai-roster：只看档案池
         print(roster_text(ensure_profiles(getattr(args, 'ai_profiles', None))))
         return 0
 
-    nicks, agents, seats_pid = _solo_opponents(args, seed)
-    game = Game(seed=seed, rules=rules, nicks=['你'] + nicks)
+    nicks, agents, seats_pid = _solo_opponents(args, base_seed)
     me = 0
     nick = '你'
     clear = (not getattr(args, 'no_clear', False)
              and not getattr(args, 'screen_reader', False)
              and sys.stdout.isatty())
-    log_path = getattr(args, 'log', None)
-    out = Screen(log_path, clear=clear)
+    base_log = getattr(args, 'log', None)
     style_note = getattr(args, 'ai_style', 'mixed') or 'mixed'
-    out.write(f'[单机] 种子 {seed} · 对手 {"/".join(nicks)} · 风格 {style_note} · 你是东家 · q 退出')
-    if getattr(args, 'log', None):                    # 风格只进日志，不进名牌
-        for seat, prof_id in sorted(seats_pid.items()):
-            out.write(f'[AI] 座位 {seat} 档案 {prof_id}')
+    totals = [0, 0, 0, 0]
+    dealer = 0
+    round_no = 1
+    seed = base_seed
 
-    pending: list[str] = []
-
-    def show(**kw):
-        out.clear()
-        if pending:                       # 先列本轮动作，再出牌面
-            out.write('  ' + '   '.join(pending))
-            pending.clear()
-        _draw(game, me, nick, args, out=out, **kw)
-
-    while not game.over:
-        seat = next((s for s in range(4) if game.actions(s)), None)
-        if seat is None:
-            break
-        opts = game.actions(seat)
-        if game.phase == 'miss' and seat == me:
-            show()
-            out.write('请定缺（看上面这手牌）: t=条 g=筒 w=万')
-            while True:
-                try:
-                    raw = input('> ').strip().lower()
-                except EOFError:
-                    out.write('\n[输入结束] 未定缺，本局中止')
-                    out.close()
-                    return 0
-                if raw[:1] in ('t', 'g', 'w', '条', '筒', '万'):
-                    sv = {'t': 0, 'g': 1, 'w': 2, '条': 0, '筒': 1, '万': 2}[raw[:1]]
-                    evs = game.apply(me, {'kind': 'miss', 'suit': sv})
-                    out.write('  ' + describe_events(me, evs))
-                    break
-                out.write('! 只能输入 t/g/w')
-            continue
-        if seat == me:
-            show()
-            try:
-                act = _ask(opts, game.players[me].hand_count, args.screen_reader)
-            except Err as e:
-                if e.code == 'E_EOF':
-                    out.write('\n[输入结束] 本局中止，显示当前结算')
-                    break
-                raise
-            if act.get('kind') == '__ui':
-                out.write('[退出] 本局中止')
-                break
-        else:
-            act = agents[seat].decide(game.view(seat))
-            time.sleep(0.02)
-        try:
-            evs = game.apply(seat, act)
-        except Err as e:
-            if seat == me:
-                out.write(f'! {e.msg}')
-                continue
-            raise
-        line = describe_events(seat, evs)
-        if line:
-            pending.append(line)
-        # 有人胡 → 立刻按「刚轮到他」的状态重画，不等到下一批动作
-        if any(e['e'] == 'win' for e in evs):
-            show()
-
-    if not game.over:
-        out.write('\n[本局中止] 未打完，不结算')
-        out.close()
-        return 0
-    # 流局也可能一胡没开（纯查叫），所以只要真正结束就必须结算
-    game.settle()
-    if seats_pid:                                     # 回写档案战绩（风格/档位不变）
-        try:
-            pool = ensure_profiles(getattr(args, 'ai_profiles', None))
-            record_result(pool, game.delta or {}, seats=seats_pid,
-                          path=getattr(args, 'ai_profiles', None))
-        except OSError:
-            pass
-    names = {p.seat: game.nicks[p.seat] for p in game.players}
-    summary, detail = settle_rows(game, names)
-    board = settle_board(build_view(game, me, nick), game.delta or {},
-                         game.win_log, max(46, args.width) - 6)
-    detailed = False
-    need_draw = True
-    if getattr(args, 'log', None):
-        out.write(f'[日志] 本局已记录到 {args.log}')
     while True:
-        if need_draw:
+        game = Game(seed=seed, rules=rules, nicks=['你'] + nicks, dealer=dealer)
+        game.round = round_no
+        log_path = _round_log_path(base_log, round_no)
+        out = Screen(log_path, clear=clear)
+        names = {p.seat: game.nicks[p.seat] for p in game.players}
+        out.write(f'[单机] 第 {round_no} 局 · 种子 {seed} · 对手 {"/".join(nicks)}'
+                  f' · 风格 {style_note} · 庄家 {names.get(dealer, "?")} · q 退出')
+        if log_path:                                  # 风格只进日志，不进名牌
+            for seat, prof_id in sorted(seats_pid.items()):
+                out.write(f'[AI] 座位 {seat} 档案 {prof_id}')
+
+        pending: list[str] = []
+
+        def show(**kw):
             out.clear()
-            _draw(game, me, nick, args, out=out, board=board,
-                  summary=summary, detail=detail if detailed else None)
-            out.write(f"  [{'明细' if detailed else '简要'}]  D 切换   Q 退出")
-            need_draw = False
-        try:
-            key = input('> ').strip().lower()
-        except EOFError:
-            break
-        if key == 'd':
-            detailed = not detailed
-            need_draw = True
-        elif key in ('q', ''):
-            break
-    out.close()
-    report = write_replay_report(args, log_path)      # 每局自动生成复盘
-    if report:
-        print(f'[复盘] {report}')
-    return 0
+            if pending:                       # 先列本轮动作，再出牌面
+                out.write('  ' + '   '.join(pending))
+                pending.clear()
+            _draw(game, me, nick, args, out=out, **kw)
+
+        while not game.over:
+            seat = next((s for s in range(4) if game.actions(s)), None)
+            if seat is None:
+                break
+            opts = game.actions(seat)
+            if game.phase == 'miss' and seat == me:
+                show()
+                out.write('请定缺（看上面这手牌）: t=条 g=筒 w=万')
+                while True:
+                    try:
+                        raw = input('> ').strip().lower()
+                    except EOFError:
+                        out.write('\n[输入结束] 未定缺，本局中止')
+                        out.close()
+                        return 0
+                    if raw[:1] in ('t', 'g', 'w', '条', '筒', '万'):
+                        sv = {'t': 0, 'g': 1, 'w': 2, '条': 0, '筒': 1, '万': 2}[raw[:1]]
+                        evs = game.apply(me, {'kind': 'miss', 'suit': sv})
+                        out.write('  ' + describe_events(me, evs))
+                        break
+                    out.write('! 只能输入 t/g/w')
+                continue
+            if seat == me:
+                show()
+                try:
+                    act = _ask(opts, game.players[me].hand_count, args.screen_reader)
+                except Err as e:
+                    if e.code == 'E_EOF':
+                        out.write('\n[输入结束] 本局中止，显示当前结算')
+                        break
+                    raise
+                if act.get('kind') == '__ui':
+                    out.write('[退出] 本局中止')
+                    break
+            else:
+                act = agents[seat].decide(game.view(seat))
+                time.sleep(0.02)
+            try:
+                evs = game.apply(seat, act)
+            except Err as e:
+                if seat == me:
+                    out.write(f'! {e.msg}')
+                    continue
+                raise
+            line = describe_events(seat, evs)
+            if line:
+                pending.append(line)
+            # 有人胡 → 立刻按「刚轮到他」的状态重画，不等到下一批动作
+            if any(e['e'] == 'win' for e in evs):
+                show()
+
+        if not game.over:
+            out.write('\n[本局中止] 未打完，不结算')
+            out.close()
+            return 0
+        # 流局也可能一胡没开（纯查叫），所以只要真正结束就必须结算
+        game.settle()
+        if seats_pid:                                     # 回写档案战绩（风格/档位不变）
+            try:
+                pool = ensure_profiles(getattr(args, 'ai_profiles', None))
+                record_result(pool, game.delta or {}, seats=seats_pid,
+                              path=getattr(args, 'ai_profiles', None))
+            except OSError:
+                pass
+        for s_, v_ in (game.delta or {}).items():
+            if 0 <= s_ < 4:
+                totals[s_] += v_
+        summary, detail = settle_rows(game, names)
+        board = settle_board(build_view(game, me, nick), game.delta or {},
+                             game.win_log, max(46, args.width) - 6)
+        detailed = False
+        need_draw = True
+        again = False
+        if log_path:
+            out.write(f'[日志] 本局已记录到 {log_path}')
+        while True:
+            if need_draw:
+                out.clear()
+                _draw(game, me, nick, args, out=out, board=board,
+                      summary=summary, detail=detail if detailed else None)
+                out.write(f"  [{'明细' if detailed else '简要'}]  D 切换   N 下一局   Q 退出")
+                out.write('  ' + totals_line(names, totals))
+                need_draw = False
+            try:
+                key = input('> ').strip().lower()
+            except EOFError:
+                break
+            if key == 'd':
+                detailed = not detailed
+                need_draw = True
+            elif key in ('n', 'r'):
+                again = True
+                break
+            elif key in ('q', ''):
+                break
+        out.close()
+        report = write_replay_report(args, log_path)      # 每局自动生成复盘
+        if report:
+            print(f'[复盘] {report}')
+        if not again:
+            return 0
+        dealer = next_dealer(game)
+        round_no += 1
+        seed = (base_seed + round_no - 1) & 0xFFFFFFFF
 
 
 def write_replay_report(args, log_path: str | None) -> str | None:

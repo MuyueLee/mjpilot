@@ -299,7 +299,11 @@ def render(view: dict, width: int = 120, big: bool = True, settle_summary: str =
     tail = color.paint(tail, 'bgreen') if view.get('your_turn') else color.paint(tail, 'grey')
     left = str(view['wall_left'])
     left = color.paint(left, 'bred') if isinstance(view['wall_left'], int) and view['wall_left'] <= 10 else left
-    head = f"房间 {view['room']} · 第 {view['round']} 局 · 剩 {left} 张 · {tail}"
+    dealer = view.get('dealer_name')
+    head = f"房间 {view['room']} · 第 {view['round']} 局 · 剩 {left} 张"
+    if dealer:
+        head += f" · 庄 {dealer}"
+    head += f" · {tail}"
     head = fit(head, w - 8)
     out.append('+-- ' + head + ' ' + '-' * max(0, w - 6 - dwidth(head)) + '+')
     for p in view['players']:

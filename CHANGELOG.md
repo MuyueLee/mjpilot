@@ -3,6 +3,24 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.6.0 — 2026-12-15
+
+共 2 条。
+
+### 新增（added）
+
+- `cli/solo` `high` 单机持续游戏：结算后可开出下一局（N），同批玩家轮换庄家 + 会话累计记分
+  - 结算画面新增 N/R 下一局（D 明细、Q 退出）；下一局沿用同一批档案/座位/昵称（你固定座位 0），种子按 起始种子+局号-1 递增。庄家判定新模块 core/rotation.py next_dealer()：一炮多响（Game.multi_ron_log 记录的 2~3 家同张点炮）→ 点炮者做庄；否则 win_log 最先胡牌者做庄；流局暂按原庄家连庄（待确认）。会话内 totals[4] 跨局累加并在结算屏显示「累计: …」；每局单独日志（第 2 局起 <名>-r2.log）与复盘；牌桌标题/结算显示庄家。新增 core/state.py multi_ron_log 记录与 tests/test_rotation.py（8 例）。
+  - 文件：`mjpilot/cli/solo.py`、`mjpilot/core/state.py`、`mjpilot/core/rotation.py`、`mjpilot/cli/render.py`、`docs/ai-players.md`、`design/16-电脑玩家策略规则.md`、`mjpilot/tests/test_rotation.py`
+  - 测试：`mjpilot/tests/test_rotation.py`、`mjpilot/tests/test_ui_audit.py`
+
+### 变更（changed）
+
+- `agents` `medium` 杠的三条风险进 Bold（退税/杠上炮转移/被抢）；新增 loss_scale 旋钮但标定 4.0 明显变差，默认回 1.0
+  - ①_bonus 现在扣：流局退税 p_liuju×(1−听牌概率)×杠收入、杠上炮转移 最安全弃牌放铳概率×杠收入、贴杠被抢 p_rob×对手平均胡分（替代固定 4 分）；②新增 EV_DEFAULTS loss_scale，作用在 w_l×(loss+pen)；③用 300 对/600 局标定 loss_scale=4.0：稳健型 vs 效率型 −0.567±0.267（t=−2.12）、理性型 −0.557±0.266（t=−2.09）、单臂 600 局 −0.10 → 明显变差，默认改回 1.0（旋钮保留）；④复核默认 1.0 + 新杠定价：稳健型 vs 效率型 −0.043±0.254（t=−0.17），与 v0.5 打平；⑤新增 test_model_v04 杠定价/刻度用例（6 例），全量 770 例通过。
+  - 文件：`mjpilot/agents/rule_ai.py`、`mjpilot/tests/test_model_v04.py`、`design/16-电脑玩家策略规则.md`、`docs/ai-players.md`
+  - 测试：`mjpilot/tests/test_model_v04.py`
+
 ## v0.5.0 — 2026-12-15
 
 共 1 条。

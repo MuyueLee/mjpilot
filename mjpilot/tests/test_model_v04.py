@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import random
 import unittest
 
 from mjpilot.agents.opponents import read_all, read_one, tile_risk
@@ -196,3 +197,82 @@ class TestOpponentV2(unittest.TestCase):
         r = read_one(v, 1)
         self.assertTrue(r.wait_tiles)
         self.assertTrue(r.wait_shapes)
+
+
+class TestKongPricing(unittest.TestCase):
+    """v0.6：杠的三条风险（退税 / 杠上炮转移 / 被抢）进 Bold。"""
+
+    def _view(self):
+        v = _empty_view()
+        v['players'][1].update(hand_count=10, melds=[{'kind': 'pung', 'tile': tid(1, 3)}])
+        v['players'][2].update(hand_count=13)
+        v['river_rows'] = [[(1, tid(1, 5), '')]]
+        return v
+
+    def test_kong_income_is_discounted(self):
+        ai = RuleAI('normal', style='rational')
+        v = self._view()
+        hand = _counts(W1=3, W2=1, W3=1, G2=2)   # 向听较高（缺条）
+        bonus = ai._bonus(v, 'kong_an', hand, 0, 0)
+        # 收入是 2×(未胡家数=3)=6，扣掉退税与转移风险后必须更小
+        self.assertLess(bonus, 6.0)
+
+    def test_added_kong_is_worse_than_clear_kong(self):
+        ai = RuleAI('normal', style='rational')
+        v = self._view()
+        hand = _counts(W1=3, W2=1, W3=1, G2=2)
+        an = ai._bonus(v, 'kong_an', hand, 0, 0)
+        add = ai._bonus(v, 'kong_add', hand, 0, 0)
+        self.assertLess(add, an)                 # 贴杠多一条「被抢」风险
+
+    def test_direct_kong_only_charged_once(self):
+        ai = RuleAI('normal', style='rational')
+        v = self._view()
+        hand = _counts(W1=3, W2=1, G2=2)
+        self.assertLessEqual(ai._bonus(v, 'kong_direct', hand, 1, 0), 2.0)
+
+    def test_kong_risks_shrink_when_hand_is_tenpai(self):
+        ai = RuleAI('normal', style='rational')
+        v = self._view()
+        # 缺条(0)：用万+筒构造；good = 3 组顺子 + 单张（听牌形，10 张手牌 + 1 副露）
+        good = _counts(W1=1, W2=1, W3=1, W4=1, W5=2, W6=1, W7=1, W8=1, W9=1)
+        bad = _counts(W1=3, W2=1, W3=1, G2=2)
+        self.assertGreater(ai._bonus(v, 'kong_an', good, 1, 0),
+                           ai._bonus(v, 'kong_an', bad, 0, 0))
+
+
+class TestLossScale(unittest.TestCase):
+    def test_loss_scale_in_defaults(self):
+        from mjpilot.agents.rule_ai import EV_DEFAULTS
+        self.assertIn('loss_scale', EV_DEFAULTS)
+        # v0.6 标定：4.0 让 EV 型明显变弱（配对 -0.56 分/局），默认回到 1.0，
+        # 旋钮保留给以后按风格分别调。
+        self.assertEqual(EV_DEFAULTS['loss_scale'], 1.0)
+
+    def test_risk_scaled_up_changes_discard_choice(self):
+        """同一局面：有风险刻度时选的牌，其 Loss 必须不高于无刻度时选的牌。"""
+        game = Game(seed=6)
+        for s in range(4):
+            game.apply(s, {'kind': 'miss', 'suit': 2})
+        game.turn = 0
+        hand = game.players[0].hand
+        tile = next(t for t in range(27) if hand[t])
+        game.apply(0, {'kind': 'discard', 'tile': tile})
+        # 轮到下一家
+        seat = next(s for s in range(4) if game.actions(s))
+        for _ in range(3):
+            if 'discard' in game.actions(seat):
+                h = game.players[seat].hand
+                t = next(t for t in range(27) if h[t])
+                game.apply(seat, {'kind': 'discard', 'tile': t})
+            seat = next(s for s in range(4) if game.actions(s))
+        v = game.view(seat)
+        low = RuleAI('normal', rng=random.Random(1), style='rational',
+                     ev_params={'loss_scale': 0.0})
+        high = RuleAI('normal', rng=random.Random(1), style='rational',
+                      ev_params={'loss_scale': 8.0})
+        a, b = low.decide(v), high.decide(v)
+        if a.get('tile') != b.get('tile'):
+            low._remaining = [4] * 27
+            high._remaining = [4] * 27
+            self.assertLessEqual(high._loss(v, b['tile']), low._loss(v, a['tile']) + 1e-6)

@@ -34,6 +34,8 @@ from collections import Counter
 
 from ..core.tiles import TILE_TYPES, rank, suit
 from .styles import StyleSpec, resolve as resolve_style
+from .waits import classify as classify_wait, direction_health
+from .opponents import read_all as read_opponents, tile_risk
 from .base import (
     ACTION_KINDS,
     Action,
@@ -876,22 +878,26 @@ class RuleAI:
         overshoot = max(0.0, (rounds - rnd) / rounds)
         return 1.0 + self.ev('early_k', 0.0) * overshoot
 
+    def _reads(self, view: View):
+        """对未胡对手做一次阅读（只用公开信息）。参数取自 EV 常数表。"""
+        return read_opponents(
+            view, p_base=self.ev('p_base', 0.02), p_meld=self.ev('p_meld', 0.05),
+            p_hand=self.ev('p_hand', 0.01), p_round=self.ev('p_round', 0.004),
+            p_cap=self.ev('p_base_cap', 0.75),
+            f_base=self.ev('f_base', 0.8), f_meld=self.ev('f_meld', 0.3),
+            f_suit=self.ev('f_suit', 0.3), remaining=self._remaining)
+
     def _loss(self, view: View, tile: int | None) -> float:
-        """放铳期望失分：`danger(t) × Σ_i p_i·2^f_i·m × 早巡系数`。"""
+        """点炮期望失分 = `Σ 对手 P(胡这张)·付款 × 一炮多响修正 × 早巡系数`。
+
+        v0.4 起不再用 `danger()` 那条匿名曲线，而是每个对手各读一份：
+        是否上听 / 重点花色 / 大牌番型 / 可能胡哪门哪张 → `agents.opponents`。
+        现物、筋、壁、缺门都在读 (`wait_tiles` 里已经扣掉) 体现。
+        """
         if tile is None:
             return 0.0
-        base = danger(view, tile)
-        if base <= 0:
-            return 0.0
-        press = self._opp_pressure(view)
-        if not press:
-            return 0.0
-        total = 0.0
-        for i, (p_i, f_i) in enumerate(press):
-            others = sum(p for j, (p, _) in enumerate(press) if j != i)
-            multi = min(2.0, 1.0 + 0.5 * others)
-            total += p_i * (2 ** min(3.0, f_i)) * multi
-        return base * total * self._early_factor(view)
+        risk, _worst = tile_risk(self._reads(view), tile)
+        return risk * self._early_factor(view)
 
     def _bonus(self, view: View, kind: str) -> float:
         """主动收益（Bold）：杠分 − 抢杠风险。杠分按未胡家数即时收付。"""
@@ -957,13 +963,24 @@ class RuleAI:
             _fan, ev = self._fan_ev(after, melds, void, waits)
             total = max(1, sum(waits.values()))
             e_points = ev / total + self.ev('selfdraw')
-            return kappa_w * e_points * max(0.5, horizon) * loose_bonus
+            # 听口质量分档（v0.4）：同样「听 4 张」，薄形与宽形不是一个价
+            tq = classify_wait(waits).quality
+            return kappa_w * e_points * max(0.5, horizon) * loose_bonus * tq
         shanten = self._shanten(after, f, void)
         p_finish = max(0.02, 0.62 ** max(0, shanten))
         phi = self._fan_potential(after, melds, void)
+        # 方向健康度（v0.4）：清一色/大对子/七对要的那门如果被人打光、或手里的
+        # 可用进张已经见底，就承认这个方向做死了——折掉番潜力、退回保听。
+        dh = direction_health(after, melds, void, self._remaining)
+        if phi > 0 and dh.best:
+            phi_weight = 0.55 + 0.45 * dh.health
+            if dh.should_abandon:
+                phi = 0                      # 方向已死：按平胡算，优先保听
+        else:
+            phi_weight = 1.0
         # 番潜力要打折：清一色/大对子是「方向」不是「已到手」，按 0.6 折算，
         # 否则一有单门花色就压过听牌，AI 会一直追番直到流局。
-        e_points = 1.0 if phi <= 0 else 0.6 * (2 ** min(3, phi))
+        e_points = 1.0 if phi <= 0 else 0.6 * (2 ** min(3, phi)) * phi_weight
         ukeire, _good = self._ukeire(after, f, void, shanten)
         # 进张宽度单独计价：同向听候选之间，「留得多进张」必须能压过「打得安全」，
         # 否则 AI 每巡都挑最安全的牌，手牌慢慢变死（标定实测：流局率翻三倍）。
@@ -983,6 +1000,7 @@ class RuleAI:
         tiles = self._claim_tiles(hand, melds, options, tile)
         if not tiles:
             return None
+        self._remaining = _remaining_counts_river(view)   # 对手模型要用「未见张数」
         base = self._rest_value(hand, f, void)
         best: tuple[float, str, int] | None = None
         for t in tiles:

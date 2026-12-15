@@ -3,6 +3,17 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.4.0 — 2026-12-15
+
+共 1 条。
+
+### 新增（added）
+
+- `agents` `high` 听口质量分档 + 方向健康度（放弃清一色保听）+ 对手模型（上听/花色/大牌/胡张/点炮风险），EV 系与效率型打平
+  - 新增 agents/waits.py：classify(waits) 分 dead/thin/normal/good/wide 五档（quality 0.75-1.28）乘进已听 Gain；direction_health() 算清一色/大对子/七对活牌健康度（<0.35 判做死，番潜力折 0 退回保听）。新增 agents/opponents.py：read_one/read_all 只用公开信息读 tenpai、suit_focus、big_hand、wait_suits、wait_tiles（现物为 0、筋×0.45、壁×0.5、缺门不胡）、payout；tile_risk 汇总并做一炮多响放大。rule_ai：_loss 改走 tile_risk（替换旧 danger 曲线），_ev_claim 前刷新全量牌河剩余张数，_gain 已听乘听口 quality、未听按方向健康度折番潜力。测试新增 15 例（test_model_v04.py），全量 750 例通过。配对 300 对实测：稳健型 vs 效率型 +0.04±0.25（旧 -0.66±0.24），理性型 -0.06±0.25；600 局单臂 +0.11±0.19、流局 27%、胡 795/796
+  - 文件：`mjpilot/agents/waits.py`、`mjpilot/agents/opponents.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/tests/test_model_v04.py`、`design/16-电脑玩家策略规则.md`、`docs/ai-players.md`
+  - 测试：`mjpilot/tests/test_model_v04.py`
+
 ## v0.3.3 — 2026-12-15
 
 共 1 条。

@@ -29,7 +29,17 @@ def _global_options(p, suppress=False):
     if suppress:
         p.set_defaults(**{})
     p.add_argument('--seed', type=int, default=dflt(None), help='固定随机种子，便于复盘')
-    p.add_argument('--ai-level', choices=['easy', 'normal', 'hard'], default=dflt('normal'))
+    p.add_argument('--ai-level', choices=['auto', 'easy', 'normal', 'hard'], default=dflt('auto'),
+                   help='电脑档位：auto=用档案里的档位（默认），其余为临场覆盖')
+    p.add_argument('--ai-style', default=dflt('mixed'),
+                   help='电脑风格：mixed=按档案（默认）/ rational 理性型 / efficiency 效率型 / '
+                        'random 每局现抽模板；也可写任意已注册模板 key')
+    p.add_argument('--ai-profiles', default=dflt(None), metavar='FILE',
+                   help='电脑档案文件（默认用户状态目录下的 ai_profiles.json）')
+    p.add_argument('--ai-roster', action='store_true', default=dflt(False),
+                   help='打印电脑档案池后退出')
+    p.add_argument('--ai-show-style', action='store_true', default=dflt(False),
+                   help='在电脑名字后显示风格（默认不显示，只写日志）')
     p.add_argument('--width', type=int, default=dflt(120))
     p.add_argument('--compact', action='store_true', default=dflt(False), help='紧凑牌面（3 列一张）')
     p.add_argument('--screen-reader', action='store_true', default=dflt(False))

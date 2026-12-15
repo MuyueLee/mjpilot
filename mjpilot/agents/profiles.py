@@ -185,8 +185,17 @@ def ensure_profiles(path: str | None = None, minimum: int = 12) -> list[Profile]
         if cand.id in have:
             continue
         profiles.append(cand)
-    save_profiles(profiles, path)
+    _try_save(profiles, path)
     return profiles
+
+
+def _try_save(profiles: list[Profile], path: str | None) -> bool:
+    """尽力落盘：目录不可写时只是提示，不影响开局（返回是否写成功）。"""
+    try:
+        save_profiles(profiles, path)
+        return True
+    except OSError:
+        return False
 
 
 # ------------------------------------------------------------------ 选人
@@ -227,7 +236,7 @@ def record_result(profiles: list[Profile], deltas: dict[int, int], *,
                 delta = int(deltas.get(seat, 0))
                 break
         updated.append(prof.with_result(delta, won=delta > 0))
-    save_profiles(updated, path)
+    _try_save(updated, path)
     return updated
 
 

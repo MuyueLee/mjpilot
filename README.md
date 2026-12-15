@@ -13,6 +13,8 @@
 | 结算 `core/score.py` | 完成，57 用例 |
 | 对局状态机 `core/state.py` | 完成，24 用例 |
 | AI 三档 `agents/` | 完成，59 用例 |
+| AI 风格模板 + 电脑档案 `agents/styles.py` `agents/profiles.py` | 完成，33 用例（`test_styles.py`） |
+| 电脑玩家说明 `docs/ai-players.md` | 完成（12 人档案、两种风格、选人与自测） |
 | 联网 `net/` | 完成，60 用例（协议 + 服务端 + 客户端） |
 | 存储 `store/db.py` | 完成，20 用例 |
 | CLI 渲染/输入/屏读 | 完成，13 用例 |
@@ -33,7 +35,10 @@
 ## 快速开始
 
 ```bash
-python3 -m mjpilot solo                 # 单机：本地开房，三家电脑托管
+python3 -m mjpilot solo                 # 单机：本地开房，三家电脑托管（从档案池随机抽人）
+python3 -m mjpilot --ai-roster solo     # 只看电脑档案池（昵称/风格/档位/战绩）
+python3 -m mjpilot --ai-style rational solo   # 指定全场风格（rational 理性型 / efficiency 效率型）
+python3 -m mjpilot --ai-level hard solo       # 临场覆盖档位（风格仍跟档案走）
 python3 -m mjpilot --seed 42 solo       # 固定种子，可复盘
 python3 -m mjpilot --screen-reader solo # 屏读模式
 python3 -m mjpilot --compact solo       # 紧凑牌面
@@ -64,6 +69,21 @@ python3 -m mjpilot replay <game_id>        # 回放落库的对局
 - 手牌紧凑模式为「牌序一行 + 牌面一行」，列宽 3、左右对齐；颜色：条绿/筒青/万红，缺门压暗
 - 颜色需 tty；Windows 依赖 VT 打开，失败自动降级为无色
 - 结算界面 `d` 在简要/明细之间切换，`q` 退出
+
+## 电脑玩家（风格与档案）
+
+电脑玩家有两层属性，**正交**：档位管「算得多细」，风格管「往哪边偏」。
+
+- 风格模板（`agents/styles.py`，可注册新增）：
+  - `rational` **理性型**：按本局期望分打分，少输多赢（`score = w_g·收益 − w_l·损失`）；
+  - `efficiency` **效率型**：牌效率贪心（v0.2.x 的老策略，原样保留，同时是回归基线）。
+- 档案（`agents/profiles.py`）：每台电脑 = 模板 + 档位 + 个体种子 + 战绩，落在
+  `$XDG_STATE_HOME/mjpilot/ai_profiles.json`（Windows `%LOCALAPPDATA%\mjpilot\`），
+  **性格永不改**；单机开局从这里随机抽 3 个当对手，同 `--seed` 同对手。
+- 名牌只显示昵称，风格不露；要看风格用 `--ai-show-style`，或查日志 `[AI] 座位 N 档案 pXX`。
+- 玩法/档案/加新风格的完整说明见 [docs/ai-players.md](docs/ai-players.md)；
+  口径与取舍见 [design/16-电脑玩家策略规则.md](design/16-电脑玩家策略规则.md)；
+  EV 常数用 `python3 tools/calibrate_ev.py --games 200` 标定。
 
 ## 规则要点（v7）
 
@@ -196,7 +216,7 @@ python3 -m mjpilot --rules my-rules.yaml solo
 ```
 mjpilot/
 ├── core/     tiles / hu / score / state / rules / errors
-├── agents/   base + rule_ai（easy / normal / hard）
+├── agents/   base + rule_ai（三档）+ styles（风格模板）+ profiles（电脑档案）
 ├── cli/      app / solo / render / input / screen_reader
 ├── net/      proto / server / client
 ├── store/    db（sqlite，事件权威）

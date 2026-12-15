@@ -3,9 +3,27 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.3.0 — 2026-12-15
+
+共 1 条。
+
+### 新增（added）
+
+- `agents` `high` 电脑玩家档案化：12 个具名对手、两种风格模板、单机随机出战，理性型补上听口扣河/摸牌价值/对手放铳倾向
+  - v0.3.0：①agents/styles.py 风格模板注册表（rational 理性型=EV 期望分 / efficiency 效率型=v0.2.x 牌效率策略原样保留），支持 register_style 扩展；②agents/profiles.py 12 人档案（id/昵称/风格/档位/个体种子/战绩），落盘 $XDG_STATE_HOME/mjpilot/ai_profiles.json，性格永不改，单机按 --seed 派生随机抽三人、名牌只显示昵称；③理性型三项模型改进：_waits_river 听口扣全量牌河、kappa_d 给摸牌机会定价（碰花一次/杠补一张）、_looseness 由对手牌河中张率与生张率估计放铳倾向（松→听牌概率下调、进攻加成）；④CLI 增 --ai-style/--ai-profiles/--ai-roster/--ai-show-style 与 --ai-level auto；⑤tools/calibrate_ev.py 200 局坐标下降标定，净分差从 -0.78 收敛到 -0.45/局；⑥docs/ai-players.md 电脑玩家说明；测试 33 例（含多轮档案对局、听口扣河、摸牌价值、放铳倾向）
+  - 文件：`mjpilot/agents/styles.py`、`mjpilot/agents/profiles.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/agents/base.py`、`mjpilot/cli/solo.py`、`mjpilot/cli/app.py`、`tools/calibrate_ev.py`、`docs/ai-players.md`、`design/16-电脑玩家策略规则.md`、`mjpilot/tests/test_styles.py`、`README.md`
+  - 测试：`mjpilot/tests/test_styles.py`
+
 ## v0.2.3 — 2026-12-15
 
-共 4 条。
+共 5 条。
+
+### 新增（added）
+
+- `agents` `high` 电脑玩家风格模板与档案：理性型（EV 期望分）与效率型（老牌效率策略）并存，单机按档案随机抽人
+  - 新增 agents/styles.py（StyleSpec + 注册表 + 别名，kind=ev/rank）与 agents/profiles.py（档案落盘、个体种子、战绩回写、随机抽人）；rule_ai 增加 _decide_ev（Gain/Loss/Bold/Penalty + 效率门 + 退向听闸）与 style/ev_params 形参，默认风格保持 efficiency 以免改变既有行为；base.player_river 增加 river_rows 回退修好牌河归属；solo 从档案抽三家电脑、名牌不带风格；CLI 增 --ai-style/--ai-profiles/--ai-roster/--ai-show-style 与 --ai-level auto；新增 tools/calibrate_ev.py（200 局自对弈坐标下降，训练块 -0.62 / 留出块 -0.94 分每局）；测试 test_styles.py 28 例
+  - 文件：`mjpilot/agents/styles.py`、`mjpilot/agents/profiles.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/agents/base.py`、`mjpilot/cli/solo.py`、`mjpilot/cli/app.py`、`tools/calibrate_ev.py`、`mjpilot/tests/test_styles.py`
+  - 测试：`mjpilot/tests/test_styles.py`
 
 ### 修复（fixed）
 

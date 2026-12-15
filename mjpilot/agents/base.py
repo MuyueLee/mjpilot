@@ -259,24 +259,49 @@ def river_tiles(view: View) -> list[int]:
     return tiles
 
 
+def _rows_river(view: View, seat: Any) -> list[int]:
+    """从 `river_rows` 里还原某座位打过的牌（内核真实产出的唯一带归属的牌河）。
+
+    `river_rows` 每巡一行，每项是 `(seat, tile, tag[, by])`：tag 为空是普通弃牌，
+    `碰/杠/胡` 表示这张已被谁拿走。对被拿走的牌，**它仍然是该家打过的牌**，
+    所以现物与筋牌判定照样算它。
+    """
+    out: list[int] = []
+    rows = _raw(view, 'river_rows')
+    if not isinstance(rows, (list, tuple)):
+        return out
+    for row in rows:
+        for item in row if isinstance(row, (list, tuple)) else ():
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                if item[0] != seat:
+                    continue
+                t = item[1]
+                if isinstance(t, int) and not isinstance(t, bool) and 0 <= t < TILE_TYPES:
+                    out.append(t)
+    return out
+
+
 def player_river(view: View, player: Any) -> list[int]:
-    """单个座位的牌河。"""
+    """单个座位的牌河：优先用该家自带 river，其次全局带头字段，最后查 `river_rows`。"""
     tiles = _tile_list(_raw(player, 'river', _raw(player, 'discards', [])))
     if tiles or is_me(player, view):
         return tiles
     seat = _raw(player, 'seat')
     river = _raw(view, 'river')
     if isinstance(river, dict):
-        return _tile_list(river.get(seat, river.get(str(seat), [])))
-    if isinstance(river, list):
+        got = _tile_list(river.get(seat, river.get(str(seat), [])))
+        if got:
+            return got
+    elif isinstance(river, list):
         picked = []
         for item in river:
             if isinstance(item, dict) and _raw(item, 'seat') == seat:
                 t = meld_tile(item)
                 if t is not None:
                     picked.append(t)
-        return picked
-    return []
+        if picked:
+            return picked
+    return _rows_river(view, seat)
 
 
 def river_attributed(view: View) -> bool:
@@ -288,6 +313,12 @@ def river_attributed(view: View) -> bool:
     for p in players(view):
         if _raw(p, 'river') is not None or _raw(p, 'discards') is not None:
             return True
+    rows = _raw(view, 'river_rows')
+    if isinstance(rows, (list, tuple)):          # 内核 view 走这条：每项带 seat
+        for row in rows:
+            for item in row if isinstance(row, (list, tuple)) else ():
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    return True
     river = _raw(view, 'river')
     if isinstance(river, dict):
         return True
@@ -388,6 +419,7 @@ __all__ = [
     'hand_tiles', 'hand_count', 'missing_of', 'meld_kind', 'meld_tile',
     'melds_of', 'players', 'opponents', 'is_me', 'actions_of', 'wall_left',
     'river_tiles', 'player_river', 'river_attributed', 'visible_outside',
+    '_rows_river',
     'claim_tile',
     'hand_index', 'make_action',
 ]

@@ -51,6 +51,7 @@ from .base import (
     public_view,
     river_attributed,
     river_tiles,
+    seat_of,
     visible_outside,
     wall_left,
 )
@@ -64,7 +65,7 @@ log = logging.getLogger('mjpilot.agents.rule_ai')
 # 模块缺席时保留同名桩位（调用即 NotImplementedError），测试可 patch 掉；
 # 决策层对异常一律降级到本地估算，不反向实现内核判定。
 try:  # pragma: no cover - 有 hu.py 时走这一支
-    from ..core.hu import analyze_hu, waiting
+    from ..core.hu import analyze_hu, remaining_waits, waiting
 except Exception:  # pragma: no cover - 依赖尚未落地
     HU_BACKEND = False
 
@@ -73,6 +74,9 @@ except Exception:  # pragma: no cover - 依赖尚未落地
 
     def waiting(hand, melds, void):  # type: ignore[misc]
         raise NotImplementedError('core.hu.waiting 尚未落地')
+
+    def remaining_waits(hand, melds, void, river=(), other_melds=()):  # type: ignore[misc]
+        raise NotImplementedError('core.hu.remaining_waits 尚未落地')
 else:
     HU_BACKEND = True
 
@@ -87,20 +91,29 @@ DEFAULT_STYLE = 'efficiency'
 #: 理性型（`kind='ev'`）的常数。标定脚本 `tools/calibrate_ev.py` 调的就是这一组。
 EV_DEFAULTS: dict[str, float] = {
     'w_g': 1.00,        # 多赢权重
-    'w_l': 1.10,        # 少输权重
+    'w_l': 0.80,        # 少输权重
     'nerve': 0.50,      # 胆量：越高越晚转防守、越敢杠
     'tol': 1,           # 向听容忍：允许为 EV 牺牲几向听（0 或 1）
-    'kappa_g': 0.60,    # 未听牌 Gain 校准
-    'kappa_w': 0.55,    # 已听牌 Gain 校准
+    'kappa_g': 1.00,    # 未听牌 Gain 校准（完成概率 × 番潜力）
+    'kappa_w': 1.20,    # 已听牌 Gain 校准（平均胡分）
+    'kappa_u': 1.10,    # 有效进张宽度的计价
     'p_rob': 0.10,      # 贴杠被抢概率
     'selfdraw': 0.50,   # 自摸近似加成（分）
     'p_base': 0.02,     # 对手听牌概率的基线
     'p_meld': 0.05,     # 每组副露的增量
-    'p_hand': 0.02,     # 每少一张手牌的增量
-    'p_round': 0.008,   # 每巡的增量
-    'f_base': 1.00,     # 对手被胡番估计的基数
-    'f_meld': 0.50,     # 副露 ≥2 组时的加番
-    'f_suit': 0.50,     # 副露同花色时的额外加番
+    'p_hand': 0.01,     # 每少一张手牌的增量
+    'p_round': 0.004,   # 每巡的增量
+    'f_base': 0.80,     # 对手被胡番估计的基数
+    'f_meld': 0.30,     # 副露 ≥2 组时的加番
+    'f_suit': 0.30,     # 副露同花色时的额外加番
+    'pung_value': 0.60, # 碰的「提速」价值（少等一张、早一轮听牌）
+    'p_base_cap': 0.75, # 听牌概率上限
+    'sacrifice': 1.20,  # 退向听闸：Loss 至少低这么多才允许牺牲一向听
+    'kappa_d': 0.90,    # 摸牌机会的计价：碰花掉一次摸牌、杠（补张）赚一次
+    'kappa_loose': 0.60,   # 「对手爱放铳」带来的进攻加成
+    'loose_mid': 0.50,     # 松紧估计：牌河中张占比的权重
+    'loose_fresh': 0.50,   # 松紧估计：牌河「只出现过一次」占比的权重
+    'loose_pull': 0.40,    # 松的对手听牌概率下调比例
 }
 
 _LEVEL_ALIASES = {
@@ -241,9 +254,38 @@ def _has_pung(melds: list, tile: int) -> bool:
     return any(meld_tile(m) == tile and meld_kind(m) == 'pung' for m in melds or [])
 
 
+def _all_river(view: View) -> list[int]:
+    """全量牌河：`river_rows` 优先（含已被碰/杠/胡拿走的牌），退化到扁平 `river`。"""
+    rows = view.get('river_rows') if isinstance(view, dict) else None
+    if isinstance(rows, (list, tuple)):
+        out: list[int] = []
+        for row in rows:
+            for item in row if isinstance(row, (list, tuple)) else ():
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    t = item[1]
+                    if isinstance(t, int) and not isinstance(t, bool) and 0 <= t < TILE_TYPES:
+                        out.append(t)
+        if out:
+            return out
+    return river_tiles(view)
+
+
 def _remaining_counts(view: View) -> list[int]:
-    """未见张数 = 4 - 牌河与明牌 - 自家手牌（design/05 §2 可见牌只算手牌外部）。"""
+    """未见张数 = 4 − 牌河与明牌 − 自家手牌（design/05 §2 可见牌只算手牌外部）。
+
+    效率型的老口径，保持原样（它同时是回归基线，改它会让自对弈种子漂移）。
+    理性型用 `_remaining_counts_river()`，把被碰/杠/胡拿走的牌也算进已见。
+    """
     outside = Counter(visible_outside(view))
+    own = hand_counts(view)
+    return [max(0, 4 - outside[t] - own[t]) for t in range(TILE_TYPES)]
+
+
+def _remaining_counts_river(view: View) -> list[int]:
+    """同 `_remaining_counts`，但牌河取全量（含已被碰/杠/胡拿走的牌）。"""
+    outside = Counter(visible_outside(view))
+    outside -= Counter(river_tiles(view))
+    outside += Counter(_all_river(view))
     own = hand_counts(view)
     return [max(0, 4 - outside[t] - own[t]) for t in range(TILE_TYPES)]
 
@@ -634,6 +676,41 @@ class RuleAI:
                 out[t] = cnt
         return out
 
+    def _waits_river(self, after: list[int], melds: list, f: int,
+                     void: int | None, view: View | None = None) -> dict[int, int]:
+        """EV 专用听口：**扣掉牌河与全部明牌**后的剩余张数（design/16 §8 G2）。
+
+        `hu.waiting()` 只扣手牌与自家明牌，会高估死听口（实测同一手牌 3 张 vs 1 张）。
+        效率型仍走老口径 `_waits()`，避免改变回归基线；理性型走这一条。
+        """
+        view = view if view is not None else self._view
+        if sum(after) != 13 - 3 * f:
+            return {}
+        try:
+            river = _all_river(view) if view else []
+            mine = seat_of(view) if view else None
+            others: list = []
+            for p in (view.get('players') or []) if view else ():
+                if isinstance(p, dict) and p.get('seat') == mine:
+                    continue
+                others.extend((p.get('melds') or []) if isinstance(p, dict) else ())
+            raw = remaining_waits(after, melds, void, river=river, other_melds=others)
+        except Exception:
+            self.stats['hu_errors'] += 1
+            return {}
+        if not isinstance(raw, dict):
+            return {}
+        out = {}
+        for t, n in raw.items():
+            if isinstance(t, int) and 0 <= t < TILE_TYPES:
+                try:
+                    cnt = int(n)
+                except (TypeError, ValueError):
+                    continue
+                if cnt > 0:
+                    out[t] = cnt
+        return out
+
     def _ukeire(self, after: list[int], f: int, void: int | None,
                 base: int) -> tuple[int, int]:
         """有效进张数与它的好牌度：Σ未见张数、Σ未见张数·好牌度（v7 §2.5）。"""
@@ -716,6 +793,31 @@ class RuleAI:
         except (TypeError, ValueError):
             return 1
 
+    def _looseness(self, view: View) -> list[float]:
+        """对手「松紧」0–1：松 = 爱打中张/生张，紧 = 只打现物。
+
+        只看该家牌河（`river_rows` 提供归属）：中张（4/5/6）占比 + 「全场只出现
+        一次」的牌占比。松的对手更可能点炮给我，也更不容易已经听牌——
+        这两件事在 EV 里分别进 Gain 与 Loss（design/16 §2.2）。
+        """
+        ops = opponents(view)
+        if not ops:
+            return []
+        outside = Counter(visible_outside(view))
+        out: list[float] = []
+        for p in ops:
+            river = player_river(view, p)
+            if not river:
+                out.append(0.5)                  # 还没出过牌：按中性处理
+                continue
+            n = float(len(river))
+            mid = sum(1 for t in river if 4 <= rank(t) <= 6) / n
+            fresh = sum(1 for t in river if outside.get(t, 0) <= 1) / n
+            loose = (self.ev('loose_mid') * min(1.0, mid / 0.34)
+                     + self.ev('loose_fresh') * min(1.0, fresh / 0.50))
+            out.append(max(0.0, min(1.0, loose)))
+        return out
+
     def _opp_pressure(self, view: View) -> list[tuple[float, float]]:
         """对手威胁表：`[(听牌概率 p_i, 被胡番 f_i)]`，只用可见信息。
 
@@ -729,8 +831,9 @@ class RuleAI:
             rnd = int(view.get('cur_round') or 1)
         except (TypeError, ValueError):
             rnd = 1
+        loose = self._looseness(view)
         out: list[tuple[float, float]] = []
-        for p in ops:
+        for idx, p in enumerate(ops):
             if isinstance(p, dict):
                 melds = p.get('melds') or []
                 hc = p.get('hand_count', 13)
@@ -744,7 +847,10 @@ class RuleAI:
             suits = {suit(t) for t in (meld_tile(m) for m in melds) if t is not None}
             f_i = self.ev('f_base') + (self.ev('f_meld') if len(melds) >= 2 else 0.0) \
                 + (self.ev('f_suit') if len(melds) >= 2 and len(suits) == 1 else 0.0)
-            out.append((max(0.0, min(0.85, p_i)), max(1.0, min(3.0, f_i))))
+            if idx < len(loose):                 # 松的对手不太可能已经听牌
+                p_i *= max(0.1, 1.0 - self.ev('loose_pull') * loose[idx])
+            out.append((max(0.0, min(self.ev('p_base_cap'), p_i)),
+                        max(1.0, min(3.0, f_i))))
         return out
 
     def _loss(self, view: View, tile: int | None) -> float:
@@ -766,6 +872,8 @@ class RuleAI:
 
     def _bonus(self, view: View, kind: str) -> float:
         """主动收益（Bold）：杠分 − 抢杠风险。杠分按未胡家数即时收付。"""
+        if kind == 'pung':
+            return self.ev('pung_value')         # 副露提速：不改变向听但少等一张
         if not kind.startswith('kong'):
             return 0.0
         alive = max(1, len(opponents(view)))
@@ -818,11 +926,15 @@ class RuleAI:
         kappa_w, kappa_g = self.ev('kappa_w', 0.55), self.ev('kappa_g', 0.60)
         wall = max(1, wall_left(view))
         horizon = min(1.0, wall / 45.0)
+        # 对手越松（爱打中张/生张），越可能给我放炮 → 同样的听牌更值钱
+        loose = self._looseness(view)
+        loose_bonus = 1.0 + self.ev('kappa_loose') * (
+            sum(loose) / len(loose) if loose else 0.0)
         if waits:
             _fan, ev = self._fan_ev(after, melds, void, waits)
             total = max(1, sum(waits.values()))
             e_points = ev / total + self.ev('selfdraw')
-            return kappa_w * e_points * max(0.5, horizon)
+            return kappa_w * e_points * max(0.5, horizon) * loose_bonus
         shanten = self._shanten(after, f, void)
         p_finish = max(0.02, 0.62 ** max(0, shanten))
         phi = self._fan_potential(after, melds, void)
@@ -830,8 +942,10 @@ class RuleAI:
         # 否则一有单门花色就压过听牌，AI 会一直追番直到流局。
         e_points = 1.0 if phi <= 0 else 0.6 * (2 ** min(3, phi))
         ukeire, _good = self._ukeire(after, f, void, shanten)
-        width = 0.7 + 0.3 * min(1.0, ukeire / 8.0)   # 进张宽度只做小幅修正
-        return kappa_g * p_finish * e_points * width * horizon
+        # 进张宽度单独计价：同向听候选之间，「留得多进张」必须能压过「打得安全」，
+        # 否则 AI 每巡都挑最安全的牌，手牌慢慢变死（标定实测：流局率翻三倍）。
+        width = self.ev('kappa_u') * (ukeire / 8.0) * horizon
+        return (kappa_g * p_finish * e_points * horizon + width) * loose_bonus
 
     def _ev_claim(self, kinds: list[str], view: View, hand: list[int], melds: list,
                   f: int, void: int | None, tile: int | None) -> Action | None:
@@ -868,7 +982,12 @@ class RuleAI:
                 fan_gain = (2 ** min(3, phi_after)) - (2 ** min(3, phi_now))
                 # 向听「不变差」即可进场（与效率型同口径），但账面必须是正的：
                 # 拿一次摸牌换副露，若既不加番、也不带来杠分、还要冒放铳风险，就不做。
-                score = self.ev('w_g') * (bold + max(0.0, fan_gain)) \
+                # 摸牌机会的计价：碰花掉一次摸牌（成本），杠补一张（收益）。
+                # 越接近听牌，一次摸牌越值钱，所以按 1/(1+向听) 折算。
+                draw_value = self.ev('kappa_d') / (1.0 + max(0, base))
+                if kind == 'pung':
+                    draw_value = -draw_value
+                score = self.ev('w_g') * (bold + max(0.0, fan_gain) + draw_value) \
                     - self.ev('w_l') * self._loss(view, t)
                 if shanten < base:
                     score += 1.0                     # 向听进步本身值 1 分
@@ -888,7 +1007,7 @@ class RuleAI:
         cands = [t for t in range(TILE_TYPES) if hand[t] > 0]
         if not cands:                            # pragma: no cover
             return self._fallback(view, kinds)
-        self._remaining = _remaining_counts(view)
+        self._remaining = _remaining_counts_river(view)
         w_g, w_l = self.ev('w_g'), self.ev('w_l')
         wall = wall_left(view)
         if wall <= max(0, int(round(4 + 8 * (1.0 - self.ev('nerve', 0.5))))):
@@ -906,15 +1025,28 @@ class RuleAI:
             return self._fallback(view, kinds)
         best_shanten = min(r[0] for r in rows)
         limit = best_shanten + self._tol()
+        # 先算一遍每个候选的 Gain/Loss，再决定「退向听」要不要放行
+        detail: list[tuple[int, int, float, float, float]] = []
         for shanten, t in rows:
-            if shanten > limit:                  # 效率门
-                continue
             after = list(hand)
             after[t] -= 1
-            waits = self._waits(after, melds, f, void) if self.level != 'easy' else {}
+            waits = (self._waits_river(after, melds, f, void, view)
+                     if self.level != 'easy' else {})
             gain = self._gain(view, after, melds, f, void, waits)
             loss = self._loss(view, t)
             pen = self._penalty(view, after, void)
+            detail.append((shanten, t, gain, loss, pen))
+            if self._over():
+                break
+        safe_loss = min((d[3] for d in detail if d[0] == best_shanten), default=0.0)
+        for shanten, t, gain, loss, pen in detail:
+            if shanten > limit:                  # 效率门
+                continue
+            # 退向听的「牺牲闸」：只有确实躲掉一张危险牌（Loss 明显更低）才允许，
+            # 否则一律待在最优向听上。没有这道闸，tol=1 会让 AI 每巡都打安全牌、
+            # 手牌永远不前进（标定实测：4 家理性型 24 局流局 20 局）。
+            if shanten > best_shanten and loss + self.ev('sacrifice') >= safe_loss:
+                continue
             score = w_g * gain - w_l * (loss + pen)
             if shanten < best_shanten:
                 score += 1.0 + 0.5 * (best_shanten - shanten)   # 向听进步折算成分

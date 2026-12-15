@@ -1,5 +1,6 @@
-"""单机模式：本地开房，三家电脑托管。"""
+"""单机模式：本地开房，三家电脑托管（电脑从档案池随机抽，见 agents/profiles）。"""
 import os, random, sys, time
+from dataclasses import replace
 from ..core.rules import DEFAULT_RULES
 from ..core.errors import Err
 from ..core.tiles import tname, tcode
@@ -223,23 +224,77 @@ def _ask(options, hand_len, screen_reader=False, ui=True):
             print(f'! {e.msg}{hint}')
 
 
+def _solo_opponents(args, seed: int):
+    """按档案随机抽三家电脑（design/16 §3.4）。
+
+    返回 `(nicks, agents, seats_pid)`：`seats_pid` 是 座位 -> 档案 id，用于结算后回写战绩。
+    `--ai-style random` 会无视档案里的模板，每个座位现抽一个已注册模板。
+    档案不可用（目录只读、池子空）时回落到「三台固定电脑」，不影响开局。
+    """
+    from ..agents.profiles import ensure_profiles, pick_profiles
+    from ..agents.rule_ai import make_agent
+    from ..agents.styles import names as style_names
+
+    level_opt = getattr(args, 'ai_level', 'auto') or 'auto'
+    style_opt = getattr(args, 'ai_style', 'mixed') or 'mixed'
+    show_style = bool(getattr(args, 'ai_show_style', False))
+    prof_path = getattr(args, 'ai_profiles', None)
+    picker = random.Random(seed * 7 + 13)
+
+    picked = []
+    try:
+        picked = pick_profiles(picker, 3, style=style_opt, path=prof_path)
+    except OSError:                                   # 档案目录不可写：退回固定电脑
+        picked = []
+
+    if len(picked) < 3:
+        level = 'normal' if level_opt == 'auto' else level_opt
+        nicks = ['电脑A', '电脑B', '电脑C']
+        agents = {s: make_agent(level, rng=random.Random(seed * 31 + s)) for s in (1, 2, 3)}
+        return nicks, agents, {}
+
+    agents, nicks, seats_pid = {}, [], {}
+    used: dict[str, int] = {}
+    for seat, prof in zip((1, 2, 3), picked):
+        if style_opt == 'random':                     # 现抽模板：风格不跟档案
+            prof = replace(prof, style=picker.choice(style_names()),
+                           seed=picker.randrange(1 << 30))
+        if level_opt != 'auto':                       # 临场指定难度
+            prof = replace(prof, level=level_opt)
+        agents[seat] = prof.make_agent()
+        seats_pid[seat] = prof.id
+        label = prof.nick
+        if label in used:                             # 同昵称的档案加序号，名牌不重
+            used[label] += 1
+            label = f'{label}{used[label]}'
+        else:
+            used[label] = 1
+        nicks.append(f'{label}({prof.style_name})' if show_style else label)
+    return nicks, agents, seats_pid
+
+
 def run_solo(args, rules=DEFAULT_RULES):
     from ..core.state import Game
-    from ..agents.rule_ai import make_agent
+    from ..agents.profiles import record_result, ensure_profiles, roster_text
     seed = args.seed if args.seed is not None else random.randrange(1 << 30)
-    game = Game(seed=seed, rules=rules,
-                nicks=['你', f'电脑A({args.ai_level})', f'电脑B({args.ai_level})', f'电脑C({args.ai_level})'])
+
+    if getattr(args, 'ai_roster', False):              # --ai-roster：只看档案池
+        print(roster_text(ensure_profiles(getattr(args, 'ai_profiles', None))))
+        return 0
+
+    nicks, agents, seats_pid = _solo_opponents(args, seed)
+    game = Game(seed=seed, rules=rules, nicks=['你'] + nicks)
     me = 0
     nick = '你'
-    # 用与牌局同源的种子派生各座位 RNG，`--seed` 才能复现整局
-    base = args.seed if args.seed is not None else random.randrange(1 << 30)
-    agents = {s: make_agent(args.ai_level, rng=random.Random(base * 31 + s))
-              for s in range(1, 4)}
     clear = (not getattr(args, 'no_clear', False)
              and not getattr(args, 'screen_reader', False)
              and sys.stdout.isatty())
     out = Screen(getattr(args, 'log', None), clear=clear)
-    out.write(f'[单机] 种子 {seed} · AI {args.ai_level} · 你是东家 · q 退出')
+    style_note = getattr(args, 'ai_style', 'mixed') or 'mixed'
+    out.write(f'[单机] 种子 {seed} · 对手 {"/".join(nicks)} · 风格 {style_note} · 你是东家 · q 退出')
+    if getattr(args, 'log', None):                    # 风格只进日志，不进名牌
+        for seat, prof_id in sorted(seats_pid.items()):
+            out.write(f'[AI] 座位 {seat} 档案 {prof_id}')
 
     pending: list[str] = []
 
@@ -307,6 +362,13 @@ def run_solo(args, rules=DEFAULT_RULES):
         return 0
     # 流局也可能一胡没开（纯查叫），所以只要真正结束就必须结算
     game.settle()
+    if seats_pid:                                     # 回写档案战绩（风格/档位不变）
+        try:
+            pool = ensure_profiles(getattr(args, 'ai_profiles', None))
+            record_result(pool, game.delta or {}, seats=seats_pid,
+                          path=getattr(args, 'ai_profiles', None))
+        except OSError:
+            pass
     names = {p.seat: game.nicks[p.seat] for p in game.players}
     summary, detail = settle_rows(game, names)
     board = settle_board(build_view(game, me, nick), game.delta or {},

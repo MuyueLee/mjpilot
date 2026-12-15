@@ -1,0 +1,61 @@
+{
+ "ev": {
+  "w_g": 1.0,
+  "w_l": 0.8,
+  "nerve": 0.5,
+  "tol": 1,
+  "kappa_g": 1.0,
+  "kappa_w": 1.2,
+  "kappa_u": 1.1,
+  "p_rob": 0.1,
+  "selfdraw": 0.5,
+  "p_base": 0.02,
+  "p_meld": 0.05,
+  "p_hand": 0.01,
+  "p_round": 0.004,
+  "f_base": 0.8,
+  "f_meld": 0.3,
+  "f_suit": 0.3,
+  "pung_value": 0.6,
+  "p_base_cap": 0.75,
+  "sacrifice": 1.2,
+  "kappa_d": 0.9,
+  "kappa_loose": 0.3,
+  "loose_mid": 0.5,
+  "loose_fresh": 0.5,
+  "loose_pull": 0.4
+ },
+ "result": {
+  "ok": true,
+  "games": 200,
+  "net_mean": -0.38,
+  "liuju_rate": 0.3,
+  "wins_home": 244,
+  "wins_away": 274,
+  "steps_mean": 62.9,
+  "errors": 0,
+  "objective": -0.38,
+  "seconds": 28.5
+ },
+ "grid": {
+  "kappa_d": [
+   0.2,
+   0.5,
+   0.9
+  ],
+  "kappa_loose": [
+   0.0,
+   0.3,
+   0.6
+  ],
+  "kappa_u": [
+   0.6,
+   0.8,
+   1.1
+  ]
+ },
+ "games": 200,
+ "rounds": 1,
+ "seed": 1000,
+ "level": "normal"
+}

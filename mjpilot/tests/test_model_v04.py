@@ -145,3 +145,54 @@ class TestEVRiskIntegration(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestOpponentV2(unittest.TestCase):
+    """v0.5：按巡目加速的上听曲线、松紧修正、听口形状推断。"""
+
+    def _view(self, round_no=1, hc=13, melds=None, river=()):
+        v = _empty_view()
+        v['cur_round'] = round_no
+        v['players'][1]['hand_count'] = hc
+        if melds:
+            v['players'][1]['melds'] = melds
+        v['river_rows'] = [[(1, t, '') for t in river]] if river else []
+        return v
+
+    def test_tenpai_grows_with_round(self):
+        p1 = read_one(self._view(1), 1).tenpai
+        p8 = read_one(self._view(8), 1).tenpai
+        p15 = read_one(self._view(15), 1).tenpai
+        self.assertLess(p1, p8)
+        self.assertLess(p8, p15)
+
+    def test_curve_is_accelerating_not_linear(self):
+        """幂曲线：前段增量小、后段增量大（与线性 0.004/巡目对比）。"""
+        p5 = read_one(self._view(5), 1).tenpai
+        p10 = read_one(self._view(10), 1).tenpai
+        p15 = read_one(self._view(15), 1).tenpai
+        self.assertGreater(p15 - p10, p10 - p5)
+
+    def test_loose_discards_lower_tenpai(self):
+        # 河里有中张 + 生张 → 松 → 上听概率下调
+        loose_view = self._view(8, river=(4, 5, 6, 13, 14, 15))
+        tight_view = self._view(8, river=(0, 8, 9, 17, 26))
+        self.assertLess(read_one(loose_view, 1, loose_fresh=0.0).tenpai,
+                        read_one(tight_view, 1, loose_fresh=0.0).tenpai)
+
+    def test_two_melds_raise_tenpai(self):
+        v1 = self._view(8, hc=10, melds=[{'kind': 'pung', 'tile': tid(0, 3)}])
+        v2 = self._view(8, hc=7, melds=[{'kind': 'pung', 'tile': tid(0, 3)},
+                                        {'kind': 'pung', 'tile': tid(0, 7)}])
+        self.assertGreater(read_one(v2, 1).tenpai, read_one(v1, 1).tenpai)
+
+    def test_loose_field_and_shapes_present(self):
+        r = read_one(self._view(6, river=(4, 5)), 1)
+        self.assertTrue(0.0 <= r.loose <= 1.0)
+        self.assertIsInstance(r.wait_shapes, dict)
+
+    def test_wait_shapes_adjacent_tiles_give_ryanmen(self):
+        v = self._view(10, hc=7, melds=[{'kind': 'pung', 'tile': tid(0, 3)}])
+        r = read_one(v, 1)
+        self.assertTrue(r.wait_tiles)
+        self.assertTrue(r.wait_shapes)

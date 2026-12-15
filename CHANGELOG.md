@@ -3,6 +3,17 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.5.0 — 2026-12-15
+
+共 1 条。
+
+### 新增（added）
+
+- `agents` `medium` 对手模型 v2：按巡目幂曲线估上听、松紧并入读牌、听口形状/进张种类；与 v0.4 在噪声内持平
+  - ①opponents.read_one：巡目项由线性 p_round·r 改成幂曲线 p_round·r^1.5（前期低调后期加速），副露≥2 组加 0.08×(副露-1)；②松紧 loose 在 read_one 内部计算并乘到 tenpai 上（同时输出 loose 字段），新增 loose_mid/loose_fresh/loose_pull 参数贯通 rule_ai._reads；③新增 wait_shapes（两面/嵌张/单钓/双碰粗推断）与 OpponentRead.source；④rule_ai 新增 _ukeire_kinds()，进张宽度项乘 0.7+0.3×min(1,种类/6)；⑤踩坑：后期打中张 +0.05 加成与松紧下调互相抵消，已删除；⑥新增 6 例测试（幂曲线单调/加速、松紧下调、两副露抬升、形状存在），全量 756 例通过；⑦配对 300 对：稳健型 -0.05±0.25、理性型 -0.15±0.26；单臂 600 局 +0.11±0.19、流局 26%、胡 798/797（与 v0.4 噪声内持平，不宣称进步）
+  - 文件：`mjpilot/agents/opponents.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/tests/test_model_v04.py`、`design/16-电脑玩家策略规则.md`
+  - 测试：`mjpilot/tests/test_model_v04.py`
+
 ## v0.4.0 — 2026-12-15
 
 共 1 条。

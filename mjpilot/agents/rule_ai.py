@@ -885,7 +885,9 @@ class RuleAI:
             p_hand=self.ev('p_hand', 0.01), p_round=self.ev('p_round', 0.004),
             p_cap=self.ev('p_base_cap', 0.75),
             f_base=self.ev('f_base', 0.8), f_meld=self.ev('f_meld', 0.3),
-            f_suit=self.ev('f_suit', 0.3), remaining=self._remaining)
+            f_suit=self.ev('f_suit', 0.3),
+            loose_mid=self.ev('loose_mid', 0.5), loose_fresh=self.ev('loose_fresh', 0.5),
+            loose_pull=self.ev('loose_pull', 0.4), remaining=self._remaining)
 
     def _loss(self, view: View, tile: int | None) -> float:
         """点炮期望失分 = `Σ 对手 P(胡这张)·付款 × 一炮多响修正 × 早巡系数`。
@@ -942,6 +944,23 @@ class RuleAI:
         payers = len(opponents(view)) or 3
         return p_liuju * 8.0 * payers
 
+    def _ukeire_kinds(self, after: list[int], f: int, void: int | None,
+                      base: int) -> int:
+        """有效进张的**种类数**（不是张数）：种类越多，听口越容易落到好形。"""
+        kinds = 0
+        for t in range(TILE_TYPES):
+            if self._remaining[t] <= 0:
+                continue
+            if void is not None and suit(t) == void:
+                continue
+            draw = list(after)
+            draw[t] += 1
+            if self._shanten(draw, f, void) < base:
+                kinds += 1
+            if self._over():
+                break
+        return kinds
+
     def _gain(self, view: View, after: list[int], melds: list, f: int,
               void: int | None, waits: dict[int, int]) -> float:
         """进攻价值（Gain，单位：分）：`完成概率 × 平均胡分`。
@@ -982,9 +1001,12 @@ class RuleAI:
         # 否则一有单门花色就压过听牌，AI 会一直追番直到流局。
         e_points = 1.0 if phi <= 0 else 0.6 * (2 ** min(3, phi)) * phi_weight
         ukeire, _good = self._ukeire(after, f, void, shanten)
+        kinds = self._ukeire_kinds(after, f, void, shanten) if self.level != 'easy' else 0
         # 进张宽度单独计价：同向听候选之间，「留得多进张」必须能压过「打得安全」，
         # 否则 AI 每巡都挑最安全的牌，手牌慢慢变死（标定实测：流局率翻三倍）。
-        width = self.ev('kappa_u') * (ukeire / 8.0) * horizon
+        # v0.5：除了张数，再按「种类数」给一点加成（种类多→更容易摸到好形听口）。
+        breadth = 0.7 + 0.3 * min(1.0, kinds / 6.0) if kinds else 1.0
+        width = self.ev('kappa_u') * (ukeire / 8.0) * horizon * breadth
         return (kappa_g * p_finish * e_points * horizon + width) * loose_bonus
 
     def _ev_claim(self, kinds: list[str], view: View, hand: list[int], melds: list,

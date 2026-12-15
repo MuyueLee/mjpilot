@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 from ..core.tiles import TILE_TYPES, rank, suit
@@ -34,6 +35,9 @@ class OpponentRead:
     wait_suits: dict[int, float] = field(default_factory=dict)   # 花色 → 权重
     wait_tiles: dict[int, float] = field(default_factory=dict)   # 牌 → P(胡这张)
     payout: float = 2.0                          # 被胡时平均要付的分（2^番）
+    wait_shapes: dict[str, float] = field(default_factory=dict)  # 听口形状：两面/嵌张/单钓/双碰
+    loose: float = 0.5                           # 松紧：0 紧（只打安全牌）– 1 松（爱打中张/生张）
+    source: str = ''                             # 该读的置信来源（调试用）
 
     @property
     def main_suit(self) -> int | None:
@@ -65,6 +69,7 @@ def read_one(view, ops_seat: int, *, me_seat: int | None = None,
              p_base: float = 0.02, p_meld: float = 0.05, p_hand: float = 0.01,
              p_round: float = 0.004, p_cap: float = 0.75,
              f_base: float = 0.8, f_meld: float = 0.3, f_suit: float = 0.3,
+             loose_mid: float = 0.5, loose_fresh: float = 0.5, loose_pull: float = 0.4,
              remaining: list[int] | None = None) -> OpponentRead:
     """对某一个对手做一次阅读。所有参数由调用方（EV 常数表）传入。"""
     me_seat = seat_of(view) if me_seat is None else me_seat
@@ -75,9 +80,27 @@ def read_one(view, ops_seat: int, *, me_seat: int | None = None,
     except (TypeError, ValueError):
         rnd = 1
 
-    # ---- 1 可能上听：副露 + 手牌残数 + 巡目（与旧 _opp_pressure 同源，再按松紧修正）
-    p = (p_base + p_meld * len(melds) + p_hand * max(0, 13 - hc)
-         + p_round * rnd)
+    # ---- 1 可能上听：副露 + 手牌残数 + **按巡目加速的上听曲线**
+    # 旧版是线性 p_round×巡目，前期偏乐观、后期偏保守；改成幂曲线的直觉是：
+    # 前 4 巡几乎没人听，5–9 巡开始有人上听，10 巡以后快速攀升。
+    curve = p_round * (max(1, rnd) ** 1.5)
+    p = p_base + p_meld * len(melds) + p_hand * max(0, 13 - hc) + curve
+
+    # 证据修正：副露 ≥2 组（已露两副以上，离胡很近）、后期仍打中张（在抢听/抢炮）
+    if len(melds) >= 2:
+        p += 0.08 * (len(melds) - 1)
+    outside = Counter()
+    for t in visible_outside(view):
+        if 0 <= int(t) < TILE_TYPES:
+            outside[int(t)] += 1
+    loose_ = 0.5
+    if discards:
+        n = float(len(discards))
+        mid = sum(1 for t in discards if 4 <= rank(t) <= 6) / n
+        fresh = sum(1 for t in discards if outside.get(t, 0) <= 1) / n
+        loose_ = (loose_mid * min(1.0, mid / 0.34) + loose_fresh * min(1.0, fresh / 0.50))
+        loose_ = max(0.0, min(1.0, loose_))
+    p *= max(0.1, 1.0 - loose_pull * loose_)
     tenpai = max(0.0, min(p_cap, p))
 
     # ---- 2 重点收什么花色：副露花色为主、弃牌分布为辅
@@ -123,10 +146,6 @@ def read_one(view, ops_seat: int, *, me_seat: int | None = None,
     wait_suits = {s: round(v / total_ws, 3) for s, v in wait_suits.items()}
 
     # ---- 5 可能胡哪张：牌型先验 × 花色关注 × 筋/现物/壁
-    outside = [0] * TILE_TYPES
-    for t in visible_outside(view):
-        if 0 <= int(t) < TILE_TYPES:
-            outside[int(t)] += 1
     remaining = remaining if remaining is not None else [4] * TILE_TYPES
     wait_tiles: dict[int, float] = {}
     total = 0.0
@@ -144,7 +163,7 @@ def read_one(view, ops_seat: int, *, me_seat: int | None = None,
         if any(suit(d) == s and abs(rank(d) - rank(t)) == 3 for d in discards):
             prior *= 0.45
         # 壁：这张牌已经见光 ≥3 → 只能单钓，风险再降
-        if outside[t] >= 3:
+        if outside.get(t, 0) >= 3:
             prior *= 0.5
         wait_tiles[t] = prior
         total += prior
@@ -153,6 +172,20 @@ def read_one(view, ops_seat: int, *, me_seat: int | None = None,
         scale = tenpai * 1.6 / total
         for t in list(wait_tiles):
             wait_tiles[t] = round(min(1.0, wait_tiles[t] * scale), 4)
+
+    # ---- 5b 听口形状推断（很粗，只当参考）：两面/嵌张/单钓/双碰
+    top = sorted(wait_tiles.items(), key=lambda kv: kv[1], reverse=True)[:4]
+    shapes: dict[str, float] = {}
+    if top:
+        best, second = top[0][0], (top[1][0] if len(top) > 1 else None)
+        if second is not None and suit(second) == suit(best) and abs(rank(best) - rank(second)) == 1:
+            shapes['两面'] = 0.6
+        elif second is not None and suit(second) == suit(best) and abs(rank(best) - rank(second)) == 2:
+            shapes['嵌张'] = 0.4
+        if any(remaining[t] <= 1 for t, _ in top):
+            shapes['单钓'] = 0.3
+        if len(top) >= 2 and suit(top[0][0]) == suit(top[1][0]):
+            shapes['双碰'] = 0.3
 
     # ---- 6 被胡时付多少：副露数 + 同花色副露 + 大牌加成
     suits_ = {suit(t) for t in meld_tiles}
@@ -165,7 +198,8 @@ def read_one(view, ops_seat: int, *, me_seat: int | None = None,
     f = max(1.0, min(3.0, f))
     return OpponentRead(seat=ops_seat, tenpai=round(tenpai, 4), suit_focus=focus,
                         big_hand=big, wait_suits=wait_suits, wait_tiles=wait_tiles,
-                        payout=round(2 ** f, 3))
+                        payout=round(2 ** f, 3), wait_shapes=shapes,
+                        loose=round(loose_, 3), source='river+melds+visible')
 
 
 def read_all(view, **kw) -> list[OpponentRead]:

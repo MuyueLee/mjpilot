@@ -1,0 +1,28 @@
+# 运行时产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 本地数据与缓存
+mjpilot.db
+mjpilot.db-*
+*.sqlite3
+*.log
+
+# 构建输出（可由 deploy/build_packages.sh 重新生成）
+dist/
+
+# 外部模型与参考仓库（体积大，不入库）
+models/
+repo/
+refs/
+
+# QA 运行产物（结论已并入 changelog 与 README）
+qa/*.md
+!qa/README.md
+
+# 编辑器/系统
+.DS_Store
+*.swp

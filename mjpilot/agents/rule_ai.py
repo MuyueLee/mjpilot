@@ -1,0 +1,663 @@
+"""agents.rule_ai — 三档规则 AI（easy / normal / hard）。
+
+口径：design/05-AI.md §2 三档表、§6 性能预算；design/11-模块接口.md `agents.base`。
+
+| 档 | 策略 | 预算 |
+|---|---|---|
+| easy | 只看向听数，随机扰动 10% | < 5ms |
+| normal | 向听 → 有效进张数 → 中间张优先 → 危险度 | < 30ms |
+| hard | normal + 对手威胁加权 + 听牌后选最大番听口 | < 120ms |
+
+几条实现约定：
+
+- **不偷看**：决策只读 `base.public_view()` 之后的字段；对手手牌既不在读取范围，
+  也不在 sanitized view 里（design/05 §1）。
+- **缺门最高优先**：任何档位都把缺门牌排在候选池最前，其它评分不参与（design/05 §2）。
+- **有胡必胡**：`view['actions']` 含 `win` 直接胡，不做任何期望计算（v7 §1.3）。
+- **碰/杠按牌效率**：碰后（以及杠后补张再打出）的向听数不比当前差才要，
+  否则 `pass`。这一条与档位无关，属动作规则而非搜索策略。
+- **「中间张」按 v7 §2.5 理解**：相同叫口数时优先听 4/5/6（好牌），而不是先把
+  中张打出去——`rules_v7.md` 的排序口径是「总听口数降序，同数按是否好牌」。
+- **权威判定来自 core.hu**：`waiting()` 用于听牌/胡张数，`analyze_hu()` 用于听口番数。
+  两者缺席或抛错时只用本地向听估算（`_shanten`，AI 侧排序用，不替代内核判定）。
+- **预算**：`decide()` 里开 deadline，循环内检查；超预算或任何异常都回落
+  `_fallback()` 的「最简单规则」（缺门 → 少张 → 边张），保证托管不卡牌局
+  （design/05 §4）。
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+import time
+from collections import Counter
+
+from ..core.tiles import TILE_TYPES, rank, suit
+from .base import (
+    ACTION_KINDS,
+    Action,
+    View,
+    actions_of,
+    claim_tile,
+    hand_counts,
+    make_action,
+    meld_kind,
+    meld_tile,
+    melds_of,
+    missing_of,
+    opponents,
+    player_river,
+    public_view,
+    river_attributed,
+    river_tiles,
+    visible_outside,
+)
+
+log = logging.getLogger('mjpilot.agents.rule_ai')
+
+# ---------------------------------------------------------------- core.hu 接入
+# 内核 hu.py 由另一条线落地（design/11 core.hu）。这里按签名引用：
+#   analyze_hu(hand, melds, void, new_tile=None, flags=()) -> HuResult
+#   waiting(hand, melds, void) -> dict[int, int]
+# 模块缺席时保留同名桩位（调用即 NotImplementedError），测试可 patch 掉；
+# 决策层对异常一律降级到本地估算，不反向实现内核判定。
+try:  # pragma: no cover - 有 hu.py 时走这一支
+    from ..core.hu import analyze_hu, waiting
+except Exception:  # pragma: no cover - 依赖尚未落地
+    HU_BACKEND = False
+
+    def analyze_hu(hand, melds, void, new_tile=None, flags=()):  # type: ignore[misc]
+        raise NotImplementedError('core.hu.analyze_hu 尚未落地')
+
+    def waiting(hand, melds, void):  # type: ignore[misc]
+        raise NotImplementedError('core.hu.waiting 尚未落地')
+else:
+    HU_BACKEND = True
+
+#: 档位 -> 决策预算（秒）。design/05 §2 / §6。
+BUDGETS: dict[str, float] = {'easy': 0.005, 'normal': 0.030, 'hard': 0.120}
+LEVELS: tuple[str, ...] = ('easy', 'normal', 'hard')
+
+_LEVEL_ALIASES = {
+    'easy': 'easy', '简单': 'easy', '低': 'easy', 'e': 'easy',
+    'normal': 'normal', '普通': 'normal', '中等': 'normal', '中': 'normal', 'n': 'normal',
+    'hard': 'hard', '困难': 'hard', '高': 'hard', 'h': 'hard',
+}
+
+#: 碰/杠各自从手牌消耗的张数。
+_CLAIM_CONSUME = {'pung': 2, 'kong_direct': 3, 'kong_an': 4, 'kong_add': 1}
+#: 同效优先杠；杠种顺序固定（design/02 §4）。
+_CLAIM_ORDER = ('kong_an', 'kong_direct', 'kong_add', 'pung')
+
+
+class _Budget(Exception):
+    """决策超出预算，回落最简单规则。"""
+
+
+def normalize_level(level: str) -> str:
+    """档位归一化（含中文别名）；未知档位抛 ValueError。"""
+    key = str(level if level is not None else 'normal').strip().lower()
+    if key in _LEVEL_ALIASES:
+        return _LEVEL_ALIASES[key]
+    raise ValueError(f'未知 AI 档位: {level!r}（可选 {" / ".join(LEVELS)}）')
+
+
+# ------------------------------------------------------------------ 牌型估算
+def _decompose(counts: list[int], void: int | None = None,
+               pair_first: bool = False) -> tuple[int, int, int]:
+    """贪心拆块 -> (刻顺数, 搭子数, 将牌数)。
+
+    只用于 AI 侧排序（向听/进张的相对大小），不作胡牌判定；
+    权威判定永远走 `core.hu`。缺门花色整门归零：那几张注定要打出，
+    不参与搭子计算。
+
+    `pair_first=False` 先拆刻顺再留将（111 当刻），`True` 先把对子留作将
+    （111 也可拆成 11 + 1 去做顺子）。两种拆法在 `_shanten` 里都算一遍取小，
+    避免"三张 1p 只能当刻子"这类贪心误差。
+    """
+    m = t = pair = 0
+    for s in range(3):
+        if void is not None and s == void:
+            continue
+        c = [counts[s * 9 + i] for i in range(9)]
+        if pair_first:
+            for i in range(9):
+                if c[i] >= 2 and not pair:
+                    pair = 1
+                    c[i] -= 2
+        for i in range(9):                      # 刻子
+            if c[i] >= 3:
+                k = c[i] // 3
+                m += k
+                c[i] -= 3 * k
+        for i in range(7):                      # 顺子
+            while c[i] and c[i + 1] and c[i + 2]:
+                m += 1
+                c[i] -= 1
+                c[i + 1] -= 1
+                c[i + 2] -= 1
+        if not pair_first:
+            for i in range(9):                  # 将牌（只留一对做头）
+                if c[i] >= 2 and not pair:
+                    pair = 1
+                    c[i] -= 2
+        for i in range(9):                      # 多出来的对子当搭子
+            if c[i] >= 2:
+                t += 1
+                c[i] -= 2
+        for i in range(8):                      # 两面/边搭
+            while c[i] and c[i + 1]:
+                t += 1
+                c[i] -= 1
+                c[i + 1] -= 1
+        for i in range(7):                      # 坎张
+            while c[i] and c[i + 2]:
+                t += 1
+                c[i] -= 1
+                c[i + 2] -= 1
+    return m, t, pair
+
+
+def _shanten_of(counts: list[int], melds_n: int, void: int | None,
+                pair_first: bool) -> int:
+    m_c, t_c, pair = _decompose(counts, void, pair_first)
+    m = min(4, melds_n + m_c)
+    t = min(t_c, max(0, 4 - m))
+    return 2 * (4 - m) - t - pair
+
+
+def _shanten(counts: list[int], melds_n: int, void: int | None = None) -> int:
+    """向听数估算（标准型两种拆法 + 七对，-1 表示已胡）。
+
+    只用于比较不同打法的相对优劣；听牌/胡张的权威口径是 `core.hu.waiting()`。
+    """
+    best = min(_shanten_of(counts, melds_n, void, False),
+               _shanten_of(counts, melds_n, void, True))
+    if melds_n == 0:
+        pairs = kinds = 0
+        for t_ in range(TILE_TYPES):
+            if void is not None and suit(t_) == void:
+                continue
+            n = counts[t_]
+            if n:
+                kinds += 1
+                pairs += 1 if n >= 2 else 0
+                pairs += 1 if n >= 4 else 0      # 4 张算两对（龙七对）
+        best = min(best, 6 - pairs + max(0, 7 - kinds))
+    return best
+
+
+def _keep_value(counts: list[int], tile: int) -> float:
+    """保留价值：自身张数 + 邻张/隔张张数。越高越该留。"""
+    s, r = suit(tile), rank(tile)
+    val = 3.0 * counts[tile]
+    for delta, weight in ((-2, 1.0), (-1, 2.0), (1, 2.0), (2, 1.0)):
+        rr = r + delta
+        if 1 <= rr <= 9:
+            val += weight * counts[s * 9 + rr - 1]
+    return val
+
+
+def _goodness(tile: int) -> int:
+    """听口好牌度（v7 §2.5「听好牌」）：5 = 3，4/6 = 2，3/7 = 1，边张 = 0。
+
+    `rules_v7.md` 的排序口径是「总听口数降序，同数按是否好牌（中间张优先）」，
+    所以「中间张」比较的是**听口/进张**是否集中在 4/5/6，而不是先打中张。
+    """
+    return max(0, 3 - abs(rank(tile) - 5))
+
+
+def _middle(tile: int) -> int:
+    """中间张偏好：越小越中间（4/5/6 为 0，1/9 为 4）。"""
+    return abs(rank(tile) - 5)
+
+
+def _has_pung(melds: list, tile: int) -> bool:
+    return any(meld_tile(m) == tile and meld_kind(m) == 'pung' for m in melds or [])
+
+
+def _remaining_counts(view: View) -> list[int]:
+    """未见张数 = 4 - 牌河与明牌 - 自家手牌（design/05 §2 可见牌只算手牌外部）。"""
+    outside = Counter(visible_outside(view))
+    own = hand_counts(view)
+    return [max(0, 4 - outside[t] - own[t]) for t in range(TILE_TYPES)]
+
+
+def threat_factor(view: View) -> float:
+    """对手威胁加权（仅 hard）。
+
+    只按可见强度算：副露数为主、手牌残余为辅；**不加**「后期全体威胁上升」的
+    线性时间项——design/05 §2 明确该口径在短牌墙下会失真。
+    """
+    ops = opponents(view)
+    if not ops:
+        return 1.0
+    total = 0.0
+    for p in ops:
+        if isinstance(p, dict):
+            melds = p.get('melds') or []
+            hc = p.get('hand_count', 13)
+        else:
+            melds = getattr(p, 'melds', None) or []
+            hc = getattr(p, 'hand_count', 13)
+        hc = hc if isinstance(hc, int) else 13
+        total += 1.0 + 0.5 * len(melds) + 0.05 * max(0, 13 - hc)
+    return total / len(ops)
+
+
+def danger(view: View, tile: int) -> float:
+    """危险度：生张 / 筋牌 / 对手缺门 / 中张，全部来自可见信息。
+
+    - 生张（牌河与明牌里都没见过）加权重；
+    - 同一花色已见多张则减权重（剩余量少，成刻成顺概率低）；
+    - 某对手的筋牌（同花色点数差 3 的弃牌）降权；
+    - 该花色是某对手缺门 -> 对该家完全安全；
+    - 中张（4/5/6）比边张更容易被顺子利用，略加权重。
+    """
+    void = missing_of(view)
+    if void is not None and suit(tile) == void:
+        return 0.0
+    outside = Counter(visible_outside(view))
+    own = hand_counts(view)[tile]
+    live = max(0, 4 - outside[tile] - own)
+    score = 0.0
+    if outside[tile] == 0:
+        score += 1.0 + 0.2 * live            # 生张
+    elif outside[tile] >= 2:
+        score -= 0.4 * (outside[tile] - 1)   # 已见多张
+    score += 0.15 * (3 - abs(rank(tile) - 5))  # 中张
+    score = max(0.0, score)
+
+    alive = opponents(view)
+    if not alive:
+        return round(score, 4)
+    attributed = river_attributed(view)
+    merged = river_tiles(view)
+    safe = 0.0
+    s = suit(tile)
+    r = rank(tile)
+    for p in alive:
+        miss = p.get('missing') if isinstance(p, dict) else getattr(p, 'missing', None)
+        if miss == s:
+            safe += 1.0
+            continue
+        river = player_river(view, p)
+        weight = 1.0
+        if not river and not attributed:     # 合并牌河无法归属：安全性降权近似
+            river = merged
+            weight = 0.5
+        if tile in river:
+            safe += weight                   # 该家打过这张，对其安全
+            continue
+        if any(suit(d) == s and abs(rank(d) - r) == 3 for d in river):
+            safe += 0.45 * weight            # 筋牌
+    return round(score * max(0.0, 1.0 - safe / len(alive)), 4)
+
+
+def _waits_quality(waits: dict[int, int]) -> tuple[int, int]:
+    """听口表 -> (总胡张数, 好牌度)，用于「相同叫口数时优先听中间张」。"""
+    total = sum(waits.values())
+    good = sum(cnt * _goodness(t) for t, cnt in waits.items())
+    return total, good
+
+
+# ---------------------------------------------------------------------- 主体
+class RuleAI:
+    """三档规则 AI：与人类共用 `decide(view) -> action`。
+
+    `rng` 只用于 easy 的 10% 扰动（design/13 §3 要求随机可复现，调用方可传
+    种子化 Random）；`budget` 覆盖默认预算（秒），主要给自对弈批量测试压档。
+    """
+
+    def __init__(self, level: str = 'normal', rng: random.Random | None = None,
+                 budget: float | None = None) -> None:
+        self.level = normalize_level(level)
+        self.budget = float(BUDGETS[self.level] if budget is None else budget)
+        self.rng = rng if rng is not None else random.Random()
+        self.stats = {'calls': 0, 'over_budget': 0, 'errors': 0, 'hu_errors': 0}
+        self._deadline = 0.0
+        self._memo: dict[tuple, int] = {}
+        self._remaining: list[int] = [4] * TILE_TYPES
+        self._view: View = {}
+
+    # -- 公共接口 ---------------------------------------------------------
+    def decide(self, view: View) -> Action:
+        """按该座位可见信息返回动作 dict（托管与人类同源，见 design/05 §4）。"""
+        started = time.perf_counter()
+        self.stats['calls'] += 1
+        self._deadline = started + self.budget
+        self._memo = {}
+        self._view = public_view(view)           # 不偷看：剥掉对手手牌
+        safe = self._view
+        try:
+            action = self._decide(safe, actions_of(safe))
+            if time.perf_counter() > self._deadline:
+                raise _Budget('决策超预算')
+            return action
+        except _Budget:
+            self.stats['over_budget'] += 1
+            log.debug('%s 档超预算，回落最简单规则', self.level)
+            return self._fallback(safe)
+        except Exception:                        # 托管要活着：任何异常都不掀桌
+            self.stats['errors'] += 1
+            log.debug('%s 档决策异常，回落最简单规则', self.level, exc_info=True)
+            return self._fallback(safe)
+
+    # -- 决策主干 ---------------------------------------------------------
+    def _decide(self, view: View, kinds: list[str]) -> Action:
+        hand = hand_counts(view)
+        melds = melds_of(view)
+        void = missing_of(view)
+        f = len(melds)
+        tile = claim_tile(view)
+
+        if 'win' in kinds:                       # 有胡必胡（v7 §1.3）
+            return make_action('win', tile)
+
+        if not any(hand):                        # 没有手牌信息：只能过
+            return self._fallback(view, kinds)
+
+        claim = self._claim_choice(kinds, hand, melds, f, void, tile)
+        if claim is not None:
+            return claim
+
+        if 'discard' in kinds:
+            return self._pick_discard(view, kinds, hand, melds, f, void)
+
+        if 'pass' in kinds:
+            return make_action('pass')
+        return self._first_legal(kinds, view)
+
+    def _first_legal(self, kinds: list[str], view: View) -> Action:
+        """兜底：把第一个合法动作原样返回，并给已知的参数型动作补齐参数。
+
+        典型场景是定缺（`miss_req`）：design/05 只要求 AI 走同一动作接口，
+        定缺也是动作；按手牌最少的一门补 `suit`，让托管不会卡在定缺阶段。
+        """
+        for kind in ACTION_KINDS:
+            if kind in kinds:
+                return make_action(kind)
+        if not kinds:
+            return make_action('pass')
+        kind = kinds[0]
+        action: Action = {'kind': kind}
+        if isinstance(kind, str) and (kind.startswith('miss') or kind in ('void', 'set_missing')):
+            counts = hand_counts(view)
+            action['suit'] = min(range(3), key=lambda s: sum(counts[s * 9:s * 9 + 9]))
+        return action
+
+    # -- 碰 / 杠 -----------------------------------------------------------
+    def _claim_choice(self, kinds: list[str], hand: list[int], melds: list,
+                      f: int, void: int | None, tile: int | None) -> Action | None:
+        """按牌效率决定碰/杠：动作后向听不变差才要，否则 None（继续走 pass）。"""
+        options = [k for k in _CLAIM_ORDER if k in kinds]
+        if 'kong' in kinds:                      # design/03 的合并写法
+            options.extend(k for k in self._kong_options(kinds, hand, melds, tile)
+                           if k not in options)
+        options = [k for k in _CLAIM_ORDER if k in options]
+        if not options:
+            return None
+
+        tiles = self._claim_tiles(hand, melds, options, tile)
+        if not tiles:
+            return None
+        base = self._rest_value(hand, f, void)
+        best: tuple[int, str, int] | None = None
+        for t in tiles:
+            for kind in options:
+                need = _CLAIM_CONSUME[kind]
+                if hand[t] < need:
+                    continue
+                if kind == 'kong_add' and not _has_pung(melds, t):
+                    continue
+                after = list(hand)
+                after[t] -= need
+                f_after = f if kind == 'kong_add' else f + 1
+                val = self._rest_value(after, f_after, void)
+                if self._over():
+                    raise _Budget('碰杠评估超预算')
+                if val > base:                   # 变差，不碰不杠
+                    continue
+                if best is None or val < best[0]:
+                    best = (val, kind, t)
+        if best is None:
+            return None
+        return make_action(best[1], best[2])
+
+    def _claim_tiles(self, hand: list[int], melds: list, options: list[str],
+                     tile: int | None) -> list[int]:
+        """待评估的牌：优先响应窗口那张；自家回合的暗杠/贴杠从手牌里找。"""
+        tiles: list[int] = []
+        if tile is not None and 0 <= tile < TILE_TYPES and hand[tile] > 0:
+            tiles.append(tile)                   # 响应窗口那张：碰/明杠/贴杠的对象
+        if 'kong_an' in options:                 # 暗杠在自家回合，与响应牌无关
+            tiles.extend(t for t in range(TILE_TYPES)
+                         if hand[t] >= 4 and t not in tiles)
+        if 'kong_add' in options:
+            tiles.extend(t for t in range(TILE_TYPES)
+                         if hand[t] == 1 and _has_pung(melds, t) and t not in tiles)
+        return tiles
+
+    def _kong_options(self, kinds: list[str], hand: list[int], melds: list,
+                      tile: int | None) -> list[str]:
+        """`kong` -> 具体杠种：4 张暗杠、3 张明杠、1 张且已碰贴杠。
+
+        有响应牌时只看那一张；自家回合（无响应牌）从手牌里找可杠的牌，
+        明杠必须外来弃牌，无响应牌时不能判定。
+        """
+        if 'kong' not in kinds:
+            return []
+        if tile is not None and 0 <= tile < TILE_TYPES:
+            n = hand[tile]
+            if n >= 4:
+                return ['kong_an']
+            if n == 3:
+                return ['kong_direct']
+            if n == 1 and _has_pung(melds, tile):
+                return ['kong_add']
+            return []
+        opts: list[str] = []
+        if any(hand[t] >= 4 for t in range(TILE_TYPES)):
+            opts.append('kong_an')
+        if any(hand[t] == 1 and _has_pung(melds, t) for t in range(TILE_TYPES)):
+            opts.append('kong_add')
+        return opts
+
+    def _rest_value(self, counts: list[int], f: int, void: int | None) -> int:
+        """局面静止态的向听：14 张形态取最优打出后的值，13 张形态直接算。
+
+        张数口径按 design/02 §3：手牌部分（含新牌）= 14 − 3f，
+        静止形态 = 13 − 3f；杠的补张 + 打牌不改变张数，因此杠后仍按
+        静止形态比较（不额外折算）。
+        """
+        n = sum(counts)
+        if n == 14 - 3 * f:                      # 还需打一张
+            return min(
+                (self._shanten_after(counts, t, f, void)
+                 for t in range(TILE_TYPES) if counts[t]),
+                default=self._shanten(counts, f, void),
+            )
+        return self._shanten(counts, f, void)
+
+    def _shanten_after(self, counts: list[int], tile: int, f: int,
+                       void: int | None) -> int:
+        rest = list(counts)
+        rest[tile] -= 1
+        return self._shanten(rest, f, void)
+
+    def _shanten(self, counts: list[int], f: int, void: int | None) -> int:
+        key = (bytes(counts), f, -1 if void is None else void)
+        val = self._memo.get(key)
+        if val is None:
+            val = _shanten(counts, f, void)
+            self._memo[key] = val
+        return val
+
+    # -- 出牌 -------------------------------------------------------------
+    def _pick_discard(self, view: View, kinds: list[str], hand: list[int],
+                      melds: list, f: int, void: int | None) -> Action:
+        cands = [t for t in range(TILE_TYPES) if hand[t] > 0]
+        if not cands:                            # pragma: no cover - 与 not any(hand) 等价
+            return self._fallback(view, kinds)
+
+        pool = cands
+        if void is not None:                     # 缺门牌永远优先打出
+            void_c = [t for t in cands if suit(t) == void]
+            if void_c:
+                pool = void_c
+
+        if self.level == 'easy' and self.rng.random() < 0.10:
+            return make_action('discard', self.rng.choice(pool), view)   # 10% 随机扰动
+
+        self._remaining = _remaining_counts(view)
+        threat = threat_factor(view) if self.level == 'hard' else 1.0
+        scored: list[tuple[tuple, int]] = []
+        for t in pool:
+            after = list(hand)
+            after[t] -= 1
+            shanten = self._shanten(after, f, void)
+            waits = self._waits(after, melds, f, void) if self.level != 'easy' else {}
+            ukeire = good = 0
+            if self.level != 'easy':
+                if waits:
+                    ukeire, good = _waits_quality(waits)
+                else:
+                    ukeire, good = self._ukeire(after, f, void, shanten)
+            fan = ev = 0
+            if self.level == 'hard' and waits:
+                fan, ev = self._fan_ev(after, melds, void, waits)
+            risk = danger(view, t) * threat if self.level != 'easy' else 0.0
+            scored.append(
+                (self._sort_key(t, shanten, ukeire, good, fan, ev, risk, hand), t))
+            if self._over():
+                break                            # 已有候选就带着当前结果收尾
+        if not scored:                           # pragma: no cover
+            return self._fallback(view, kinds)
+        scored.sort(key=lambda item: item[0])
+        return make_action('discard', scored[0][1], view)
+
+    def _sort_key(self, tile: int, shanten: int, ukeire: int, good: int, fan: int,
+                  ev: int, risk: float, hand: list[int]) -> tuple:
+        """档位权重（design/05 §2 的顺序，逐项比较）：
+
+        - easy：只看向听，再按保留价值（邻张/对子）留牌，末位牌 id 定序；
+        - normal：向听 → 有效进张数 → 中间张（听口/进张好牌度）→ 危险度 → 保留价值；
+        - hard：normal + 听牌后按封顶番 → 期望分 → 进张，危险度再乘对手威胁。
+        """
+        if self.level == 'easy':
+            return (shanten, _keep_value(hand, tile), tile)
+        if self.level == 'normal':
+            return (shanten, -ukeire, -good, risk, _keep_value(hand, tile), tile)
+        return (shanten, -fan, -ev, -ukeire, -good, risk, tile)
+
+    # -- 进张 / 听口 / 番 --------------------------------------------------
+    def _waits(self, after: list[int], melds: list, f: int,
+               void: int | None) -> dict[int, int]:
+        """听牌即听口表（仅 13 张形态；权威来自 core.hu.waiting）。"""
+        if sum(after) != 13 - 3 * f:
+            return {}
+        try:
+            raw = waiting(after, melds, void)
+        except Exception:
+            self.stats['hu_errors'] += 1
+            return {}
+        if not isinstance(raw, dict):
+            return {}
+        out: dict[int, int] = {}
+        for t, n in raw.items():
+            if not isinstance(t, int) or not 0 <= t < TILE_TYPES:
+                continue
+            try:
+                cnt = int(n)
+            except (TypeError, ValueError):
+                continue
+            if cnt > 0:
+                out[t] = cnt
+        return out
+
+    def _ukeire(self, after: list[int], f: int, void: int | None,
+                base: int) -> tuple[int, int]:
+        """有效进张数与它的好牌度：Σ未见张数、Σ未见张数·好牌度（v7 §2.5）。"""
+        total = 0
+        good = 0
+        for t in range(TILE_TYPES):
+            left = self._remaining[t]
+            if not left:
+                continue
+            if void is not None and suit(t) == void:
+                continue
+            draw = list(after)
+            draw[t] += 1
+            if self._shanten(draw, f, void) < base:
+                total += left
+                good += left * _goodness(t)
+            if self._over():
+                break
+        return total, good
+
+    def _fan_ev(self, after: list[int], melds: list, void: int | None,
+                waits: dict[int, int]) -> tuple[int, int]:
+        """听口番：返回 (最大封顶番, 期望分权重 Σ张数·2^番)（硬档专用）。"""
+        best = 0
+        ev = 0
+        for t, cnt in waits.items():
+            try:
+                res = analyze_hu(after, melds, void, new_tile=t)
+            except Exception:
+                self.stats['hu_errors'] += 1
+                break
+            if not getattr(res, 'ok', False):
+                continue
+            capped = getattr(res, 'capped', None)
+            if capped is None:
+                capped = getattr(res, 'fan', 0)
+            try:
+                capped = max(0, min(3, int(capped)))
+            except (TypeError, ValueError):
+                capped = 0
+            best = max(best, capped)
+            ev += cnt * (2 ** capped)
+            if self._over():
+                break
+        return best, ev
+
+    # -- 回落 -------------------------------------------------------------
+    def _fallback(self, view: View, kinds: list[str] | None = None) -> Action:
+        """最简单规则：有胡就胡 → 缺门/少张/边张先打 → 过。
+
+        预算超限、内核异常、view 缺字段都走这里，保证托管永远给出合法动作。
+        """
+        kinds = actions_of(view) if kinds is None else kinds
+        tile = claim_tile(view)
+        if 'win' in kinds:
+            return make_action('win', tile)
+        hand = hand_counts(view)
+        cands = [t for t in range(TILE_TYPES) if hand[t] > 0]
+        if 'discard' in kinds and cands:
+            void = missing_of(view)
+            pool = [t for t in cands if void is not None and suit(t) == void] or cands
+            pool.sort(key=lambda t: (hand[t], -_middle(t), t))
+            return make_action('discard', pool[0], view)
+        if 'pass' in kinds:
+            return make_action('pass')
+        return self._first_legal(kinds, view)
+
+    def _over(self) -> bool:
+        return time.perf_counter() > self._deadline
+
+
+def make_agent(level: str = 'normal') -> RuleAI:
+    """按档位造代理（design/05 §4：托管统一走该入口）。"""
+    return RuleAI(level)
+
+
+def quality(view: View, hand: list[int] | None = None) -> int:
+    """只读辅助：当前手牌的向听估算（渲染提示/AI 面板共用，也便于自检）。"""
+    counts = hand_counts(view) if hand is None else hand
+    return _shanten(counts, len(melds_of(view)), missing_of(view))
+
+
+__all__ = [
+    'RuleAI', 'make_agent', 'normalize_level', 'quality', 'danger', 'threat_factor',
+    'BUDGETS', 'LEVELS', 'HU_BACKEND',
+]

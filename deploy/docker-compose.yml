@@ -1,0 +1,16 @@
+services:
+  mjpilot:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: mjpilot:0.1
+    restart: unless-stopped
+    ports:
+      - "9700:9700"
+    volumes:
+      - mjpilot-data:/data
+    environment:
+      MJPILOT_DB: /data/mjpilot.db
+      MJPILOT_MAX_ROOMS: "20"
+volumes:
+  mjpilot-data:

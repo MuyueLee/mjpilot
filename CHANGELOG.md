@@ -1,0 +1,169 @@
+# 变更记录
+
+> 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
+> 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
+
+## v0.2.1 — 2026-12-15
+
+共 15 条。
+
+### 新增（added）
+
+- `qa` QA 报告入库：单元/CLI/联网/跨机/独立复核五份 + 汇总
+  - 文件：`qa/README.md`
+- `tooling` 结构化变更日志：changelog.jsonl 为真源，CHANGELOG.md 由工具生成
+  - 文件：`tools/changelog.py`、`changelog.jsonl`、`CHANGELOG.md`
+
+### 修复（fixed）
+
+- `core/state` `high` state.py 里三个方法重复定义，新逻辑被旧代码覆盖
+  - _resolve_window / current_round / _take_from_river 各定义两遍
+  - 文件：`mjpilot/core/state.py`
+- `core/state` `high` 一炮多响重复摘牌，牌河凭空少一张
+  - 第二次胡同款牌时又从牌河摘走一张旧弃牌；改为同一实体牌只摘一次
+  - 文件：`mjpilot/core/state.py`
+  - 测试：`mjpilot/tests/test_after_win.py`
+- `agents/base` `high` AI 在真实对局里从不碰牌
+  - claim_tile 只认 claim/last_discard/last/discard，内核 view 给的是 window_tile，恒返回 None；导致碰/直杠/贴杠/杠分转移全是死代码，流局率虚高到 53.5%
+  - 文件：`mjpilot/agents/base.py`
+  - 测试：`mjpilot/tests/test_ai_claims.py`
+- `net/server` `medium` 结算后不补发快照、settle 不进房间日志
+  - 客户端状态停在 playing，重连回放看不到结算
+  - 文件：`mjpilot/net/server.py`
+  - 测试：`mjpilot/tests/test_liuju.py`
+- `core/state` `medium` Game.settle() 返回的 delta 缺零分座位、终局 phase 仍是 playing
+  - 现在四家齐全（零分记 0）并把 phase 置为 settled
+  - 文件：`mjpilot/core/state.py`
+- `net/server` `low` 非流局也填充 callers/no_call
+  - 只在该局真流局时给，并附带 liuju 字段
+  - 文件：`mjpilot/net/server.py`
+- `cli/app` `medium` 全局选项放在子命令之后报 unrecognized arguments
+  - `mjpilot solo --no-clear` 直接失败；改为父子解析器共用同一套定义并用 SUPPRESS 默认值
+  - 文件：`mjpilot/cli/app.py`
+  - 测试：`mjpilot/tests/test_package.py`
+- `cli/app` `medium` 服务端精简包无子命令 / --diag 抛 ModuleNotFoundError
+  - 精简包里没有 solo，改为给可读提示并返回 2
+  - 文件：`mjpilot/cli/app.py`
+- `cli/app` `low` 横幅硬编码 mjpilot 0.1
+  - 改为读 __version__
+  - 文件：`mjpilot/cli/app.py`
+- `cli/solo` `low` latest.log 首行为空
+  - 文件头去掉前导换行
+  - 文件：`mjpilot/cli/solo.py`
+- `net/client` `low` 拒连抛裸 OSError
+  - 包装成 Err(E_CONNECT, …)
+  - 文件：`mjpilot/net/client.py`
+- `net/server` `low` 队列已满文案硬编码 20 房
+  - 改用实际 max_rooms
+  - 文件：`mjpilot/net/server.py`
+- `build` `blocker` dist/SHA256SUMS 未随版本更新，sha256sum -c 全部失败
+  - 打包脚本现在自动生成校验文件
+  - 文件：`deploy/build_packages.sh`
+
+## v0.2.0 — 2026-12-14
+
+共 24 条。
+
+### 新增（added）
+
+- `cli/log` 默认写日志：`--log` / `--auto-log` / `--no-log`，同目录恒有 `latest.log`
+  - 文件名带时间戳与 PID；开屏与结算各提示一次路径
+  - 文件：`mjpilot/cli/app.py`、`mjpilot/cli/solo.py`
+- `cli/color` 跨平台彩色：条绿/筒青/万红，缺门压暗，碰杠胡标记亮黄
+  - 非 tty、NO_COLOR、TERM=dumb、--no-color、Windows VT 打不开时自动降级
+  - 文件：`mjpilot/cli/color.py`、`mjpilot/cli/render.py`、`mjpilot/cli/width.py`
+- `core/hu` `decompose()` 按算番结构把手牌拆成面子/对子/搭子，结算屏据此成搭排列
+  - 文件：`mjpilot/core/hu.py`
+- `core/state` 流局结算：`is_liuju()/pigs()/max_theory_fan()/check_call()`，先查花猪再查叫
+  - 文件：`mjpilot/core/state.py`、`mjpilot/core/score.py`
+- `core/state` 天胡 / 地胡判定，各 3 番
+  - 文件：`mjpilot/core/state.py`
+- `qa` 界面一致性审计：把「提示里的键必须真能执行」写成断言
+  - 文件：`mjpilot/tests/test_ui_audit.py`
+- `deploy` 服务端支持用户级 systemd（`MJPILOT_UNIT_DIR` + `MJPILOT_SYSTEMCTL`）
+  - 文件：`deploy/server-install.sh`
+
+### 变更（changed）
+
+- `cli/render` `medium` 巡行保留被打断的牌并标注 [碰→东]/[杠→北]/[胡→南]
+  - 扁平牌河只列场上还剩的牌，巡行是叙事，否则碰杠胡之后读不懂
+  - 文件：`mjpilot/core/state.py`、`mjpilot/cli/render.py`
+  - 测试：`mjpilot/tests/test_ui_v7.py`
+- `cli/render` `medium` 紧凑手牌改为「牌序行 + 牌面行」，列宽 3 对齐
+  - 文件：`mjpilot/cli/render.py`
+  - 测试：`mjpilot/tests/test_ui_v8.py`
+
+### 修复（fixed）
+
+- `cli/input` `high` `k` 键恒报「当前不能杠」
+  - 按键映射成抽象名 kong，引擎产出 kong_direct/kong_an/kong_add，永远匹配不上
+  - 文件：`mjpilot/cli/input.py`
+  - 测试：`mjpilot/tests/test_ui_v9.py`
+- `core/state` `high` 碰完还能挂一个「胡」
+  - 自摸判定没检查「是不是刚摸牌」，碰完手牌凑巧成胡型就误判
+  - 文件：`mjpilot/core/state.py`
+  - 测试：`mjpilot/tests/test_ui_v7.py`
+- `cli/settle` `high` 结算明细漏自摸付款方
+  - 从结算后的 won 标记反推，此时所有人都已胡；改为内核在胡牌瞬间记账
+  - 文件：`mjpilot/core/state.py`、`mjpilot/cli/solo.py`
+  - 测试：`mjpilot/tests/test_ui_v6.py`
+- `cli/render` `medium` 碰被显示成杠
+  - build_view 重建副露时丢了 kind 字段
+  - 文件：`mjpilot/cli/solo.py`、`mjpilot/cli/online.py`
+  - 测试：`mjpilot/tests/test_ui_v11.py`
+- `cli/render` `low` 结算牌面没有颜色
+  - 结算板用了无色的 tile_txt
+  - 文件：`mjpilot/cli/render.py`
+  - 测试：`mjpilot/tests/test_ui_v11.py`
+- `cli/solo` `high` 一胡没开、一杠没有的纯流局不结算
+  - `if win_log or kong_log` 挡住了 settle()，四家全 +0
+  - 文件：`mjpilot/cli/solo.py`
+  - 测试：`mjpilot/tests/test_liuju.py`
+- `cli/render` `low` 一炮多响只记一个赢家
+  - 巡行标记改为 [胡→东/南]
+  - 文件：`mjpilot/core/state.py`、`mjpilot/cli/render.py`
+  - 测试：`mjpilot/tests/test_after_win.py`
+- `cli/render` `medium` 窄终端边框错位
+  - pad() 只补宽不截断；统一走 row() 并设 MIN_WIDTH=46
+  - 文件：`mjpilot/cli/render.py`
+  - 测试：`mjpilot/tests/test_ui_audit.py`
+- `cli/replay` `low` replay 提示用不存在的 --list
+  - 改为直接列出最近对局
+  - 文件：`mjpilot/cli/replay.py`、`mjpilot/store/db.py`
+- `cli/app` `low` --rules 文件不存在时抛 Python 栈
+  - 转成一行 [错误] 提示
+  - 文件：`mjpilot/cli/app.py`
+- `deploy` `high` 服务端包缺 cli/tty.py，服务起不来
+  - 打包清单没跟上新 import
+  - 文件：`deploy/build_packages.sh`
+  - 测试：`mjpilot/tests/test_package.py`
+- `deploy` `high` 安装后服务读不到代码
+  - 打包保留 0600，root cp -r 又保留，服务账号 Permission denied
+  - 文件：`deploy/server-install.sh`、`deploy/client-install.sh`
+- `deploy` `medium` mjpilot-ctl 误判「未注册」
+  - pipefail + grep -q 提前退出触发 SIGPIPE
+  - 文件：`deploy/build_packages.sh`
+  - 测试：`mjpilot/tests/test_package.py`
+- `deploy` `medium` 用户级 systemd 216/GROUP
+  - 用户单元不接受 User=/Group= 与沙箱项，WantedBy 要 default.target
+  - 文件：`deploy/server-install.sh`
+
+### 移除（removed）
+
+- `cli` `low` 删除「V 展开牌河」：牌河改为全量自动换行
+  - 文件：`mjpilot/cli/solo.py`、`mjpilot/cli/render.py`
+
+## v0.1.0 — 2026-12-13
+
+共 4 条。
+
+### 新增（added）
+
+- `core` 按 rules_v7 实现内核：108 张、血战到底、定缺、番封顶 3、花猪 8、查叫、一炮多响、抢杠（仅贴杠）
+  - 文件：`mjpilot/core/state.py`、`mjpilot/core/hu.py`、`mjpilot/core/score.py`
+- `net` NDJSON 联网协议与服务端/客户端
+  - 文件：`mjpilot/net/server.py`、`mjpilot/net/client.py`
+- `store` sqlite 存档与 JSONL 导出
+  - 文件：`mjpilot/store/db.py`
+- `deploy` Docker / systemd / Windows 三种部署形态
+  - 文件：`deploy/build_packages.sh`

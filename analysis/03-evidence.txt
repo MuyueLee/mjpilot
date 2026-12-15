@@ -1,0 +1,38 @@
+# 复现证据
+# 生成时间: 2026-12-11 10:44 +08:00
+# 命令: python3 analysis/repro_rules_diff.py
+# 环境: python3.11, repo commit 822da31, 无 Flask/pytest 依赖
+# 期望值取自《川麻规则（含算分）· 整理版 v7》条文
+==============================================================================
+[FAIL] A1 花色 id 顺序                  期望=[0, 2]         实际=[2, 0]
+[FAIL] A2 1条索引                      期望=0              实际=18
+[FAIL] A3 1万索引                      期望=18             实际=0
+[FAIL] A4 计数数组长度                    期望=27             实际=34
+[FAIL] B1 4面子+45p无将                 期望=0              实际=-1
+[PASS] B2 4面子+将                     期望=-1             实际=-1
+[FAIL] B3 龙七对(2杠+3对)                期望=-1             实际=4
+[FAIL] B4 龙七对听牌                     期望=0              实际=4
+[PASS] B5 七对(两门)                    期望=-1             实际=-1
+[FAIL] C1 1碰+11张=听牌                 期望=0              实际=1
+[FAIL] C2 1碰时出牌推荐                   期望=True           实际=False
+[FAIL] C3 1碰时听口                     期望=True           实际=False
+[FAIL] C4 1杠+11张=听牌                 期望=0              实际=1
+[FAIL] D1 听5p持2张剩2                  期望=('5筒', 2)      实际=('5筒', None)
+[FAIL] D2 听口持2张应为2                  期望=2              实际=None
+[FAIL] D3 听口持2张另一侧                  期望=2              实际=None
+[PASS] E1 缺门牌优先打                    期望='万'            实际='万'
+[FAIL] E2 缺门残留提示/计数                 期望=True           实际=False
+[FAIL] F can_hu                     期望=True           实际=False
+[FAIL] F winning_types              期望=True           实际=False
+[FAIL] F fan                        期望=True           实际=False
+[FAIL] F root_count                 期望=True           实际=False
+[FAIL] F fixed_meld_count           期望=True           实际=False
+[FAIL] F entry_level                期望=True           实际=False
+[FAIL] F total_count                期望=True           实际=False
+[FAIL] G1 输入牌记号                     期望=True           实际=False
+[FAIL] G2 已碰/已杠字段                   期望=True           实际=False
+[FAIL] G3 动作字段                      期望=True           实际=False
+[FAIL] G4 张数校验                      期望=False          实际=True
+[FAIL] H1 结算代码文件                    期望=True           实际=False
+==============================================================================
+合计 30 项，PASS 3，FAIL 27

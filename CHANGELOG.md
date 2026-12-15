@@ -3,6 +3,22 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.2.2 — 2026-12-15
+
+共 2 条。
+
+### 新增（added）
+
+- `tooling` 版本管理落地：git 仓库 + 结构化 changelog + 预提交钩子 + 一键发布脚本
+  - changelog.jsonl 为真源；pre-commit 强制「改代码必须记 changelog」；tools/release.py 串起校验/测试/打包/归档/MANIFEST/tag
+  - 文件：`tools/changelog.py`、`tools/pre-commit`、`tools/install-hooks.sh`、`tools/release.py`、`changelog.jsonl`、`CHANGELOG.md`
+  - 测试：`mjpilot/tests/test_changelog.py`
+
+### 测试（test）
+
+- `mjpilot/tests` 新增 changelog 守门测试：schema、版本一致性、MD 与 jsonl 同步
+  - 文件：`mjpilot/tests/test_changelog.py`
+
 ## v0.2.1 — 2026-12-15
 
 共 15 条。

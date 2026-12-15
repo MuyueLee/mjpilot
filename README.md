@@ -144,6 +144,42 @@ win\install.bat
 - 花猪与无叫者的杠分按规则退回。
 - 结算牌面的「说明」列会标 `花猪（残留 N）`、`未胡·无叫`、`未胡·听N番`，明细里逐条列出赔付关系。
 
+## 版本管理与变更日志
+
+改动必须留痕，且留痕要机器可读。
+
+- **真源**：`changelog.jsonl`，一行一条 JSON，字段固定
+  `{ts, version, kind, area, severity, summary, detail, files[], tests[], breaking}`。
+- **人读版**：`CHANGELOG.md` 由 `tools/changelog.py render` 生成，**不要手改**。
+- **记录一条**：
+
+  ```bash
+  python3 tools/changelog.py add --kind fix --area core/state --severity high \
+      --summary "一炮多响重复摘牌" --detail "…" \
+      --files mjpilot/core/state.py --tests mjpilot/tests/test_after_win.py
+  ```
+
+- **校验**：`python3 tools/changelog.py check` 检查 schema、版本号与 `__version__` 是否一致、
+  条目里引用的文件是否真的存在。这条断言已进测试套件（`test_changelog.py`）。
+- **查询**：`show <版本>` / `since <版本>`，输出 JSON 行，方便脚本消费。
+- **发布**：
+
+  ```bash
+  python3 tools/release.py --bump patch --commit   # 校验 → 测试 → 打包 → 归档 → MANIFEST → commit+tag
+  ```
+
+- **预提交钩子**：`bash tools/install-hooks.sh`（clone 后跑一次）。规则是
+  「改了 `mjpilot/**/*.py` 就必须动 `changelog.jsonl`」，否则提交被拒；
+  同时会检查 `CHANGELOG.md` 与 jsonl 是否同步。
+
+### 版本号规则
+
+`0.x.y` 阶段：修缺陷升 `patch`，加功能升 `minor`。每次打 tag 都要有对应的
+`releases/vX.Y.Z/`（四件套 + MANIFEST + SHA256SUMS）。
+
+`v0.1.0` / `v0.2.0` 的源码早于 git 仓库建立，只能从 `releases/` 里的存档追溯；
+`v0.2.1` 起历史由 git tag 记录。
+
 ## 规则参数
 
 `mjpilot/rules.yaml` 覆盖默认口径，命令行 `--rules` 指定：

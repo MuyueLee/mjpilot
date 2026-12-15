@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# 预提交钩子：改到 mjpilot/ 就必须同时更新 changelog.jsonl，并保证它合法。
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+changed_code=$(git diff --cached --name-only | grep -E '^mjpilot/.*\.py$' | grep -v '/tests/' || true)
+changed_log=$(git diff --cached --name-only | grep -x 'changelog.jsonl' || true)
+
+if [ -n "$changed_code" ] && [ -z "$changed_log" ]; then
+  echo "[pre-commit] 检测到代码改动但没有更新 changelog.jsonl"
+  echo "            请先记录：python3 tools/changelog.py add \\"
+  echo "              --kind fix --area <模块> --severity <级别> --summary \"…\""
+  echo "            改动文件："
+  printf '              %s\n' $changed_code
+  exit 1
+fi
+
+python3 tools/changelog.py check || exit 1
+
+# CHANGELOG.md 必须与 jsonl 同步
+python3 tools/changelog.py render >/dev/null || exit 1
+if ! git diff --quiet -- CHANGELOG.md; then
+  echo "[pre-commit] CHANGELOG.md 与 changelog.jsonl 不同步，已重新生成，请 git add CHANGELOG.md 后重试"
+  git add CHANGELOG.md
+  exit 1
+fi
+exit 0

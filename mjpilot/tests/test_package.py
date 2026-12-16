@@ -73,7 +73,7 @@ class TestClientPackage(unittest.TestCase):
         env = dict(os.environ, PYTHONPATH=os.path.join(self.root),
                    NO_COLOR='1')
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '1',
-                            '--compact', 'solo'],
+                            'solo'],
                            input=b't\nq\n', capture_output=True, env=env,
                            timeout=40, cwd=self.root)
         self.assertEqual(r.returncode, 0, r.stderr.decode()[-500:])
@@ -172,7 +172,7 @@ class TestAutoLogCli(unittest.TestCase):
         d = tempfile.mkdtemp()
         mine = os.path.join(d, 'mine.log')
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--auto-log', d,
-                            '--log', mine, '--seed', '1', '--compact', 'solo'],
+                            '--log', mine, '--seed', '1', 'solo'],
                            input=b't\nq\n', capture_output=True, timeout=40, cwd=ROOT)
         self.assertEqual(r.returncode, 0)
         self.assertTrue(os.path.exists(mine), '显式 --log 应优先')

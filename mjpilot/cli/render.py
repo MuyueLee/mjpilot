@@ -19,19 +19,6 @@ def tile_colored(t: int, dim: bool = False) -> str:
         return text
     return color.paint(text, 'dim', SUIT_COLOR[t // 9]) if dim else color.paint(text, SUIT_COLOR[t // 9])
 
-def tile_art(t: int) -> list[str]:
-    """11×6 纯 ASCII 牌面：上排点数、下排花色。"""
-    n = t % 9 + 1
-    letter = SUIT_LETTER[t // 9]
-    return [
-        ' __________',
-        ' |        |',
-        ' |   %d    |' % n,
-        ' |   %s    |' % letter,
-        ' |        |',
-        ' ----------',
-    ]
-
 COL = 3          # 手牌每列宽：2 字符牌名 + 1 空格
 
 
@@ -144,18 +131,6 @@ MIN_WIDTH = 46
 def row(content: str, w: int) -> str:
     """固定宽的表格行：超宽先截断再补齐，保证边框不歪。"""
     return '| ' + pad(fit(content, w - 4), w - 4) + ' |'
-
-def _faces(hand: list[int], width: int) -> list[str]:
-    """一手牌按 3 列一张折行，返回若干行。"""
-    if not hand:
-        return ['']
-    per = max(1, (width + 1) // COL)
-    out = []
-    for i in range(0, len(hand), per):
-        chunk = hand[i:i + per]
-        out.append(''.join(pad(tile_colored(t), COL) for t in chunk).rstrip())
-    return out
-
 
 def _col(text: str, width: int, align: str = 'left') -> str:
     """按显示宽度排版一个单元格（中英文混排也对齐）。"""
@@ -290,9 +265,11 @@ def settle_board(view: dict, delta: dict, wins: list[dict], width: int) -> list[
     return lines
 
 
-def render(view: dict, width: int = 120, big: bool = True, settle_summary: str = '',
+def render(view: dict, width: int = 120, settle_summary: str = '',
            settle_lines: list[str] = None, note: str = '',
            board: list[str] = None) -> list[str]:
+    """渲染牌桌：手牌固定为紧凑模式（3 列一张，牌序一行 + 牌面一行）。"""
+
     w = max(MIN_WIDTH, int(width))     # 太窄时按 46 列排版，宁可截断也不让边框错位
     out = []
     tail = '轮到你' if view.get('your_turn') else '等待'
@@ -326,18 +303,9 @@ def render(view: dict, width: int = 120, big: bool = True, settle_summary: str =
     me = view['me']
     out.append(row(seat_line(me), w))
     hand = me['hand']
-    if big:
-        for i in range(0, len(hand), 7):
-            chunk = hand[i:i + 7]
-            nums = [str(i + j + 1).center(11) for j in range(len(chunk))]
-            out.append(row(''.join(nums), w))
-            arts = [tile_art(t) for t in chunk]
-            for r in range(6):
-                out.append(row(''.join(a[r] for a in arts), w))
-    else:
-        void = me.get('missing')
-        for line in hand_block(hand, w - 6, void):
-            out.append(row(line, w))
+    void = me.get('missing')
+    for line in hand_block(hand, w - 6, void):
+        out.append(row(line, w))
     out.append(row('> _', w))
     hint = view.get('hint', '')
     if note:

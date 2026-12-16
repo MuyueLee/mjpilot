@@ -44,7 +44,6 @@ python3 -m mjpilot --ai-style rational solo   # 指定全场风格（rational �
 python3 -m mjpilot --ai-level hard solo       # 临场覆盖档位（风格仍跟档案走）
 python3 -m mjpilot --seed 42 solo       # 固定种子，可复盘
 python3 -m mjpilot --screen-reader solo # 屏读模式
-python3 -m mjpilot --compact solo       # 紧凑牌面
 python3 -m mjpilot --log game.log solo  # 整局写日志到指定文件
 python3 -m mjpilot --auto-log solo      # 指定日志目录（默认就写，见下）
 python3 -m mjpilot --no-log solo        # 关掉日志

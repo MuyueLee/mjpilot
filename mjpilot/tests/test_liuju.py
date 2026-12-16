@@ -206,7 +206,7 @@ class TestAbortedGame(unittest.TestCase):
         import subprocess
         import sys as _sys
         r = subprocess.run([_sys.executable, '-m', 'mjpilot', '--no-log',
-                            '--seed', '5', '--compact', 'solo'],
+                            '--seed', '5', 'solo'],
                            input=b't\n14\nq\n', capture_output=True, timeout=40, cwd='.')
         out = (r.stdout + r.stderr).decode('utf-8', 'replace')
         self.assertEqual(r.returncode, 0, out[-300:])

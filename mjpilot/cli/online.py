@@ -174,7 +174,6 @@ async def run_online(args):
                 print(f'[播报] 倒计时 {left} 秒，超时按过处理。')
         else:
             print('\n'.join(render(v, args.width,
-                                   big=not getattr(args, 'compact', False),
                                    note=(f'倒计时 {left}s' if left is not None else ''))))
         act = await _ask(actions, v['me']['hand_count'], sr)
         if act.get('kind') == '__ui':
@@ -216,7 +215,6 @@ async def run_online(args):
                                  settle.get('wins') or [],
                                  max(46, args.width) - 6)
             print('\n'.join(render(v, args.width,
-                                   big=not getattr(args, 'compact', False),
                                    settle_summary=summary, board=board,
                                    settle_lines=detail if detailed else None)))
         else:

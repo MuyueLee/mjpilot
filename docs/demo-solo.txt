@@ -1,4 +1,4 @@
-$ python3 -m mjpilot --seed 5 --compact solo
+$ python3 -m mjpilot --seed 5 solo
 [单机] 种子 5 · AI normal · 你是东家 · /help 查看命令
 请定缺: t=条 g=筒 w=万
 > +-- 房间 LOCAL · 第 1 局 · 剩 55 张 · 轮到你 --------------------------------------------------------------------------+

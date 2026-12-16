@@ -159,7 +159,6 @@ mjpilot 客户端安装包
   mjpilot solo                              单机：三家电脑托管
   mjpilot --seed 42 solo                    固定种子可复盘
   mjpilot --screen-reader solo              屏读模式
-  mjpilot --compact solo                    紧凑牌面
   mjpilot join --host <服务端IP> --port 9700 --nick 你的昵称
   mjpilot replay <game_id>                  回放（需本地有库）
 

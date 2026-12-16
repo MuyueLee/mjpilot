@@ -189,7 +189,7 @@ class TestDefaultLogging(unittest.TestCase):
         d = tempfile.mkdtemp()
         env = dict(os.environ, XDG_STATE_HOME=d)
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--seed', '1',
-                            '--compact', 'solo'],
+                            'solo'],
                            input=b't\nq\n', capture_output=True, env=env, timeout=40, cwd='.')
         self.assertEqual(r.returncode, 0, r.stderr.decode()[-300:])
         logs = os.path.join(d, 'mjpilot', 'logs')
@@ -201,7 +201,7 @@ class TestDefaultLogging(unittest.TestCase):
         d = tempfile.mkdtemp()
         env = dict(os.environ, XDG_STATE_HOME=d)
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '1',
-                            '--compact', 'solo'],
+                            'solo'],
                            input=b't\nq\n', capture_output=True, env=env, timeout=40, cwd='.')
         self.assertEqual(r.returncode, 0)
         logs = os.path.join(d, 'mjpilot', 'logs')

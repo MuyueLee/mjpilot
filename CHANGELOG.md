@@ -3,6 +3,17 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.6.2 — 2026-12-16
+
+共 1 条。
+
+### 变更（changed）
+
+- `cli/render` `medium` 牌面默认改为紧凑模式并删除大牌面：去掉 --compact 开关与其他显示分支
+  - ①render() 删除 big 参数与 11×6 ASCII 牌面分支，手牌固定走 hand_block（3 列一张：牌序一行 + 牌面一行）；②删除 tile_art()/_faces()；③CLI 去掉 --compact（紧凑已是唯一显示），online/solo 调用同步去掉 big=；④docs/design/README/deploy win README/launcher help 中相关说明同步改写；⑤测试里 12 处 --compact 参数与 tile_art 高度断言清理；全量 782 例通过。
+  - 文件：`mjpilot/cli/render.py`、`mjpilot/cli/app.py`、`mjpilot/cli/solo.py`、`mjpilot/cli/online.py`、`mjpilot/tests/test_render.py`、`README.md`、`deploy/build_packages.sh`、`deploy/win/README.txt`、`docs/demo-solo.txt`、`design/04-CLI-交互.md`、`design/15-界面示意.md`
+  - 测试：`mjpilot/tests/test_render.py`、`mjpilot/tests/test_cli_e2e.py`、`mjpilot/tests/test_ui_v4.py`、`mjpilot/tests/test_package.py`
+
 ## v0.6.1 — 2026-12-16
 
 共 1 条。

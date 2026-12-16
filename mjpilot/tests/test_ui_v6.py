@@ -95,7 +95,7 @@ class TestLogFlag(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         path = os.path.join(tmp, 'g.log')
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '5',
-                            '--compact', '--no-clear', '--log', path, 'solo'],
+                            '--no-clear', '--log', path, 'solo'],
                            input=b't\n14\nq\n', capture_output=True, timeout=60, cwd='.')
         self.assertEqual(r.returncode, 0, r.stderr.decode()[-300:])
         self.assertTrue(os.path.exists(path))
@@ -107,7 +107,7 @@ class TestLogFlag(unittest.TestCase):
 
     def test_no_log_by_default(self):
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '5',
-                            '--compact', 'solo'], input=b't\nq\n',
+                            'solo'], input=b't\nq\n',
                            capture_output=True, timeout=40, cwd='.')
         self.assertEqual(r.returncode, 0)
 
@@ -115,13 +115,13 @@ class TestLogFlag(unittest.TestCase):
 class TestNoClearFlag(unittest.TestCase):
     def test_pipe_never_emits_clear(self):
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '5',
-                            '--compact', 'solo'], input=b't\n14\nq\n',
+                            'solo'], input=b't\n14\nq\n',
                            capture_output=True, timeout=40, cwd='.')
         self.assertNotIn(b'\x1b[2J', r.stdout, '非 tty 不应清屏')
 
     def test_no_clear_flag_accepted(self):
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-clear',
-                            '--seed', '5', '--compact', 'solo'], input=b't\nq\n',
+                            '--seed', '5', 'solo'], input=b't\nq\n',
                            capture_output=True, timeout=40, cwd='.')
         self.assertEqual(r.returncode, 0)
 

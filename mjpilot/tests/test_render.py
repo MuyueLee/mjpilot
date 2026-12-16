@@ -1,6 +1,6 @@
 import unittest, sys
 sys.path.insert(0, '.')
-from mjpilot.cli.render import render, river_lines, tile_art, row
+from mjpilot.cli.render import render, river_lines, row
 from mjpilot.cli.width import dwidth
 
 V = {'room': '3F2A', 'round': 2, 'wall_left': 54, 'your_turn': True,
@@ -37,10 +37,6 @@ class TestRender(unittest.TestCase):
         narrow = river_lines(river, 30)
         wide = river_lines(river, 120)
         self.assertGreater(len(narrow), len(wide))
-
-    def test_tile_art_height(self):
-        self.assertEqual(len(tile_art(0)), 6)
-        self.assertTrue(all(dwidth(l) == 11 for l in tile_art(0)))
 
     def test_row_width(self):
         self.assertEqual(dwidth(row('牌河', 120)), 120)

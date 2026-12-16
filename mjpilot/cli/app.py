@@ -43,7 +43,6 @@ def _global_options(p, suppress=False):
     p.add_argument('--ai-show-style', action='store_true', default=dflt(False),
                    help='在电脑名字后显示风格（默认不显示，只写日志）')
     p.add_argument('--width', type=int, default=dflt(120))
-    p.add_argument('--compact', action='store_true', default=dflt(False), help='紧凑牌面（3 列一张）')
     p.add_argument('--screen-reader', action='store_true', default=dflt(False))
     p.add_argument('--no-color', action='store_true', default=dflt(False))
     p.add_argument('--rules', default=dflt(None), help='rules.yaml 路径（可选）')

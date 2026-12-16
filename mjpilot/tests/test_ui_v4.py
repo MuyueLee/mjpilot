@@ -20,7 +20,7 @@ def play(seed=8, limit=4000):
 
 class TestMissAfterDeal(unittest.TestCase):
     def test_hand_shown_before_miss_prompt(self):
-        r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '5', '--compact', 'solo'],
+        r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '5', 'solo'],
                            input=b'', capture_output=True, timeout=40, cwd='.')
         out = (r.stdout + r.stderr).decode('utf-8', 'replace')
         i_hand = out.find('手牌 14')

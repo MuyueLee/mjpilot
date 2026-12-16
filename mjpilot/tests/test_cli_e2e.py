@@ -69,7 +69,7 @@ class TestEOFHandling(unittest.TestCase):
 
     def test_solo_eof_at_discard_exits_zero(self):
         import subprocess, sys
-        r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '1', '--compact', 'solo'],
+        r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '1', 'solo'],
                            input=b't\n', capture_output=True, timeout=30, cwd='.')
         out = (r.stdout + r.stderr).decode('utf-8', 'replace')
         self.assertEqual(r.returncode, 0, out[-400:])

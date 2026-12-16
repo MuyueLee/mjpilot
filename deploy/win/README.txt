@@ -49,8 +49,8 @@ B. 安装到系统
    重装 Python 并勾选 Add to PATH；或用 py -3 验证：py -3 -V
 
 5) 牌面换行、错位
-   控制台太窄。调大到 120x30 以上，或加 --compact：
-       mjpilot.bat --compact solo
+   控制台太窄。调大到 120x30 以上；牌面固定紧凑模式：
+       mjpilot.bat solo
 
 6) 想看终端能力
        mjpilot.bat --diag solo

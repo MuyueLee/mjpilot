@@ -119,7 +119,7 @@ class TestViewKey(unittest.TestCase):
             parse('v', 14, ['discard'])
 
     def test_quit_still_works(self):
-        r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '5', '--compact', 'solo'],
+        r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '5', 'solo'],
                            input=b't\nq\n', capture_output=True, timeout=40, cwd='.')
         out = (r.stdout + r.stderr).decode('utf-8', 'replace')
         self.assertIn('[退出]', out)

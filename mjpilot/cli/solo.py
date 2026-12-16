@@ -142,7 +142,7 @@ def _draw(game, seat, nick, args, summary='', detail=None, out=None,
         if v.get('hint'):
             w(speak_prompt(v['hint']))
     else:
-        w('\n'.join(render(v, args.width, big=not getattr(args, 'compact', False),
+        w('\n'.join(render(v, args.width,
                             settle_summary=summary, settle_lines=detail,
                             board=board)))
 

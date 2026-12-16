@@ -164,7 +164,11 @@ def settle_check_call(callers: dict[int, int], no_call: list[int], rules=DEFAULT
 
 
 def refund_kong(kong_log: list[dict], players, rules=DEFAULT_RULES) -> dict[int, int]:
-    """给指定玩家（花猪/无叫者）原路退自己开杠的收入；已转移的杠上炮不退。"""
+    """给指定玩家（花猪 / **无叫者**）原路退自己开杠的收入；已转移的杠上炮不退。
+
+    v0.6.1 口径：流局退杠分的条件是「**没胡牌且没上听**」，不是「没胡牌」。听牌但没胡
+    （荒庄）的玩家保留杠分；因此 `who` 只应传无叫者与花猪，不能传所有未胡者。
+    """
     who = set(_seats(players))
     delta: dict[int, int] = {}
     for record in kong_log or ():
@@ -314,13 +318,17 @@ def settle(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=
         _merge(delta, settle_pig(ps, players_all, rules, pigs=pig_seats))
         _merge(delta, refund_kong(records, [ps], rules))
 
-    if rules is not None and _r(rules, 'check_call', 1) and callers:
-        listeners = {seat: fan for seat, fan in dict(callers).items()
+    if rules is not None and _r(rules, 'check_call', 1):
+        listeners = {seat: fan for seat, fan in dict(callers or {}).items()
                      if seat not in already_won and seat not in pig_seats}
-        silent = [seat for seat in _seats(no_call)
+        silent = [seat for seat in _seats(no_call or ())
                   if seat not in already_won and seat not in pig_seats]
-        _merge(delta, settle_check_call(listeners, silent, rules))
-        _merge(delta, refund_kong(records, silent, rules))
+        # 查叫赔付：没人听牌时自然为 0；退杠分**只**看有没有无叫者，
+        # 不能跟着 callers 一起跳过，否则「全场都没听」时谁都不退杠（v0.6.1）。
+        if listeners:
+            _merge(delta, settle_check_call(listeners, silent, rules))
+        if silent:
+            _merge(delta, refund_kong(records, silent, rules))
 
     for faulty, fans in faults:
         targets = [seat for seat in alive_seats if seat != faulty]

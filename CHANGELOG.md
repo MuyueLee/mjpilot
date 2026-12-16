@@ -3,6 +3,17 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.6.1 — 2026-12-16
+
+共 1 条。
+
+### 修复（fixed）
+
+- `core/state` `high` 流局退杠分只退「没胡且没上听」的人：修正判听把挂着摸牌的玩家误判为无叫
+  - ①max_theory_fan 原来直接对 p.hand 调 waiting()，而流局时玩家手里常挂着刚摸的那张（14-3f 张）或杠后补的牌（15-3f 张），waiting 因张数不匹配一律返回空 → 听牌者被判无叫，于是既被查叫罚分又被退杠分（用户报告的规则错误）。改为按 13-3×副露数 算出「打牌后应有的张数」，用新增 _trim_forms() 枚举打掉多余的那几张，再逐个判听取最大番；②settle 里退税与查叫原本共用 and callers 条件，全场都没听（callers 空）时谁都不退杠，改为 listeners/silent 分别判断，退税只看有没有无叫者；③refund_kong docstring 明确「who 只传无叫者与花猪，不能传所有未胡者」；④新增 tests/test_kong_refund.py 13 例（含 Game 级：听牌者杠分不退、无叫者退回、全场无叫也退、查叫关闭时不退）；全量 783 例通过。
+  - 文件：`mjpilot/core/state.py`、`mjpilot/core/score.py`、`mjpilot/tests/test_kong_refund.py`、`rules_v7.md`
+  - 测试：`mjpilot/tests/test_kong_refund.py`、`mjpilot/tests/test_score.py`、`mjpilot/tests/test_liuju.py`
+
 ## v0.6.0 — 2026-12-15
 
 共 2 条。

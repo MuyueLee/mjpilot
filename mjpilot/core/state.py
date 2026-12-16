@@ -698,17 +698,30 @@ class Game:
         return [p.seat for p in self.players if not p.won and p.residue() > 0]
 
     def max_theory_fan(self, seat: int) -> int | None:
-        """听牌者的理论最大番（封顶后）；不听返回 None。"""
+        """听牌者的理论最大番（封顶后）；不听返回 None。
+
+        流局查叫时，玩家手里可能正挂着**刚摸到还没打出的那张**（14-3f 张）或**杠后补的牌**
+        （15-3f 张）。这两种形态直接调 :func:`waiting` 会因张数不对而一律判「不听」，
+        于是听牌的人被当成无叫者（既被查叫罚分，又被退杠分）。v0.6.1 修正：先枚举
+        打出多余的那几张，再按「打出后是否上听」判定，取最大番。
+        """
         p = self.players[seat]
         if p.missing is None:
             return None
-        waits = waiting(p.hand, p.melds, p.missing)
+        # 每个副露占「一组面子」的额度：碰 3 张，杠 4 张；杠多出的那张由补牌抵掉，
+        # 所以打完牌后手牌张数恒为 13 - 3×副露数（含杠）。
+        base = 13 - 3 * len(p.melds)               # 打完牌后应有的手牌张数
+        total = sum(p.hand)
+        if base < 0 or total < base:
+            return None
+        forms = _trim_forms(p.hand, total - base)
         best = None
-        for t in waits:
-            r = analyze_hu(p.hand, p.melds, p.missing, new_tile=t)
-            if not r.ok:
-                continue
-            best = r.capped if best is None else max(best, r.capped)
+        for hand in forms:
+            for t in waiting(hand, p.melds, p.missing):
+                r = analyze_hu(hand, p.melds, p.missing, new_tile=t)
+                if not r.ok:
+                    continue
+                best = r.capped if best is None else max(best, r.capped)
         return best
 
     def check_call(self) -> tuple[dict[int, int], list[int]]:
@@ -744,3 +757,32 @@ class Game:
                     'pigs': pigs, 'callers': {str(k): v for k, v in callers.items()},
                     'no_call': no_call})
         return delta
+
+def _trim_forms(hand: list[int], extra: int, limit: int = 64) -> list[list[int]]:
+    """把多出的 ``extra`` 张（摸到的/杠后补的）逐个打掉，返回所有候选手牌形态。
+
+    ``extra`` 正常是 0 或 1（每次摸/补牌后必然打一张）；万一因为异常状态更大，
+    也只枚举到 ``limit`` 种组合，避免组合爆炸。
+    """
+    if extra <= 0:
+        return [list(hand)]
+    idx = [t for t in range(TILE_TYPES) if hand[t]]
+    if not idx:
+        return [list(hand)]
+    forms: list[list[int]] = []
+    def walk(pos: int, left: int, cur: list[int]) -> None:
+        if len(forms) >= limit:
+            return
+        if left == 0:
+            forms.append(list(cur))
+            return
+        for i in range(pos, len(idx)):
+            t = idx[i]
+            if cur[t] <= 0:
+                continue
+            cur[t] -= 1
+            walk(i, left - 1, cur)
+            cur[t] += 1
+    walk(0, extra, list(hand))
+    return forms or [list(hand)]
+

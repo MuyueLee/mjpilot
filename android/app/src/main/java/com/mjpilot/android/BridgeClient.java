@@ -24,6 +24,7 @@ public final class BridgeClient {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final PyObject module;
+    private PyObject onlineModule;
 
     public BridgeClient() {
         module = Python.getInstance().getModule("mjpilot.android_bridge");
@@ -32,7 +33,16 @@ public final class BridgeClient {
     public void call(final String method, final Callback cb, final Object... args) {
         exec.execute(() -> {
             try {
-                String raw = module.callAttr(method, args).toString();
+                PyObject target = module;
+                String name = method;
+                if (method.startsWith("online_")) {
+                    if (onlineModule == null) {
+                        onlineModule = Python.getInstance().getModule("mjpilot.android_online");
+                    }
+                    target = onlineModule;
+                    name = method.substring("online_".length());
+                }
+                String raw = target.callAttr(name, args).toString();
                 final JSONObject parsed = new JSONObject(raw);
                 main.post(() -> cb.onState(parsed));
             } catch (Throwable t) {

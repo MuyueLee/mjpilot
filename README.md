@@ -30,7 +30,7 @@
 | 联网补齐座位 + 托管 AI | 完成（`--fill-ai`） |
 | 终局结算广播 / 再来一局 | 完成 |
 | 部署 `deploy/`（Docker + install.sh） | 完成 |
-| 安卓客户端 `android/` | 完成（自绘牌桌 / Chaquopy Python 内核 / 单机+持续游戏，见 [android/README.md](android/README.md)） |
+| 安卓客户端 `android/` | 完成（自绘牌桌 / Chaquopy Python 内核 / 单机+联网对战+持续游戏，见 [android/README.md](android/README.md)） |
 
 合计 652 个测试，`python3 -m mjpilot.tests.run_all`。完整验收见 [docs/acceptance-report.md](docs/acceptance-report.md)。
 

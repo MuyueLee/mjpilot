@@ -7,6 +7,9 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 
 import com.chaquo.python.android.PyApplication;
 
@@ -22,7 +25,25 @@ public class MainActivity extends Activity implements GameView.Listener {
     private SharedPreferences prefs;
     private int aiLevel = 1;
     private boolean busy = false;
+    private boolean onlineMode = false;
+    private boolean pollScheduled = false;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable pollTick = new Runnable() {
+        @Override public void run() {
+            pollScheduled = false;
+            if (!onlineMode || bridge == null) return;
+            bridge.call("online_state", new BridgeClient.Callback() {
+                @Override public void onState(JSONObject st) {
+                    handleOnlineState(st);
+                    schedulePoll();
+                }
+                @Override public void onError(String msg) {
+                    if (view != null) view.flash("连接状态异常：" + msg);
+                    schedulePoll();
+                }
+            });
+        }
+    };
     private final Runnable autoTick = new Runnable() {
         @Override public void run() {
             if (busy || view == null) return;
@@ -57,6 +78,13 @@ public class MainActivity extends Activity implements GameView.Listener {
     protected void onDestroy() {
         super.onDestroy();
         uiHandler.removeCallbacks(autoTick);
+        uiHandler.removeCallbacks(pollTick);
+        if (onlineMode && bridge != null) {
+            try { bridge.call("online_close", new BridgeClient.Callback() {
+                @Override public void onState(JSONObject st) {}
+                @Override public void onError(String msg) {}
+            }); } catch (Throwable ignored) {}
+        }
         if (bridge != null) bridge.shutdown();
     }
 
@@ -82,6 +110,10 @@ public class MainActivity extends Activity implements GameView.Listener {
         if (busy) return;
         busy = true;
         view.showBusy(true, null);
+        if (onlineMode) {
+            onlineCall("act", kind, tile, suit);
+            return;
+        }
         bridge.call("act", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) { done(st); }
             @Override public void onError(String msg) { failed(msg); }
@@ -101,6 +133,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override
     public void onNextRound() {
         if (busy) return;
+        if (onlineMode) { onOnlineAgain(); return; }
         busy = true;
         view.showBusy(true, "正在洗牌…");
         bridge.call("next_round", new BridgeClient.Callback() {
@@ -165,7 +198,8 @@ public class MainActivity extends Activity implements GameView.Listener {
 
     private void scheduleAuto() {
         uiHandler.removeCallbacks(autoTick);
-        if (view.isManaged() && !view.isSettled() && !view.isHome()) {
+        if (onlineMode) return;
+        if (view.isManaged() && !view.isSettled() && !view.isHome() && !view.isLobby()) {
             uiHandler.postDelayed(autoTick, 420);
         }
     }
@@ -175,6 +209,142 @@ public class MainActivity extends Activity implements GameView.Listener {
         view.setBusy(false);
         view.setState(st);
         scheduleAuto();
+    }
+
+    // ------------------------------------------------------------ 联网
+    private void schedulePoll() {
+        if (!onlineMode || pollScheduled) return;
+        pollScheduled = true;
+        uiHandler.postDelayed(pollTick, 420);
+    }
+
+    private void handleOnlineState(JSONObject st) {
+        if (st == null || view == null) return;
+        JSONObject table = st.optJSONObject("table");
+        if (table != null) {
+            view.setOnlineTable(table);
+        } else {
+            view.setLobby(st);
+        }
+    }
+
+    private void onlineCall(String method, Object... args) {
+        busy = true;
+        bridge.call("online_" + method, new BridgeClient.Callback() {
+            @Override public void onState(JSONObject st) {
+                busy = false;
+                view.setBusy(false);
+                handleOnlineState(st);
+                schedulePoll();
+            }
+            @Override public void onError(String msg) {
+                busy = false;
+                view.setBusy(false);
+                view.flash("出错了：" + msg);
+                schedulePoll();
+            }
+        }, args);
+    }
+
+    private void connectOnline(String host, String port, String nick) {
+        busy = true;
+        view.showBusy(true, "正在连接…");
+        bridge.call("online_connect", new BridgeClient.Callback() {
+            @Override public void onState(JSONObject st) {
+                busy = false;
+                view.setBusy(false);
+                onlineMode = true;
+                handleOnlineState(st);
+                schedulePoll();
+                JSONObject err = null;
+                String e = st.optString("error", "");
+                if (!st.optBoolean("connected", false) && !e.isEmpty()) view.flash("连接失败：" + e);
+            }
+            @Override public void onError(String msg) {
+                busy = false;
+                view.setBusy(false);
+                view.flash("连接失败：" + msg);
+            }
+        }, host, port, nick);
+    }
+
+    private void showConnectDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+        EditText host = new EditText(this);
+        host.setHint("服务器地址");
+        host.setText(prefs.getString("online_host", "192.168.110.129"));
+        EditText port = new EditText(this);
+        port.setHint("端口");
+        port.setInputType(InputType.TYPE_CLASS_NUMBER);
+        port.setText(prefs.getString("online_port", "19872"));
+        EditText nick = new EditText(this);
+        nick.setHint("昵称");
+        nick.setText(prefs.getString("online_nick", "玩家"));
+        box.addView(host);
+        box.addView(port);
+        box.addView(nick);
+        new AlertDialog.Builder(this)
+                .setTitle("联网对战")
+                .setView(box)
+                .setPositiveButton("连接", (d, w) -> {
+                    String h = host.getText().toString().trim();
+                    onlineMode = false;              // 连接新地址前先停轮询
+                    String pt = port.getText().toString().trim();
+                    String nk = nick.getText().toString().trim();
+                    if (h.isEmpty() || pt.isEmpty() || nk.isEmpty()) {
+                        view.flash("地址、端口、昵称都要填");
+                        return;
+                    }
+                    prefs.edit().putString("online_host", h)
+                            .putString("online_port", pt).putString("online_nick", nk).apply();
+                    connectOnline(h, pt, nk);
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    @Override public void onOnlineOpenConnect() { showConnectDialog(); }
+    @Override public void onOnlineCreate() {
+        if (!view.isLobby()) return;
+        onlineCall("create");
+    }
+    @Override public void onOnlineJoinInput() {
+        EditText et = new EditText(this);
+        et.setHint("房间号");
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        et.setPadding(pad, pad, pad, pad);
+        new AlertDialog.Builder(this).setTitle("加入房间").setView(et)
+                .setPositiveButton("加入", (d, w) -> onOnlineJoin(et.getText().toString().trim()))
+                .setNegativeButton("取消", null).show();
+    }
+    @Override public void onOnlineJoin(String room) {
+        if (room == null || room.trim().isEmpty()) return;
+        onlineCall("join", room.trim().toUpperCase());
+    }
+    @Override public void onOnlineReady() { onlineCall("ready"); }
+    @Override public void onOnlineStart() { onlineCall("start"); }
+    @Override public void onOnlineRefresh() { onlineCall("rooms"); }
+    @Override public void onOnlineAgain() { onlineCall("again"); }
+
+    @Override public void onOnlineLeave() {
+        new AlertDialog.Builder(this).setTitle("离开房间")
+                .setMessage("确定离开当前房间？")
+                .setPositiveButton("离开", (d, w) -> onlineCall("leave"))
+                .setNegativeButton("取消", null).show();
+    }
+
+    @Override public void onOnlineDisconnect() {
+        uiHandler.removeCallbacks(pollTick);
+        pollScheduled = false;
+        onlineMode = false;
+        bridge.call("online_close", new BridgeClient.Callback() {
+            @Override public void onState(JSONObject st) { if (view != null) view.goHome(); }
+            @Override public void onError(String msg) { if (view != null) view.goHome(); }
+        });
     }
 
     private void failed(String msg) {

@@ -43,10 +43,21 @@ public class GameView extends View {
         void onExitDialog();
         void onToast(String message);
         void onManagedChanged(boolean on);
+        void onOnlineOpenConnect();
+        void onOnlineCreate();
+        void onOnlineJoinInput();
+        void onOnlineJoin(String room);
+        void onOnlineReady();
+        void onOnlineStart();
+        void onOnlineLeave();
+        void onOnlineRefresh();
+        void onOnlineAgain();
+        void onOnlineDisconnect();
     }
 
     private static final int SCR_HOME = 0;
     private static final int SCR_GAME = 1;
+    private static final int SCR_LOBBY = 2;
 
     private static final int H_START = 1;
     private static final int H_LEVEL = 2;
@@ -59,6 +70,17 @@ public class GameView extends View {
     private static final int H_KONG = 9;
     private static final int H_NEXT = 10;
     private static final int H_SETTLE_HOME = 11;
+    private static final int H_ONLINE = 12;
+    private static final int H_ONLINE_LEAVE = 13;
+    private static final int H_LOBBY_CREATE = 14;
+    private static final int H_LOBBY_JOIN = 15;
+    private static final int H_LOBBY_REFRESH = 16;
+    private static final int H_LOBBY_ROOM = 17;
+    private static final int H_ROOM_READY = 18;
+    private static final int H_ROOM_START = 19;
+    private static final int H_ROOM_LEAVE = 20;
+    private static final int H_BACK_HOME = 21;
+    private static final int H_ONLINE_RECONNECT = 22;
 
     private static final String[] SUIT_CN = {"条", "筒", "万"};
     private static final String[] SEAT_CN = {"东", "南", "西", "北"};
@@ -93,6 +115,9 @@ public class GameView extends View {
 
     private int screen = SCR_HOME;
     private JSONObject state;             // 对局状态
+    private JSONObject lobby;             // 联网大厅/房间状态
+    private boolean online = false;       // 当前是联网对局
+    private String handSig = "";          // 手牌签名：轮询刷新时据此保留选牌状态
     private boolean managed = false;      // 托管
     private boolean busy = false;
     private String busyText = null;
@@ -149,11 +174,46 @@ public class GameView extends View {
     }
 
     // ------------------------------------------------------------ 状态入口
-    public void setState(JSONObject st) {
-        state = st;
-        screen = SCR_GAME;
+    public void setOnlineTable(JSONObject table) {
+        online = true;
+        lobby = null;
+        setState(table);
+    }
+
+    public void setLobby(JSONObject st) {
+        lobby = st;
+        online = true;
+        screen = SCR_LOBBY;
+        state = null;
         selected = -1;
         kongChooser = false;
+        settleShown = false;
+        invalidate();
+    }
+
+    public boolean isLobby() { return screen == SCR_LOBBY; }
+
+    private String handSignature(JSONObject st) {
+        if (st == null) return "";
+        JSONArray h = st.optJSONArray("hand");
+        StringBuilder sb = new StringBuilder();
+        if (h != null) for (int i = 0; i < h.length(); i++) sb.append(h.optInt(i, 0)).append(',');
+        sb.append('|').append(st.optInt("drawn", -1));
+        return sb.toString();
+    }
+
+    public void setState(JSONObject st) {
+        boolean onlineNew = st.optBoolean("online", false);
+        String sig = handSignature(st);
+        boolean keep = onlineNew && sig.equals(handSig);
+        state = st;
+        online = onlineNew;
+        handSig = sig;
+        screen = SCR_GAME;
+        if (!keep) {
+            selected = -1;
+            kongChooser = false;
+        }
         settleShown = st.optBoolean("settled", false) && st.has("settle");
         JSONObject win = st.optJSONObject("window");
         if (win != null) {
@@ -171,6 +231,8 @@ public class GameView extends View {
     public void goHome() {
         screen = SCR_HOME;
         state = null;
+        lobby = null;
+        online = false;
         managed = false;
         selected = -1;
         kongChooser = false;
@@ -182,6 +244,10 @@ public class GameView extends View {
 
     public boolean handleBack() {
         if (screen == SCR_HOME) return false;
+        if (screen == SCR_LOBBY) {
+            if (listener != null) listener.onOnlineDisconnect();
+            return true;
+        }
         if (settleShown) {
             goHome();
             return true;
@@ -306,6 +372,12 @@ public class GameView extends View {
         super.onDraw(c);
         if (U <= 0) return;
         hits.clear();
+        if (screen == SCR_LOBBY) {
+            drawLobby(c);
+            drawBusy(c);
+            drawFlash(c);
+            return;
+        }
         if (screen == SCR_HOME || state == null) {
             drawHome(c);
             drawBusy(c);
@@ -404,25 +476,35 @@ public class GameView extends View {
         fill.setColor(0x33E8C477);
         c.drawRect(0, px(33.4f), Wpx, px(34.2f), fill);
 
-        // 大厅
-        pill(c, 8, 5, 62, 29, 0x99204435, 0x66E8C477);
-        text(11f, C_GOLD, true, false);
-        drawTextC(c, "大厅", 35, 17);
-        // 托管
-        boolean on = managed;
-        pill(c, 326, 5, 392, 29, on ? 0xFFE8C477 : 0x99204435, on ? 0xFFFFE7A8 : 0x66E8C477);
-        text(11f, on ? 0xFF173526 : C_GOLD, true, false);
-        drawTextC(c, on ? "托管中" : "托管", 359, 17);
+        String roomCode = state.optString("room_code", "");
+        if (online) {
+            pill(c, 8, 5, 62, 29, 0x99204435, 0x66E8C477);
+            text(11f, C_GOLD, true, false);
+            drawTextC(c, "离开", 35, 17);
+            if (!settled) hits.add(new Hit(H_ONLINE_LEAVE, new RectF(8, 5, 62, 29)));
+            if (!roomCode.isEmpty()) {
+                pill(c, 326, 5, 392, 29, 0x99204435, 0x66E8C477);
+                text(11f, C_GOLD, true, false);
+                drawTextC(c, "房间 " + roomCode, 359, 17);
+            }
+        } else {
+            pill(c, 8, 5, 62, 29, 0x99204435, 0x66E8C477);
+            text(11f, C_GOLD, true, false);
+            drawTextC(c, "大厅", 35, 17);
+            boolean on = managed;
+            pill(c, 326, 5, 392, 29, on ? 0xFFE8C477 : 0x99204435, on ? 0xFFFFE7A8 : 0x66E8C477);
+            text(11f, on ? 0xFF173526 : C_GOLD, true, false);
+            drawTextC(c, on ? "托管中" : "托管", 359, 17);
+            if (!settled) {
+                hits.add(new Hit(H_LOBBY, new RectF(8, 5, 62, 29)));
+                hits.add(new Hit(H_TRUST, new RectF(326, 5, 392, 29)));
+            }
+        }
 
         String mid = "第 " + state.optInt("round", 1) + " 局 · 剩 "
                 + state.optInt("wall_left", 0) + " 张";
         text(12.5f, 0xFFFFE9B8, true, false);
         drawTextC(c, mid, 200, 17);
-
-        if (!settled) {
-            Hit h = new Hit(H_LOBBY, new RectF(8, 5, 62, 29)); hits.add(h);
-            h = new Hit(H_TRUST, new RectF(326, 5, 392, 29)); hits.add(h);
-        }
     }
 
     // ------------------------------------------------------------ 头像/玩家
@@ -1055,10 +1137,12 @@ public class GameView extends View {
             drawTextR(c, "累计 " + (total >= 0 ? "+" : "") + total, 356, rt + rowH * 0.70f);
         }
 
-        int nd = settle.optInt("next_dealer", 0);
-        String ndName = (nd == 0) ? "你" : player(nd).optString("nick", "?");
-        text(10f, C_MUTED, false, false);
-        drawTextC(c, "下一局庄家：" + ndName, 200, bottom - 82);
+        int nd = settle.optInt("next_dealer", -1);
+        if (nd >= 0) {
+            String ndName = (nd == 0) ? "你" : player(nd).optString("nick", "?");
+            text(10f, C_MUTED, false, false);
+            drawTextC(c, "下一局庄家：" + ndName, 200, bottom - 82);
+        }
 
         float bw = 142, bh = 42, gap = 14;
         float x0 = 200 - (bw * 2 + gap) / 2f;
@@ -1104,6 +1188,174 @@ public class GameView extends View {
         postInvalidateDelayed(350);
     }
 
+
+    // ------------------------------------------------------------ 联网大厅 / 房间
+    private void drawLobby(Canvas c) {
+        drawTableBg(c);
+        JSONObject st = lobby == null ? new JSONObject() : lobby;
+        String stage = st.optString("stage", "lobby");
+
+        fill.setShader(null);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(0xDD061F17);
+        rrect(c, 0, 0, 400, 34, 0, fill);
+        fill.setColor(0x33E8C477);
+        c.drawRect(0, px(33.4f), Wpx, px(34.2f), fill);
+
+        pill(c, 8, 5, 62, 29, 0x99204435, 0x66E8C477);
+        text(11f, C_GOLD, true, false);
+        drawTextC(c, "返回", 35, 17);
+        hits.add(new Hit(H_BACK_HOME, new RectF(8, 5, 62, 29)));
+
+        pill(c, 328, 5, 392, 29, 0x99204435, 0x66E8C477);
+        text(11f, C_GOLD, true, false);
+        drawTextC(c, "刷新", 360, 17);
+        hits.add(new Hit(H_LOBBY_REFRESH, new RectF(328, 5, 392, 29)));
+
+        text(15f, C_GOLD, true, true);
+        drawTextC(c, "联网对战", 200, 18);
+
+        boolean conn = st.optBoolean("connected", false);
+        String err = st.optString("error", "");
+        String info = st.optString("info", "");
+        text(10.5f, conn ? C_MUTED : 0xFFFF9C8E, false, false);
+        String line = conn ? (info.isEmpty() ? "已连接服务器" : info) : (err.isEmpty() ? "未连接" : err);
+        drawTextC(c, fitText(line, 360), 200, 50);
+
+        if ("error".equals(stage)) {
+            text(13f, 0xFFFFD9CE, true, false);
+            drawTextC(c, "连接失败，请检查地址后重试", 200, DH * 0.38f);
+            float bw = 150, bh = 46, x0 = 200 - bw / 2f, y0 = DH * 0.44f;
+            fillRRect(c, x0, y0, x0 + bw, y0 + bh, 12, 0xFFB8862E);
+            fillRRect(c, x0 + 2, y0 + 2, x0 + bw - 2, y0 + bh - 2, 10, 0xFFE8C477);
+            text(16f, 0xFF1E2A1D, true, false);
+            drawTextC(c, "重新连接", 200, y0 + bh / 2);
+            hits.add(new Hit(H_ONLINE_RECONNECT, new RectF(x0, y0, x0 + bw, y0 + bh)));
+            return;
+        }
+
+        if ("room".equals(stage)) {
+            drawRoom(c, st, info);
+            return;
+        }
+
+        // 大厅：建房 / 加入 / 房间列表
+        float y = 74;
+        drawButton(c, 24, y, 190, y + 50, "创建房间", "pung");
+        hits.add(new Hit(H_LOBBY_CREATE, new RectF(24, y, 190, y + 50)));
+        drawButton(c, 210, y, 376, y + 50, "加入房间", "kong");
+        hits.add(new Hit(H_LOBBY_JOIN, new RectF(210, y, 376, y + 50)));
+
+        y += 66;
+        text(11.5f, C_GOLD, true, false);
+        drawTextL(c, "房间列表", 24, y + 6);
+        JSONArray hall = st.optJSONArray("hall");
+        int n = hall == null ? 0 : hall.length();
+        if (n == 0) {
+            text(11f, C_MUTED, false, false);
+            drawTextC(c, "暂时没有房间，先创建一个吧", 200, DH * 0.45f);
+        }
+        float rowTop = y + 22;
+        float rowH = 48;
+        for (int i = 0; i < n && i < 9; i++) {
+            JSONObject r = hall.optJSONObject(i);
+            if (r == null) continue;
+            float top = rowTop + i * rowH;
+            float bottom = top + rowH - 6;
+            if (bottom > DH - 40) break;
+            fillRRect(c, 20, top, 380, bottom, 10, 0x88123422);
+            strokeRRect(c, 20, top, 380, bottom, 10, 0x55E8C477, 1f);
+            String rid = r.optString("room", "?");
+            String stt = r.optString("status", "");
+            int players = r.optInt("players", 0);
+            int size = r.optInt("size", 4);
+            String owner = r.optString("owner", "");
+            text(15f, C_GOLD, true, false);
+            drawTextL(c, rid, 32, top + 16);
+            text(9.5f, C_MUTED, false, false);
+            drawTextL(c, statusCn(stt) + "  " + players + "/" + size + "  " + owner,
+                    32, top + 32);
+            text(11f, 0xFFFFE9B8, true, false);
+            drawTextR(c, "加入 ›", 366, top + 21);
+            Hit h = new Hit(H_LOBBY_ROOM, new RectF(20, top, 380, bottom));
+            h.kind = rid;
+            hits.add(h);
+        }
+    }
+
+    private String statusCn(String st) {
+        if ("waiting".equals(st) || "idle".equals(st)) return "等待中";
+        if ("ready".equals(st)) return "已满";
+        if ("playing".equals(st)) return "对局中";
+        if ("settled".equals(st)) return "已结束";
+        return st;
+    }
+
+    private void drawRoom(Canvas c, JSONObject st, String info) {
+        JSONObject room = st.optJSONObject("room");
+        if (room == null) return;
+        String rid = room.optString("id", "");
+        int you = st.optInt("you", room.optInt("you", 0));
+
+        text(12f, C_MUTED, false, false);
+        drawTextC(c, "房间号（分享给朋友）", 200, 78);
+        text(40f, C_GOLD, true, true);
+        drawTextC(c, rid, 200, 112);
+
+        text(10.5f, C_MUTED, false, false);
+        drawTextC(c, "你在 " + SEAT_CN[Math.max(0, Math.min(3, you))] + " 家", 200, 142);
+
+        JSONArray seats = room.optJSONArray("seats");
+        float top = 160;
+        float rowH = 50;
+        for (int s = 0; s < 4; s++) {
+            float t = top + s * rowH;
+            float b = t + rowH - 8;
+            JSONObject seat = null;
+            if (seats != null) {
+                for (int i = 0; i < seats.length(); i++) {
+                    JSONObject x = seats.optJSONObject(i);
+                    if (x != null && x.optInt("seat", -1) == s) { seat = x; break; }
+                }
+            }
+            fillRRect(c, 20, t, 380, b, 10, 0x88123422);
+            strokeRRect(c, 20, t, 380, b, 10, s == you ? C_GOLD : 0x55E8C477, s == you ? 1.8f : 1f);
+            text(14f, s == you ? C_GOLD : C_TEXT, true, true);
+            drawTextL(c, SEAT_CN[s], 32, (t + b) / 2f);
+            if (seat == null) {
+                text(12f, 0x77D7E8DA, false, false);
+                drawTextL(c, "空位", 66, (t + b) / 2f);
+                continue;
+            }
+            text(13f, C_TEXT, true, false);
+            drawTextL(c, fitText(seat.optString("nick", "?"), 110), 66, (t + b) / 2f);
+            StringBuilder tags = new StringBuilder();
+            if (s == 0) tags.append("房主 ");
+            if (s == you) tags.append("你 ");
+            if (seat.optBoolean("ready", false)) tags.append("已准备 ");
+            if (seat.optBoolean("trust", false)) tags.append("托管 ");
+            if (!seat.optBoolean("online", true)) tags.append("离线 ");
+            if (tags.length() > 0) {
+                text(10f, C_MUTED, false, false);
+                drawTextR(c, tags.toString().trim(), 368, (t + b) / 2f);
+            }
+        }
+
+        float by = DH - 92;
+        drawButton(c, 20, by, 128, by + 46, "准备", "pung");
+        hits.add(new Hit(H_ROOM_READY, new RectF(20, by, 128, by + 46)));
+        drawButton(c, 144, by, 256, by + 46, "开始", "win");
+        hits.add(new Hit(H_ROOM_START, new RectF(144, by, 256, by + 46)));
+        fillRRect(c, 272, by, 380, by + 46, 10, 0xFF3A4C42);
+        strokeRRect(c, 272, by, 380, by + 46, 10, 0xFFC9D8CD, 1.4f);
+        text(15f, C_TEXT, true, false);
+        drawTextC(c, "离开房间", 326, by + 23);
+        hits.add(new Hit(H_ROOM_LEAVE, new RectF(272, by, 380, by + 46)));
+
+        text(10f, C_MUTED, false, false);
+        drawTextC(c, info.isEmpty() ? "人齐后点「准备」，房主点「开始」" : info, 200, by - 18);
+    }
+
     // ------------------------------------------------------------ 首页
     private void drawHome(Canvas c) {
         drawTableBg(c);
@@ -1121,12 +1373,12 @@ public class GameView extends View {
         text(50f, C_GOLD, true, true);
         drawTextC(c, "川麻血战", 200, DH * 0.355f);
         text(13f, 0xFFFFE9B8, false, true);
-        drawTextC(c, "血战到底 · 单机对战", 200, DH * 0.355f + 42);
+        drawTextC(c, "血战到底 · 单机 / 联网对战", 200, DH * 0.355f + 42);
         text(10f, C_MUTED, false, false);
         drawTextC(c, "三家电脑 · 累计记分 · 12 位档案对手", 200, DH * 0.355f + 62);
 
-        // 开始按钮
-        float bx0 = 92, bx1 = 308, by0 = DH * 0.54f, by1 = by0 + 58;
+        // 单机按钮
+        float bx0 = 92, bx1 = 308, by0 = DH * 0.50f, by1 = by0 + 58;
         LinearGradient lg = new LinearGradient(px(bx0), px(by0), px(bx0), px(by1),
                 0xFFFFE08A, 0xFFC18A2E, Shader.TileMode.CLAMP);
         fill.setShader(lg);
@@ -1137,15 +1389,27 @@ public class GameView extends View {
         fill.setColor(0x22FFFFFF);
         rrect(c, bx0 + 5, by0 + 4, bx1 - 5, by0 + 16, 10, fill);
         text(22f, 0xFF1D2A1C, true, true);
-        drawTextC(c, "开始游戏", 200, (by0 + by1) / 2f);
+        drawTextC(c, "单机对战", 200, (by0 + by1) / 2f);
         hits.add(new Hit(H_START, new RectF(bx0, by0, bx1, by1)));
 
-        float sy = by0 + 76;
-        drawHomePill(c, 130, sy, 270, sy + 38, "电脑难度：" + aiLevelName, C_GOLD, 0x99204435,
+        // 联网按钮
+        float oy0 = by1 + 14, oy1 = oy0 + 50;
+        fill.setShader(new LinearGradient(px(bx0), px(oy0), px(bx0), px(oy1),
+                0xFF2E8B62, 0xFF15553C, Shader.TileMode.CLAMP));
+        fill.setStyle(Paint.Style.FILL);
+        rrect(c, bx0, oy0, bx1, oy1, 15, fill);
+        fill.setShader(null);
+        strokeRRect(c, bx0, oy0, bx1, oy1, 15, C_GOLD, 1.8f);
+        text(20f, C_GOLD, true, true);
+        drawTextC(c, "联网对战", 200, (oy0 + oy1) / 2f);
+        hits.add(new Hit(H_ONLINE, new RectF(bx0, oy0, bx1, oy1)));
+
+        float sy = oy1 + 16;
+        drawHomePill(c, 130, sy, 270, sy + 36, "电脑难度：" + aiLevelName, C_GOLD, 0x99204435,
                 0x66E8C477, H_LEVEL, C_GOLD);
 
-        sy += 48;
-        drawHomePill(c, 130, sy, 270, sy + 38, "玩法说明", C_GOLD, 0x99204435,
+        sy += 44;
+        drawHomePill(c, 130, sy, 270, sy + 36, "玩法说明", C_GOLD, 0x99204435,
                 0x66E8C477, H_RULES, C_GOLD);
 
         text(9f, 0x99CFE0D4, false, false);
@@ -1181,7 +1445,8 @@ public class GameView extends View {
 
     private void onHit(Hit h) {
         if (listener == null) return;
-        if ((missOverlay || kongChooser) && h.type != H_MISS && h.type != H_KONG) return;
+        if ((missOverlay || kongChooser) && h.type != H_MISS && h.type != H_KONG
+                && h.type != H_ONLINE_LEAVE) return;
         switch (h.type) {
             case H_START:
                 listener.onStartGame();
@@ -1237,10 +1502,43 @@ public class GameView extends View {
                 listener.onAction(h.kind, h.tile, -1);
                 break;
             case H_NEXT:
-                listener.onNextRound();
+                if (online) listener.onOnlineAgain(); else listener.onNextRound();
                 break;
             case H_SETTLE_HOME:
-                goHome();
+                if (online) listener.onOnlineLeave(); else goHome();
+                break;
+            case H_ONLINE:
+                listener.onOnlineOpenConnect();
+                break;
+            case H_ONLINE_LEAVE:
+                listener.onOnlineLeave();
+                break;
+            case H_LOBBY_CREATE:
+                listener.onOnlineCreate();
+                break;
+            case H_LOBBY_JOIN:
+                listener.onOnlineJoinInput();
+                break;
+            case H_LOBBY_REFRESH:
+                listener.onOnlineRefresh();
+                break;
+            case H_LOBBY_ROOM:
+                listener.onOnlineJoin(h.kind);
+                break;
+            case H_ROOM_READY:
+                listener.onOnlineReady();
+                break;
+            case H_ROOM_START:
+                listener.onOnlineStart();
+                break;
+            case H_ROOM_LEAVE:
+                listener.onOnlineLeave();
+                break;
+            case H_BACK_HOME:
+                listener.onOnlineDisconnect();
+                break;
+            case H_ONLINE_RECONNECT:
+                listener.onOnlineOpenConnect();
                 break;
             default:
                 break;

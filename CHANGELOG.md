@@ -5,7 +5,14 @@
 
 ## v0.6.2 — 2026-12-16
 
-共 1 条。
+共 2 条。
+
+### 新增（added）
+
+- `android` `high` 安卓客户端：以 mjpilot 内核构建单机血战到底 App（自绘腾讯麻将风牌桌、Chaquopy 嵌入 Python）
+  - 新增 android/ 工程：Chaquopy 17.2 嵌入 Python 3.12，Java 自绘 Canvas 牌桌（GameView.java）——绿呢桌面、四家头像/分数/庄标、中央牌河与牌墙、底部手牌、碰/杠/胡/过 响应窗口（8s 倒计时）、定缺与结算浮层、托管开关；桥接层 mjpilot/android_bridge.py（Table.create_table/act/auto_step/next_round/state）复用 core 规则与 agents 档案 AI，每局后回写 ai_profiles.json、按 core.rotation 轮庄、跨局累计分；素材由 android/tools/gen_assets.py 自绘（27 张牌面+牌背+图标）；构建脚本 android/build.sh（JDK17+SDK34+Gradle8.9，arm64-v8a/x86_64）；android/README.md 含截图与构建/验证步骤；新增 mjpilot/tests/test_android_bridge.py 8 例。全量 790 例通过。
+  - 文件：`mjpilot/android_bridge.py`、`mjpilot/tests/test_android_bridge.py`、`android/README.md`、`android/build.sh`、`android/sync_python.sh`、`android/settings.gradle`、`android/build.gradle`、`android/gradle.properties`、`android/app/build.gradle`、`android/app/src/main/AndroidManifest.xml`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/BridgeClient.java`、`android/tools/gen_assets.py`、`android/app/src/main/res/values/strings.xml`、`android/app/src/main/res/values/styles.xml`、`android/app/src/main/res/values/colors.xml`、`README.md`、`.gitignore`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
 
 ### 变更（changed）
 

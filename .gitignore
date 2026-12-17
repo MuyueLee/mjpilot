@@ -27,3 +27,10 @@ qa/*.md
 .DS_Store
 *.swp
 .dsh-upgrade-backup/
+.toolchain/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/python/mjpilot/
+android/dist/

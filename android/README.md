@@ -64,17 +64,6 @@ android/
 | 档案战绩 | 每局结束回写 `ai_profiles.json`（在 App 私有目录） |
 | 玩法说明 | 首页可看规则摘要 |
 
-## 2.5 下载（内网 129）
-
-APK 已放在 192.168.110.129 的 HTTP 服务上（systemd 单元 `mjpilot-apk.service`，监听 8800）：
-
-- 下载页：<http://192.168.110.129:8800/>
-- 直接下载：<http://192.168.110.129:8800/mjpilot-android-0.6.2-android.2-release.apk>
-- 最新别名：<http://192.168.110.129:8800/mjpilot-android-latest.apk>
-- SHA-256：`b7eb7d7e4541aff444192af20839c694effe3e4ee9f0f1f871b30107bb0f9abb`
-
-手机与 129 在同一局域网即可访问（服务只提供内网下载）。
-
 ## 3 构建
 
 依赖：

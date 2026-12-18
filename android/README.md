@@ -47,8 +47,8 @@ android/
 - **Java 侧** 不碰规则：收到 JSON 后画出来，点击再回传动作字符串。
   这样 CLI 与 Android 共用同一套规则与 AI，行为一致。
 - **牌面素材**：`android/tools/gen_assets.py` 以 3 倍超采样自绘 27 张牌面（条子为传统竹节造型：
-  1 条幺鸡、5/7/9 条带红竹、8 条 W/M 连笔）与牌背、图标，输出到
-  `app/src/main/res/drawable-nodpi/`。
+  1 条幺鸡、5/7/9 条带红竹、8 条 W/M 连笔；万子数字为柔和白芯 + 深棕描边）与牌背、图标，
+  输出到 `app/src/main/res/drawable-nodpi/`。
 
 ## 2 功能
 
@@ -82,7 +82,7 @@ android/
 
 ```bash
 cd android
-./build.sh release        # 产物：dist/mjpilot-android-0.6.2-android.3-release.apk
+./build.sh release        # 产物：dist/mjpilot-android-0.6.2-android.5-release.apk
 ./build.sh                # debug 包
 ```
 

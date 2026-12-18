@@ -79,11 +79,13 @@ def line(d, pts, fill, width):
     d.line([(S(x), S(y)) for x, y in pts], fill=fill, width=max(1, S(width)), joint='curve')
 
 
-def centered(d, xy, text, fnt, fill):
+def centered(d, xy, text, fnt, fill, stroke=0.0, stroke_fill=None):
     x, y = S(xy[0]), S(xy[1])
-    bb = d.textbbox((0, 0), text, font=fnt)
+    sw = S(stroke)
+    bb = d.textbbox((0, 0), text, font=fnt, stroke_width=sw)
     tw, th = bb[2] - bb[0], bb[3] - bb[1]
-    d.text((x - tw / 2 - bb[0], y - th / 2 - bb[1]), text, font=fnt, fill=fill)
+    d.text((x - tw / 2 - bb[0], y - th / 2 - bb[1]), text, font=fnt, fill=fill,
+           stroke_width=sw, stroke_fill=stroke_fill)
 
 
 # ---------------------------------------------------------------- 牌坯
@@ -137,7 +139,7 @@ TONG_POS = {
     4: [(56, 72), (124, 72), (56, 160), (124, 160)],
     5: [(56, 66), (124, 66), (90, 116), (56, 166), (124, 166)],
     6: [(56, 64), (124, 64), (56, 128), (124, 128), (56, 192), (124, 192)],
-    7: [(50, 58), (90, 58), (130, 58), (62, 126), (118, 126), (62, 194), (118, 194)],
+    7: [(52, 46), (88, 72), (124, 98), (64, 142), (116, 142), (64, 194), (116, 194)],
     8: [(52, 56), (128, 56), (52, 108), (128, 108), (52, 160), (128, 160), (52, 212), (128, 212)],
     9: [(50, 58), (90, 58), (130, 58), (50, 130), (90, 130), (130, 130), (50, 202), (90, 202), (130, 202)],
 }
@@ -258,9 +260,10 @@ def build_tiao(rank):
         bird_1tiao(d)
         return im
     if rank == 8:
-        # 川麻常见的「W / M」连笔：两端是短竹节，中间连笔
-        for cy, pts in ((74, [(44, 70), (67, 110), (90, 70), (113, 110), (136, 70)]),
-                        (166, [(44, 170), (67, 130), (90, 170), (113, 130), (136, 170)])):
+        # 川麻常见画法：上 M 下 W（参考「蜀乐四川麻将」，两端是短竹节，中间连笔）
+        # 上：M（两端在下、两个峰在上）；下：W（两端在上、中间一个峰在下）
+        for cy, pts in ((70, [(44, 86), (67, 50), (90, 86), (113, 50), (136, 86)]),
+                        (166, [(44, 150), (67, 186), (90, 150), (113, 186), (136, 150)])):
             bamboo(d, 44, cy, 20, 46)
             bamboo(d, 136, cy, 20, 46)
             zigzag(d, pts, outline_w=16.5, mid_w=10.5, core_w=4.6)
@@ -284,11 +287,17 @@ def build_tiao(rank):
 
 
 # ---------------------------------------------------------------- 万子
+# 万字牌的数字：柔和白芯 + 深棕描边（与条子「白芯描边」同一套笔意），小尺寸下也清晰
+WAN_NUM_FILL = (253, 249, 236, 255)
+WAN_NUM_STROKE = (48, 32, 18, 255)
+
+
 def build_wan(rank):
     im = tile_base()
     d = ImageDraw.Draw(im)
     cn = '一二三四五六七八九'[rank - 1]
-    centered(d, (90, 76), cn, font(96), INK)
+    centered(d, (90, 76), cn, font(96), WAN_NUM_FILL,
+             stroke=3.0, stroke_fill=WAN_NUM_STROKE)
     centered(d, (90, 168), '萬', font(84), RED)
     return im
 

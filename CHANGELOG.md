@@ -5,7 +5,7 @@
 
 ## v0.6.2 — 2026-12-16
 
-共 4 条。
+共 6 条。
 
 ### 新增（added）
 
@@ -27,6 +27,17 @@
 - `android/assets` `medium` 重绘条子牌面：传统竹节/幺鸡/W-M 8条，3 倍超采样；筒/万去掉角标数字并加绿底边
   - 参考腾讯《蜀乐四川麻将》牌面重绘 Android 贴图：①条子改为「竹节」画法（白芯 + 深绿描边 + 两侧竹节凸起），1条为绿色麻雀（红眼/橙喙/长尾），5条中心、7条顶部、9条中列为红色竹，8条为 W/M 连笔（两端短竹节）；②筒/万去掉左上角标数字，牌面改为象牙白渐变 + 细边框 + 底部绿色边条；③整套素材 3 倍超采样后 LANCZOS 缩到 180×240，边缘更平滑；牌背与启动图标同步重绘；④版本 0.6.2-android.3（versionCode 3），dist 只保留最新 APK；docs 截图更新；模拟器实测单机/联网界面显示正常。
   - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/src/main/res/drawable-nodpi/tile_back.png`、`android/app/build.gradle`、`android/README.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/assets` `low` 万字牌数字改为柔和白芯 + 深棕描边，替代原来的深蓝色，小尺寸下更清晰
+  - build_wan 的中文数字（一二三四五六七八九）从深蓝 INK 改为柔和白色填充 (253,249,236) + 深棕描边 (48,32,18) 3.0px（设计坐标），与条子「白芯描边」笔意一致；centered() 支持描边参数；Android 版本升到 0.6.2-android.4（versionCode 4），重建 APK 并在模拟器上确认手牌小尺寸下数字清楚；更新 03-table 截图。
+  - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/03-table.png`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+
+### 修复（fixed）
+
+- `android/assets` `low` 修正七筒与八条：七筒顶部三颗改斜线排列；八条改为上 M 下 W（原先上下颠倒）
+  - 对照腾讯《蜀乐四川麻将》牌面：①七筒顶部三颗圆改为斜线（左上→右下）排列，底部仍是 2×2 四颗；②八条两段连笔上下对调：上为 M（两个峰在上、两端在下）、下为 W（两端在上、中间峰在下），与参考图一致；③Android 版本升到 0.6.2-android.5（versionCode 5），重建 APK 并以 debug 预览截图确认；更新 04-window 文档截图。
+  - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/04-window.png`
   - 测试：`mjpilot/tests/test_android_bridge.py`
 
 ## v0.6.1 — 2026-12-16

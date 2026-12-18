@@ -5,7 +5,7 @@
 
 ## v0.6.2 — 2026-12-16
 
-共 3 条。
+共 4 条。
 
 ### 新增（added）
 
@@ -24,6 +24,10 @@
   - ①render() 删除 big 参数与 11×6 ASCII 牌面分支，手牌固定走 hand_block（3 列一张：牌序一行 + 牌面一行）；②删除 tile_art()/_faces()；③CLI 去掉 --compact（紧凑已是唯一显示），online/solo 调用同步去掉 big=；④docs/design/README/deploy win README/launcher help 中相关说明同步改写；⑤测试里 12 处 --compact 参数与 tile_art 高度断言清理；全量 782 例通过。
   - 文件：`mjpilot/cli/render.py`、`mjpilot/cli/app.py`、`mjpilot/cli/solo.py`、`mjpilot/cli/online.py`、`mjpilot/tests/test_render.py`、`README.md`、`deploy/build_packages.sh`、`deploy/win/README.txt`、`docs/demo-solo.txt`、`design/04-CLI-交互.md`、`design/15-界面示意.md`
   - 测试：`mjpilot/tests/test_render.py`、`mjpilot/tests/test_cli_e2e.py`、`mjpilot/tests/test_ui_v4.py`、`mjpilot/tests/test_package.py`
+- `android/assets` `medium` 重绘条子牌面：传统竹节/幺鸡/W-M 8条，3 倍超采样；筒/万去掉角标数字并加绿底边
+  - 参考腾讯《蜀乐四川麻将》牌面重绘 Android 贴图：①条子改为「竹节」画法（白芯 + 深绿描边 + 两侧竹节凸起），1条为绿色麻雀（红眼/橙喙/长尾），5条中心、7条顶部、9条中列为红色竹，8条为 W/M 连笔（两端短竹节）；②筒/万去掉左上角标数字，牌面改为象牙白渐变 + 细边框 + 底部绿色边条；③整套素材 3 倍超采样后 LANCZOS 缩到 180×240，边缘更平滑；牌背与启动图标同步重绘；④版本 0.6.2-android.3（versionCode 3），dist 只保留最新 APK；docs 截图更新；模拟器实测单机/联网界面显示正常。
+  - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/src/main/res/drawable-nodpi/tile_back.png`、`android/app/build.gradle`、`android/README.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
 
 ## v0.6.1 — 2026-12-16
 

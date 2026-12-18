@@ -5,7 +5,7 @@
 
 ## v0.6.2 — 2026-12-16
 
-共 6 条。
+共 7 条。
 
 ### 新增（added）
 
@@ -31,6 +31,10 @@
 - `android/assets` `low` 万字牌数字改为柔和白芯 + 深棕描边，替代原来的深蓝色，小尺寸下更清晰
   - build_wan 的中文数字（一二三四五六七八九）从深蓝 INK 改为柔和白色填充 (253,249,236) + 深棕描边 (48,32,18) 3.0px（设计坐标），与条子「白芯描边」笔意一致；centered() 支持描边参数；Android 版本升到 0.6.2-android.4（versionCode 4），重建 APK 并在模拟器上确认手牌小尺寸下数字清楚；更新 03-table 截图。
   - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/03-table.png`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/assets` `low` 1条改线条小鸟、3筒斜排、8条W/M拉高收紧；Android 打包 0.6.2-android.7
+  - 按用户参考图继续细化牌面：①1条改为线条画小鸟（绿线描边白填充、红眼、冠羽、竖纹胸、两侧卷翅、横杆圆珠、四根垂尾），替换实心绿鸟；②3筒三颗改为左上→右下的斜线排列；③8条上下两段拉高到约82并收紧中间间隔到约16，维持上 W（∧）下 M（∨）两端竖竹节；④令牌面重新生成，版本 0.6.2-android.7（versionCode 7），重新打包 release APK，并在模拟器 debug 预览确认显示正常；更新 04-window 截图。
+  - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/04-window.png`、`android/docs/screenshots/tile-1tiao.png`、`android/docs/screenshots/tile-3tong.png`、`android/docs/screenshots/tile-8tiao.png`、`android/docs/screenshots/tile-7tong.png`、`android/docs/screenshots/tile-tiao-row.png`、`android/docs/screenshots/tile-tong-row.png`、`android/docs/screenshots/tile-wan-row.png`
   - 测试：`mjpilot/tests/test_android_bridge.py`
 
 ### 修复（fixed）

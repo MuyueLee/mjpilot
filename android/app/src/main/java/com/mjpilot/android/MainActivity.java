@@ -48,7 +48,25 @@ public class MainActivity extends Activity implements GameView.Listener {
         @Override public void run() {
             if (busy || view == null) return;
             if (!view.isManaged() || view.isSettled() || view.isHome()) return;
+            if (view.isAiOnly()) return;                 // 人类已胡：交给 aiTick 逐张推进
             onAutoStep();
+        }
+    };
+    /** 人类胡牌后，让其他玩家按顺序出牌：每 200ms 推进一步（约 2 倍速）。 */
+    private final Runnable aiTick = new Runnable() {
+        @Override public void run() {
+            if (busy || view == null) return;
+            if (onlineMode || view.isSettled() || view.isHome() || view.isLobby()) return;
+            if (!view.isAiOnly()) return;
+            busy = true;
+            bridge.call("ai_step", new BridgeClient.Callback() {
+                @Override public void onState(JSONObject st) { done(st); }
+                @Override public void onError(String msg) {
+                    busy = false;
+                    view.setBusy(false);
+                    view.flash("出错了：" + msg);
+                }
+            });
         }
     };
 
@@ -67,10 +85,12 @@ public class MainActivity extends Activity implements GameView.Listener {
         setContentView(view);
         bridge = new BridgeClient();
         if (BuildConfig.DEBUG && getIntent().getBooleanExtra("preview", false)) {
+            String pkind = getIntent().getStringExtra("pkind");
+            if (pkind == null || pkind.isEmpty()) pkind = "window";
             bridge.call("debug_preview", new BridgeClient.Callback() {
                 @Override public void onState(JSONObject st) { done(st); }
                 @Override public void onError(String msg) { failed(msg); }
-            });
+            }, pkind);
         }
     }
 
@@ -78,6 +98,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     protected void onDestroy() {
         super.onDestroy();
         uiHandler.removeCallbacks(autoTick);
+        uiHandler.removeCallbacks(aiTick);
         uiHandler.removeCallbacks(pollTick);
         if (onlineMode && bridge != null) {
             try { bridge.call("online_close", new BridgeClient.Callback() {
@@ -99,10 +120,16 @@ public class MainActivity extends Activity implements GameView.Listener {
         if (busy) return;
         busy = true;
         view.showBusy(true, "正在发牌…");
+        // 调试构建支持 --el seed N 固定种子（仅用于复现/验证，正式包恒为随机）
+        long seedArg = -1;
+        if (BuildConfig.DEBUG) {
+            long s = getIntent().getLongExtra("seed", -1);
+            if (s >= 0 && s < (1L << 31)) seedArg = s;
+        }
         bridge.call("create_table", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) { done(st); }
             @Override public void onError(String msg) { failed(msg); }
-        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], -1);
+        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], seedArg);
     }
 
     @Override
@@ -199,8 +226,17 @@ public class MainActivity extends Activity implements GameView.Listener {
     private void scheduleAuto() {
         uiHandler.removeCallbacks(autoTick);
         if (onlineMode) return;
-        if (view.isManaged() && !view.isSettled() && !view.isHome() && !view.isLobby()) {
+        if (view.isManaged() && !view.isSettled() && !view.isHome() && !view.isLobby()
+                && !view.isAiOnly()) {
             uiHandler.postDelayed(autoTick, 420);
+        }
+    }
+
+    private void scheduleAi() {
+        uiHandler.removeCallbacks(aiTick);
+        if (onlineMode || view == null) return;
+        if (view.isAiOnly() && !view.isSettled()) {
+            uiHandler.postDelayed(aiTick, 200);
         }
     }
 
@@ -209,6 +245,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         view.setBusy(false);
         view.setState(st);
         scheduleAuto();
+        scheduleAi();
     }
 
     // ------------------------------------------------------------ 联网

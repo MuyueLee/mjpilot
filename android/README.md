@@ -9,9 +9,9 @@
 |---|---|---|
 | ![home](docs/screenshots/01-home.png) | ![miss](docs/screenshots/02-miss.png) | ![table](docs/screenshots/03-table.png) |
 
-| 响应窗口（碰/杠/胡/过） | 结算 | 下一局（轮庄） |
-|---|---|---|
-| ![window](docs/screenshots/04-window.png) | ![settle](docs/screenshots/05-settle.png) | ![round2](docs/screenshots/06-round2.png) |
+| 响应窗口（碰/杠/胡/过） | 本局结算 | 结算详情（分-原因-谁给谁） | 下一局（轮庄） |
+|---|---|---|---|
+| ![window](docs/screenshots/04-window.png) | ![settle](docs/screenshots/05-settle.png) | ![settle-detail](docs/screenshots/11-settle-detail.png) | ![round2](docs/screenshots/06-round2.png) |
 
 | 联网大厅 | 房间 | 联网对局 | 联网结算 |
 |---|---|---|---|
@@ -82,7 +82,7 @@ android/
 
 ```bash
 cd android
-./build.sh release        # 产物：dist/mjpilot-android-0.6.2-android.7-release.apk
+./build.sh release        # 产物：dist/mjpilot-android-0.6.2-android.8-release.apk
 ./build.sh                # debug 包
 ```
 

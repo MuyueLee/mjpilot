@@ -11,6 +11,10 @@ class TestAndroidBridge(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.t = Table(self.dir, level='easy', seed=20261217)
 
+    def _step(self, s):
+        """自动推进一轮：人类已胡时改用 ai_step（剩余牌局逐张打过）。"""
+        return json.loads(self.t.ai_step() if s.get('ai_only') else self.t.auto_step())
+
     def test_initial_state_and_miss(self):
         s = json.loads(self.t.state())
         self.assertEqual(s['phase'], 'miss')
@@ -43,7 +47,7 @@ class TestAndroidBridge(unittest.TestCase):
         s = json.loads(self.t.state())
         n = 0
         while not s.get('settled') and n < 600:
-            s = json.loads(self.t.auto_step())
+            s = self._step(s)
             n += 1
         self.assertTrue(s['settled'])
         self.assertTrue(s['over'])
@@ -61,7 +65,7 @@ class TestAndroidBridge(unittest.TestCase):
         s = json.loads(self.t.state())
         n = 0
         while not s.get('settled') and n < 600:
-            s = json.loads(self.t.auto_step())
+            s = self._step(s)
             n += 1
         self.assertTrue(s['settled'])
         nicks = [p['nick'] for p in s['players']]
@@ -79,7 +83,7 @@ class TestAndroidBridge(unittest.TestCase):
         while rounds < 2:
             n = 0
             while not s.get('settled') and n < 600:
-                s = json.loads(self.t.auto_step())
+                s = self._step(s)
                 n += 1
             self.assertTrue(s['settled'])
             rounds += 1
@@ -93,7 +97,7 @@ class TestAndroidBridge(unittest.TestCase):
         s = json.loads(self.t.state())
         n = 0
         while not s.get('settled') and n < 600:
-            s = json.loads(self.t.auto_step())
+            s = self._step(s)
             n += 1
         with open(self.t.profile_path, encoding='utf-8') as fh:
             data = json.load(fh)
@@ -106,7 +110,7 @@ class TestAndroidBridge(unittest.TestCase):
         s = json.loads(self.t.state())
         n = 0
         while not s.get('settled') and n < 600:
-            s = json.loads(self.t.auto_step())
+            s = self._step(s)
             n += 1
         with self.assertRaises(ValueError):
             self.t.act('discard', tile=0)

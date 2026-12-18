@@ -5,7 +5,7 @@
 
 ## v0.6.2 — 2026-12-16
 
-共 7 条。
+共 8 条。
 
 ### 新增（added）
 
@@ -17,6 +17,10 @@
   - 新增 mjpilot/android_online.py：后台线程跑 asyncio，复用 net.client.Client；提供 connect/create/join/ready/start/rooms/leave/again/act/state（全部返回 JSON）；每 5s ping 心跳防服务端 15s 判离线托管；结算事件累计分、table 结构与单机 _state() 同构；Java 侧 BridgeClient 按 online_ 前缀路由到该模块；GameView 新增 SCR_LOBBY（创建/加入/房间列表/房间四人席位与准备状态/准备/开始/离开）与联网牌桌（房间号、离开确认、无托管）；MainActivity 新增连接对话框（默认 192.168.110.129:19872）、420ms 轮询、错误重连；AndroidManifest 补 INTERNET/ACCESS_NETWORK_STATE 权限；sync_python.sh 补同步 android_online.py 与 net/；新增 tests/test_android_online.py 4 例（真实服务端线程跑通连接→建房→开局→整局→结算→再来一局→断开）；实测模拟器对 129 服务器完成建房、20s 空闲心跳、开局、出牌、流局结算、再来一局与离开回大厅。全量 794 例通过。
   - 文件：`mjpilot/android_online.py`、`mjpilot/tests/test_android_online.py`、`android/README.md`、`android/sync_python.sh`、`android/app/src/main/AndroidManifest.xml`、`android/app/src/main/java/com/mjpilot/android/BridgeClient.java`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`
   - 测试：`mjpilot/tests/test_android_online.py`、`mjpilot/tests/test_android_bridge.py`
+- `android/settle` `medium` 结算页重做：本局结算展示牌面（副露金框区分/手牌/胡牌张）、结算详情逐笔得分明细；人类胡牌后电脑按 2 倍速顺序打完
+  - ①本局结算标题固定为「本局结算」（流局·查叫写入副标题），每家展示副露+手牌+胡牌张，碰/杠副露用金色底框+分隔线与手牌区分；未胡无杠 13 张、有杠 14 张、胡牌 13+胡牌张。②新增「结算详情」页（可点击进入/返回，支持上下滑动）：按玩家列出每笔得分（分-原因-谁给谁），如「+8 来自你 · 自摸 · 清大对 3番」「-2 给王婶 · 暗杠」「+8 来自你 · 查叫 · 听3番」「+2 来自王婶 · 未听 · 退杠分」；数据来自 core.score.settle_detail（与 settle 同源同实现），桥接、联网服务端、在线客户端均带 ledger；单机/在线结算行补充 hand_count 与可见手牌。③人类胡牌后不再一口气把剩余牌局跑完：bridge 新增 ai_only 状态与 ai_step（每次推进到一次可见动作），MainActivity 每 200ms 调一次（约 2 倍速），并显示「你已胡牌 · 其他玩家出牌中…」；托管/自动测试相应适配。④新增 test_settle_detail（含 200 组随机与 settle 对照）与 test_post_win_play，扩展在线测试断言；修复示例局（南家自摸清大对3番+北家暗杠+流局查叫+北家退杠，无花猪）。⑤Android 版本 0.6.2-android.8（versionCode 8），全套 802 测试通过（skip 1）。
+  - 文件：`android/tools/gen_assets.py`、`mjpilot/core/score.py`、`mjpilot/core/state.py`、`mjpilot/android_bridge.py`、`mjpilot/android_online.py`、`mjpilot/net/server.py`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`mjpilot/tests/test_settle_detail.py`、`mjpilot/tests/test_post_win_play.py`
+  - 测试：`mjpilot/tests/test_settle_detail.py`、`mjpilot/tests/test_post_win_play.py`、`mjpilot/tests/test_android_online.py`
 
 ### 变更（changed）
 

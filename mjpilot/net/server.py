@@ -501,6 +501,9 @@ class Server:
                         if liuju else {}),
             'no_call': (list(game.check_call()[1]) if liuju else []),
             'liuju': liuju,
+            # 逐笔得分明细（分 - 原因 - 谁给谁），来自同一套结算实现
+            'ledger': [dict(it) for it in (getattr(game, 'settle_ledger', []) or [])
+                       if isinstance(it, dict)],
         }
         # 写进房间日志，重连 replay 才看得到结算
         room.log.append(dict(payload, seq=len(room.log) + 1))

@@ -248,6 +248,33 @@ def settle(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=
     - ``false_win`` / ``wrong_count`` 元素为座位或
       ``{'seat': seat, 'fans': {收款者: 番}}``；未给 fan 时按封顶番赔付。
     """
+    return _settle_core(
+        winners=winners, payers=payers, players=players, alive=alive, kong_log=kong_log,
+        pig=pig, callers=callers, no_call=no_call, false_win=false_win,
+        wrong_count=wrong_count, rules=rules, collect=False)
+
+
+def settle_detail(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=None,
+                  callers=None, no_call=(), false_win=(), wrong_count=(), rules=DEFAULT_RULES):
+    """与 :func:`settle` 同一套规则，另给出逐笔得分明细（分 - 原因 - 谁给谁）。
+
+    返回 ``{'delta': {seat: 分}, 'items': [...]}``；item 形如
+    ``{'from': 付款方, 'to': 收款方, 'points': 正分, 'kind': 项目, 'reason': 说明}``。
+    明细由同一实现产生，按座位汇总后与 ``delta`` 完全一致。
+    """
+    delta, items = _settle_core(
+        winners=winners, payers=payers, players=players, alive=alive, kong_log=kong_log,
+        pig=pig, callers=callers, no_call=no_call, false_win=false_win,
+        wrong_count=wrong_count, rules=rules, collect=True)
+    return {'delta': delta, 'items': items}
+
+
+_KONG_NAMES = {'kong_an': '暗杠', 'kong_add': '贴杠', 'kong_direct': '点杠'}
+
+
+def _settle_core(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=None,
+                 callers=None, no_call=(), false_win=(), wrong_count=(), rules=DEFAULT_RULES,
+                 collect=False):
     cap = _r(rules, 'cap_fan', 3)
     # pig 允许传一个座位，也允许多个（多家花猪）
     if pig is None:
@@ -266,13 +293,16 @@ def settle(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=
             fan = entry.get('fan', entry.get('capped', 0))
             selfdraw = bool(entry.get('selfdraw', False))
             own_payers = entry.get('payers')
+            types = list(entry.get('types') or [])
         else:
             seat, fan = entry[0], entry[1]
             selfdraw = bool(entry[2]) if len(entry) > 2 else False
             own_payers = None
+            types = []
         normalized_winners.append({'seat': int(seat), 'fan': int(fan),
                                     'selfdraw': selfdraw,
-                                    'payers': _seats(own_payers) if own_payers is not None else None})
+                                    'payers': _seats(own_payers) if own_payers is not None else None,
+                                    'types': types})
 
     won_seats = [entry['seat'] for entry in normalized_winners]
     known = set(_seats(players))
@@ -289,16 +319,40 @@ def settle(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=
     alive_seats = [seat for seat in alive_seats if seat not in won_seats]
 
     delta: dict[int, int] = {}
+    items: list[dict] = []
+
+    def _rec(src, dst, pts, kind, reason):
+        if collect and pts:
+            items.append({'from': int(src), 'to': int(dst), 'points': int(pts),
+                          'kind': kind, 'reason': reason})
+
     records: list[dict] = []
     for raw in kong_log or ():
         record = _normalize_kong(raw, alive_seats, rules)
         records.append(record)
         _merge(delta, _record_delta(record))
+        actor = record['actor']
+        for seat, points in record['payers'].items():
+            _rec(seat, actor, points, 'kong', _KONG_NAMES.get(record['kind'], '杠分'))
 
     transferred = [record for record in records if record['transfer']]
     if transferred:
-        _merge(delta, transfer_kong(transferred, normalized_winners[0]['seat'] if normalized_winners else
-                                    (pig_seat if pig_seat is not None else 0), won_seats, rules))
+        tw = normalized_winners[0]['seat'] if normalized_winners else (
+            pig_seat if pig_seat is not None else 0)
+        _merge(delta, transfer_kong(transferred, tw, won_seats, rules))
+        if collect:
+            seats = _seats(won_seats) or [tw]
+            if tw not in seats:
+                seats.append(tw)
+            for record in transferred:
+                total = sum(int(points) for points in record['payers'].values())
+                if not total:
+                    continue
+                actor = int(record['actor'])
+                share, extra = divmod(total, len(seats))
+                for index, seat in enumerate(seats):
+                    _rec(actor, seat, share + (1 if index < extra else 0),
+                         'kong_transfer', '杠上炮 · 转给胡家')
 
     already_won: list[int] = []
     for entry in normalized_winners:
@@ -311,12 +365,32 @@ def settle(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=
             targets = entry['payers'] if entry['payers'] is not None else _seats(payers)
             targets = [player for player in targets if player != seat]
         _merge(delta, pay_win(seat, entry['fan'], entry['selfdraw'], targets, rules))
+        if collect:
+            fan_c = min(max(0, int(entry['fan'])), cap)
+            amount = 2 ** fan_c + (_r(rules, 'selfdraw_bonus', 1) if entry['selfdraw'] else 0)
+            types = entry.get('types') or []
+            head = '自摸' if entry['selfdraw'] else '点炮'
+            reason = head + (' · ' + ' '.join(types) if types else '') + f' {fan_c}番'
+            for target in targets:
+                _rec(target, seat, amount, 'win', reason)
         if seat not in already_won:
             already_won.append(seat)
 
     for ps in pig_seats:
         _merge(delta, settle_pig(ps, players_all, rules, pigs=pig_seats))
+        if collect:
+            pts = _r(rules, 'pig_points', 8)
+            others = set(pig_seats) - {ps}
+            for target in players_all:
+                if target != ps and target not in others:
+                    _rec(ps, target, pts, 'pig', '花猪赔付')
         _merge(delta, refund_kong(records, [ps], rules))
+        if collect:
+            for record in records:
+                if record.get('transfer') or record.get('actor') != ps:
+                    continue
+                for seat, pts in record['payers'].items():
+                    _rec(ps, seat, pts, 'kong_refund', '花猪 · 退杠分')
 
     if rules is not None and _r(rules, 'check_call', 1):
         listeners = {seat: fan for seat, fan in dict(callers or {}).items()
@@ -327,17 +401,34 @@ def settle(*, winners=(), payers=(), players=None, alive=None, kong_log=(), pig=
         # 不能跟着 callers 一起跳过，否则「全场都没听」时谁都不退杠（v0.6.1）。
         if listeners:
             _merge(delta, settle_check_call(listeners, silent, rules))
+            if collect:
+                for payer in silent:
+                    for caller, fan in listeners.items():
+                        amount = 2 ** min(max(0, int(fan)), cap)
+                        _rec(payer, caller, amount, 'call', f'查叫 · 听{int(fan)}番')
         if silent:
             _merge(delta, refund_kong(records, silent, rules))
+            if collect:
+                for record in records:
+                    if record.get('transfer') or record.get('actor') not in silent:
+                        continue
+                    actor = int(record['actor'])
+                    for seat, pts in record['payers'].items():
+                        _rec(actor, seat, pts, 'kong_refund', '未听 · 退杠分')
 
     for faulty, fans in faults:
         targets = [seat for seat in alive_seats if seat != faulty]
         for target in targets:
             fan = max(0, int(fans.get(target, fans.get(-1, cap))))
-            _add(delta, faulty, -(2 ** min(fan, cap)))
-            _add(delta, target, 2 ** min(fan, cap))
+            amt = 2 ** min(fan, cap)
+            _add(delta, faulty, -amt)
+            _add(delta, target, amt)
+            _rec(faulty, target, amt, 'fault', '犯规赔付')
 
-    return _clean(delta)
+    delta = _clean(delta)
+    if collect:
+        return delta, items
+    return delta
 
 
 def _record_seats(record: dict) -> list[int]:

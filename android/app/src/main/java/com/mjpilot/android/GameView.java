@@ -23,7 +23,9 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 自绘牌桌（参考腾讯麻将式布局：绿呢桌面、上下左右四位玩家、中央牌河与牌墙、
@@ -81,6 +83,8 @@ public class GameView extends View {
     private static final int H_ROOM_LEAVE = 20;
     private static final int H_BACK_HOME = 21;
     private static final int H_ONLINE_RECONNECT = 22;
+    private static final int H_SETTLE_DETAIL = 23;
+    private static final int H_SETTLE_BACK = 24;
 
     private static final String[] SUIT_CN = {"条", "筒", "万"};
     private static final String[] SEAT_CN = {"东", "南", "西", "北"};
@@ -131,6 +135,13 @@ public class GameView extends View {
     private boolean kongChooser = false;
     private boolean missOverlay = false;
     private boolean settleShown = false;
+    private boolean settleDetail = false;   // 结算详情页（可返回结算摘要）
+    private String settleKey = "";          // 当前结算的签名，避免轮询刷新把详情页关掉
+    private float settleScroll = 0f;        // 结算详情页滚动偏移（设计坐标）
+    private float settleMaxScroll = 0f;
+    private float settleDownY = 0f;
+    private float settleScrollStart = 0f;
+    private boolean settleMoved = false;
     private long windowStamp = 0;
     private int windowLeft = 0;
     private boolean passSent = true;
@@ -148,6 +159,14 @@ public class GameView extends View {
         Hit(int type, RectF r) { this.type = type; this.r = r; }
     }
 
+    /** 结算详情页的一条得分往来（已按"对方 + 原因 + 收/付"合并）。 */
+    private static class DetailEntry {
+        boolean in;          // true: 我收到；false: 我付出
+        int points;          // 正数
+        String otherName;
+        String reason;
+    }
+
     public GameView(Context ctx) {
         super(ctx);
         setFocusable(true);
@@ -160,6 +179,9 @@ public class GameView extends View {
     public boolean isHome() { return screen == SCR_HOME; }
     public boolean isSettled() { return settleShown; }
     public boolean isManaged() { return managed; }
+    public boolean isAiOnly() {
+        return state != null && !settleShown && state.optBoolean("ai_only", false);
+    }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
@@ -188,6 +210,8 @@ public class GameView extends View {
         selected = -1;
         kongChooser = false;
         settleShown = false;
+        settleDetail = false;
+        settleKey = "";
         invalidate();
     }
 
@@ -214,7 +238,17 @@ public class GameView extends View {
             selected = -1;
             kongChooser = false;
         }
-        settleShown = st.optBoolean("settled", false) && st.has("settle");
+        boolean nowSettled = st.optBoolean("settled", false) && st.has("settle");
+        if (nowSettled) {
+            JSONObject sObj = st.optJSONObject("settle");
+            String sk = st.optInt("round", 1) + "|" + (sObj == null ? "" : sObj.toString());
+            if (!settleShown || !sk.equals(settleKey)) settleDetail = false;
+            settleKey = sk;
+        } else {
+            settleDetail = false;
+            settleKey = "";
+        }
+        settleShown = nowSettled;
         JSONObject win = st.optJSONObject("window");
         if (win != null) {
             windowLeft = Math.max(0, win.optInt("left", 8));
@@ -238,6 +272,8 @@ public class GameView extends View {
         kongChooser = false;
         missOverlay = false;
         settleShown = false;
+        settleDetail = false;
+        settleKey = "";
         invalidate();
         if (listener != null) listener.onManagedChanged(false);
     }
@@ -249,6 +285,12 @@ public class GameView extends View {
             return true;
         }
         if (settleShown) {
+            if (settleDetail) {
+                settleDetail = false;
+                settleScroll = 0f;
+                invalidate();
+                return true;
+            }
             goHome();
             return true;
         }
@@ -421,7 +463,10 @@ public class GameView extends View {
 
         if (missOverlay) drawMissOverlay(c);
         else if (kongChooser) drawKongChooser(c);
-        else if (settled) drawSettle(c);
+        else if (settled) {
+            if (settleDetail) drawSettleDetail(c);
+            else drawSettle(c);
+        }
 
         drawBusy(c);
         drawFlash(c);
@@ -847,6 +892,8 @@ public class GameView extends View {
             msg = "轮到你出牌";
         } else if (actions.contains("miss")) {
             msg = "请选择缺门";
+        } else if (state.optBoolean("ai_only", false)) {
+            msg = "你已胡牌 · 其他玩家出牌中…";
         } else {
             msg = "等待其他玩家…";
         }
@@ -1081,6 +1128,140 @@ public class GameView extends View {
     }
 
     // ------------------------------------------------------------ 结算
+    private int winTileOf(JSONArray wins, int seat) {
+        if (wins == null) return -1;
+        for (int i = 0; i < wins.length(); i++) {
+            JSONObject w = wins.optJSONObject(i);
+            if (w != null && w.optInt("seat", -1) == seat) return w.optInt("tile", -1);
+        }
+        return -1;
+    }
+
+    private int meldTileCount(JSONArray melds) {
+        int n = 0;
+        if (melds != null) {
+            for (int i = 0; i < melds.length(); i++) {
+                JSONObject m = melds.optJSONObject(i);
+                n += meldTiles(m == null ? "" : m.optString("kind", ""));
+            }
+        }
+        return n;
+    }
+
+    private String seatLabel(int seat, JSONArray rows, int mySeat) {
+        if (seat == mySeat) return "你";
+        if (rows != null) {
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject r = rows.optJSONObject(i);
+                if (r != null && r.optInt("seat", -1) == seat) {
+                    String nm = r.optString("nick", "");
+                    if (!nm.isEmpty()) return nm;
+                }
+            }
+        }
+        JSONObject p = player(seat);
+        if (p != null && p.length() > 0) return p.optString("nick", SEAT_CN[seat % 4]);
+        return SEAT_CN[seat % 4];
+    }
+
+    /** 按座位汇总得分往来（合并同对方同原因的多笔），供详情页使用。 */
+    private List<DetailEntry> seatEntries(JSONObject settle, int seat, JSONArray rows, int mySeat) {
+        List<DetailEntry> out = new ArrayList<>();
+        JSONArray ledger = settle.optJSONArray("ledger");
+        if (ledger == null) return out;
+        Map<String, Integer> index = new LinkedHashMap<>();
+        for (int i = 0; i < ledger.length(); i++) {
+            JSONObject it = ledger.optJSONObject(i);
+            if (it == null) continue;
+            int from = it.optInt("from", -1);
+            int to = it.optInt("to", -1);
+            int pts = it.optInt("points", 0);
+            if (pts == 0) continue;
+            String reason = it.optString("reason", "");
+            boolean in;
+            int other;
+            if (to == seat) { in = true; other = from; }
+            else if (from == seat) { in = false; other = to; }
+            else continue;
+            String key = (in ? "I|" : "O|") + other + "|" + reason;
+            Integer pos = index.get(key);
+            if (pos != null) {
+                out.get(pos).points += pts;
+            } else {
+                DetailEntry e = new DetailEntry();
+                e.in = in;
+                e.points = pts;
+                e.otherName = seatLabel(other, rows, mySeat);
+                e.reason = reason;
+                index.put(key, out.size());
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    /** 画一家的副露 + 手牌 + 胡牌张（胡牌张金框）。返回实际牌高（设计坐标）。 */
+    private float drawPlayerTiles(Canvas c, JSONObject r, JSONArray wins, float x0, float y0,
+                                  float maxW, float maxH) {
+        if (c == null || r == null) return 0f;
+        JSONArray melds = r.optJSONArray("melds");
+        JSONArray hand = r.optJSONArray("hand");
+        int seat = r.optInt("seat", 0);
+        int winTile = winTileOf(wins, seat);
+        boolean won = r.optBoolean("won", false) || winTile >= 0;
+        int nWin = (won && winTile >= 0) ? 1 : 0;
+        int nMelds = meldTileCount(melds);
+        int nHand = hand == null ? 0 : hand.length();
+        int nTiles = nMelds + nHand + nWin;
+        boolean hidden = nHand == 0 && r.optInt("hand_count", 0) > 0;
+        if (nTiles == 0) {
+            text(8.8f, C_MUTED, false, false);
+            String s = hidden ? ("手牌 " + r.optInt("hand_count", 0) + " 张未公开") : "无手牌信息";
+            drawTextL(c, s, x0, y0 + Math.min(10f, maxH / 2f));
+            return Math.min(16f, maxH);
+        }
+        float th = Math.max(12f, Math.min(maxH, 38f));
+        float tw = th * 0.75f, gap = 1.0f, groupGap = 4.0f, extra = 0f;
+        if (nMelds > 0) extra += 4f;                     // 副露底框左右各 2
+        if (nMelds > 0 && nHand > 0) extra += 10f;       // 间隔 + 分隔线
+        if (nWin > 0) extra += 4f;
+        float need = nTiles * tw + Math.max(0, nTiles - 1) * gap + extra;
+        if (need > maxW) {
+            float k = maxW / need;
+            th *= k; tw *= k; gap *= k; groupGap *= k;
+        }
+        float x = x0;
+        if (melds != null && melds.length() > 0) {
+            // 碰/杠等副露：金色底框圈起来，与手牌之间留空隙和竖分隔线
+            float mw = meldsWidth(melds, tw, gap, groupGap);
+            fillRRect(c, x - 2f, y0 - 2f, x + mw + 2f, y0 + th + 2f, 3.5f, 0x26E8C477);
+            strokeRRect(c, x - 2f, y0 - 2f, x + mw + 2f, y0 + th + 2f, 3.5f, 0xA6E8C477, 0.9f);
+            drawMeldsLeft(c, melds, x, y0, tw, th, gap, groupGap);
+            x += mw + 4f;
+            if (nHand > 0 || nWin > 0) {
+                fillRRect(c, x + 1f, y0 + 1f, x + 2.2f, y0 + th - 1f, 0.6f, 0x99E8C477);
+                x += 6f;
+            }
+        }
+        if (hand != null) {
+            for (int k = 0; k < hand.length(); k++) {
+                drawTile(c, hand.optInt(k, 0), x, y0, tw, th, false);
+                x += tw + gap;
+            }
+        }
+        if (nWin > 0) {
+            x += 3f;
+            drawTile(c, winTile, x, y0, tw, th, false);
+            strokeTile(c, x, y0, tw, th, C_GOLD, 1.3f);
+        }
+        if (hidden) {
+            text(8.4f, C_MUTED, false, false);
+            drawTextL(c, "手牌" + r.optInt("hand_count", 0) + "张",
+                    Math.min(x + 2f, x0 + maxW - 44f), y0 + th / 2f);
+        }
+        return th;
+    }
+
     private void drawSettle(Canvas c) {
         JSONObject settle = state.optJSONObject("settle");
         if (settle == null) return;
@@ -1096,9 +1277,11 @@ public class GameView extends View {
 
         boolean liuju = settle.optBoolean("liuju", false);
         text(22f, C_GOLD, true, true);
-        drawTextC(c, liuju ? "流局 · 查叫结算" : "本局结算", 200, top + 34);
+        drawTextC(c, "本局结算", 200, top + 34);
         text(10f, C_MUTED, false, false);
-        drawTextC(c, "第 " + state.optInt("round", 1) + " 局 · 累计记分", 200, top + 58);
+        String sub0 = "第 " + state.optInt("round", 1) + " 局 · "
+                + (liuju ? "流局 · 查叫 · " : "") + "累计记分";
+        drawTextC(c, fitText(sub0, 300), 200, top + 58);
 
         JSONArray rowsArr = settle.optJSONArray("rows");
         List<JSONObject> rows = new ArrayList<>();
@@ -1113,36 +1296,56 @@ public class GameView extends View {
                 return Integer.compare(b.optInt("delta", 0), a.optInt("delta", 0));
             }
         });
-        float rowsTop = top + 76;
-        float rowsBottom = bottom - 98;
+        JSONArray tots = settle.optJSONArray("totals");
+        JSONArray wins = settle.optJSONArray("wins");
+        float rowsTop = top + 74;
+        float rowsBottom = bottom - 148;
         float rowH = (rowsBottom - rowsTop) / Math.max(1, rows.size());
         for (int i = 0; i < rows.size(); i++) {
             JSONObject r = rows.get(i);
             float rt = rowsTop + i * rowH;
             float rb = rt + rowH - 6;
             fillRRect(c, 34, rt + 2, 366, rb, 10, 0x33000000);
+            hits.add(new Hit(H_SETTLE_DETAIL, new RectF(34, rt + 2, 366, rb)));
             int seat = r.optInt("seat", 0);
             int delta = r.optInt("delta", 0);
+            float nameY = rt + Math.min(22f, rowH * 0.24f);
             text(13.5f, i == 0 ? C_GOLD : C_TEXT, true, false);
-            drawTextL(c, (i + 1) + "  " + r.optString("nick", "?"), 44, rt + rowH * 0.32f);
+            drawTextL(c, (i + 1) + "  " + r.optString("nick", "?"), 44, nameY);
+            text(15f, delta > 0 ? 0xFFFFE08A : (delta < 0 ? 0xFFFF9C8E : C_MUTED), true, false);
+            drawTextR(c, (delta >= 0 ? "+" : "") + delta, 356, nameY);
+            float descY = nameY + Math.min(19f, rowH * 0.20f);
             text(10.5f, C_MUTED, false, false);
             String desc = r.optString("desc", "");
             textP.setTextSize(px(10.5f));
-            drawTextL(c, fitText(desc, 150), 44, rt + rowH * 0.68f);
-            text(15f, delta > 0 ? 0xFFFFE08A : (delta < 0 ? 0xFFFF9C8E : C_MUTED), true, false);
-            drawTextR(c, (delta >= 0 ? "+" : "") + delta, 356, rt + rowH * 0.34f);
-            JSONArray tots = settle.optJSONArray("totals");
+            drawTextL(c, fitText(desc, 170), 44, descY);
             int total = tots == null ? 0 : tots.optInt(seat, 0);
             text(9.5f, C_GOLD, false, false);
-            drawTextR(c, "累计 " + (total >= 0 ? "+" : "") + total, 356, rt + rowH * 0.70f);
+            drawTextR(c, "累计 " + (total >= 0 ? "+" : "") + total, 356, descY);
+            // 牌面（原详情页内容挪到这里，详情页只保留得分明细）
+            float tileY = descY + 11f;
+            float maxH = Math.max(12f, Math.min(30f, (rb - tileY) - 2f));
+            drawPlayerTiles(c, r, wins, 44, tileY, 316f, maxH);
         }
 
         int nd = settle.optInt("next_dealer", -1);
         if (nd >= 0) {
-            String ndName = (nd == 0) ? "你" : player(nd).optString("nick", "?");
+            JSONObject meObj = state.optJSONObject("me");
+            int mySeat = meObj == null ? 0 : meObj.optInt("seat", 0);
+            String ndName = seatLabel(nd, rowsArr, mySeat);
             text(10f, C_MUTED, false, false);
-            drawTextC(c, "下一局庄家：" + ndName, 200, bottom - 82);
+            drawTextC(c, "下一局庄家：" + ndName, 200, bottom - 124);
         }
+
+        // 进入结算详情页（可返回）
+        float dw = 190, dh = 32;
+        float dx0 = 200 - dw / 2f;
+        float dy0 = bottom - 110;
+        fillRRect(c, dx0, dy0, dx0 + dw, dy0 + dh, 16, 0x99204435);
+        strokeRRect(c, dx0, dy0, dx0 + dw, dy0 + dh, 16, 0x99E8C477, 1.3f);
+        text(12.5f, C_GOLD, true, false);
+        drawTextC(c, "查看结算详情 ›", 200, dy0 + dh / 2);
+        hits.add(new Hit(H_SETTLE_DETAIL, new RectF(dx0, dy0, dx0 + dw, dy0 + dh)));
 
         float bw = 142, bh = 42, gap = 14;
         float x0 = 200 - (bw * 2 + gap) / 2f;
@@ -1164,6 +1367,133 @@ public class GameView extends View {
         drawTextC(c, "返回大厅", x1 + bw / 2, by + bh / 2);
         h = new Hit(H_SETTLE_HOME, new RectF(x1, by, x1 + bw, by + bh));
         hits.add(h);
+    }
+
+    // ------------------------------------------------------------ 结算详情（得分明细）
+    private void drawSettleDetail(Canvas c) {
+        JSONObject settle = state.optJSONObject("settle");
+        if (settle == null) return;
+        fill.setShader(null);
+        fill.setColor(0xCC000000);
+        fill.setStyle(Paint.Style.FILL);
+        c.drawRect(0, 0, Wpx, Hpx, fill);
+
+        float top = Math.max(14, DH * 0.03f);
+        float bottom = Math.min(DH - 14, DH * 0.97f);
+        fillRRect(c, 14, top, 386, bottom, 20, 0xF50D3728);
+        strokeRRect(c, 14, top, 386, bottom, 20, C_GOLD, 2f);
+
+        boolean liuju = settle.optBoolean("liuju", false);
+        text(19f, C_GOLD, true, true);
+        drawTextC(c, "结算详情", 200, top + 27);
+        text(9.5f, C_MUTED, false, false);
+        String sub = "第 " + state.optInt("round", 1) + " 局 · " + (liuju ? "流局 · 查叫" : "本局结算")
+                + " · 得分明细";
+        drawTextC(c, fitText(sub, 220), 200, top + 48);
+
+        pill(c, 22, top + 9, 80, top + 32, 0x99204435, 0x66E8C477);
+        text(11f, C_GOLD, true, false);
+        drawTextC(c, "‹ 返回", 51, top + 20.5f);
+        hits.add(new Hit(H_SETTLE_BACK, new RectF(22, top + 9, 80, top + 32)));
+
+        JSONArray rowsArr = settle.optJSONArray("rows");
+        List<JSONObject> rows = new ArrayList<>();
+        if (rowsArr != null) {
+            for (int i = 0; i < rowsArr.length(); i++) {
+                JSONObject r = rowsArr.optJSONObject(i);
+                if (r != null) rows.add(r);
+            }
+        }
+        Collections.sort(rows, new Comparator<JSONObject>() {
+            @Override public int compare(JSONObject a, JSONObject b) {
+                return Integer.compare(b.optInt("delta", 0), a.optInt("delta", 0));
+            }
+        });
+        JSONArray tots = settle.optJSONArray("totals");
+        int mySeat = 0;
+        JSONObject meObj = state.optJSONObject("me");
+        if (meObj != null) mySeat = meObj.optInt("seat", 0);
+
+        List<List<DetailEntry>> allEntries = new ArrayList<>();
+        List<Float> heights = new ArrayList<>();
+        float contentH = 4f;
+        for (int i = 0; i < rows.size(); i++) {
+            JSONObject r = rows.get(i);
+            List<DetailEntry> entries = seatEntries(settle, r.optInt("seat", 0), rowsArr, mySeat);
+            allEntries.add(entries);
+            int lines = Math.max(1, entries.size());
+            float h = 54f + lines * 14.5f + 6f;
+            heights.add(h);
+            contentH += h;
+        }
+        float viewTop = top + 60f;
+        float viewBottom = bottom - 12f;
+        float viewH = viewBottom - viewTop;
+        settleMaxScroll = Math.max(0f, contentH - viewH);
+        if (settleScroll > settleMaxScroll) settleScroll = settleMaxScroll;
+
+        c.save();
+        c.clipRect(px(14), px(viewTop), px(386), px(viewBottom));
+        c.translate(0, -px(settleScroll));
+        float cy = viewTop;
+        for (int i = 0; i < rows.size(); i++) {
+            JSONObject r = rows.get(i);
+            List<DetailEntry> entries = allEntries.get(i);
+            float h = heights.get(i);
+            float ct = cy;
+            float cb = cy + h - 6;
+            fillRRect(c, 24, ct + 2, 376, cb, 12, 0x33000000);
+            strokeRRect(c, 24, ct + 2, 376, cb, 12, 0x33E8C477, 0.8f);
+
+            int seat = r.optInt("seat", 0);
+            int delta = r.optInt("delta", 0);
+            String nm = r.optString("nick", "?");
+            boolean dealer = state.optInt("dealer", -1) == seat;
+            String head = SEAT_CN[seat % 4] + " · " + nm
+                    + (seat == mySeat && !"你".equals(nm) ? "（你）" : "")
+                    + (dealer ? " · 庄" : "");
+            text(12.5f, i == 0 ? C_GOLD : C_TEXT, true, false);
+            drawTextL(c, fitText(head, 190), 36, ct + 20);
+            text(16f, delta > 0 ? 0xFFFFE08A : (delta < 0 ? 0xFFFF9C8E : C_MUTED), true, false);
+            drawTextR(c, (delta >= 0 ? "+" : "") + delta, 364, ct + 20);
+
+            text(9.6f, C_MUTED, false, false);
+            drawTextL(c, fitText(r.optString("desc", ""), 185), 36, ct + 38);
+            int missing = r.optInt("missing", -1);
+            int total = tots == null ? 0 : tots.optInt(seat, 0);
+            String meta = (missing >= 0 && missing < 3 ? ("缺" + SUIT_CN[missing] + " · ") : "")
+                    + "累计 " + (total >= 0 ? "+" : "") + total;
+            text(9.6f, C_GOLD, false, false);
+            drawTextR(c, meta, 364, ct + 38);
+
+            float ey = ct + 54f;
+            if (entries.isEmpty()) {
+                text(9.4f, C_MUTED, false, false);
+                drawTextL(c, "本局无得分往来", 36, ey);
+            } else {
+                for (DetailEntry e : entries) {
+                    int pts = e.in ? e.points : -e.points;
+                    text(9.6f, pts >= 0 ? 0xFFFFE08A : 0xFFFF9C8E, true, false);
+                    drawTextL(c, (pts >= 0 ? "+" : "") + pts, 36, ey);
+                    text(9.2f, C_MUTED, false, false);
+                    String who = e.in ? ("来自 " + e.otherName) : ("给 " + e.otherName);
+                    drawTextL(c, fitText(who + " · " + e.reason, 264), 78, ey);
+                    ey += 14.5f;
+                }
+            }
+            cy += h;
+        }
+        c.restore();
+
+        if (settleMaxScroll > 0.5f) {
+            float frac = viewH / (viewH + settleMaxScroll);
+            float barH = Math.max(18f, viewH * frac);
+            float barY = viewTop + (viewH - barH) * (settleScroll / settleMaxScroll);
+            fillRRect(c, 379, barY, 382.5f, barY + barH, 1.7f, 0xAAE8C477);
+            pill(c, 156, bottom - 28, 244, bottom - 12, 0xEE0D3728, 0x88E8C477);
+            text(8.6f, C_GOLD, false, false);
+            drawTextC(c, "上下滑动查看", 200, bottom - 20);
+        }
     }
 
     // ------------------------------------------------------------ 浮层
@@ -1429,6 +1759,35 @@ public class GameView extends View {
     // ------------------------------------------------------------ 输入
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        if (settleShown && settleDetail) {
+            int act = ev.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) {
+                settleDownY = ev.getY();
+                settleScrollStart = settleScroll;
+                settleMoved = false;
+                float tx = ev.getX() / U, ty = ev.getY() / U;
+                for (int i = hits.size() - 1; i >= 0; i--) {
+                    Hit h = hits.get(i);
+                    if (h.type == H_SETTLE_BACK && h.r.contains(tx, ty)) {
+                        onHit(h);
+                        return true;
+                    }
+                }
+                return true;
+            } else if (act == MotionEvent.ACTION_MOVE) {
+                float dy = ev.getY() - settleDownY;
+                if (Math.abs(dy) > px(3)) settleMoved = true;
+                if (settleMoved && settleMaxScroll > 0.5f) {
+                    float want = settleScrollStart - dy / U;
+                    settleScroll = Math.max(0f, Math.min(settleMaxScroll, want));
+                    invalidate();
+                }
+                return true;
+            } else {
+                settleMoved = false;
+                return true;
+            }
+        }
         if (ev.getAction() != MotionEvent.ACTION_DOWN) return true;
         if (busy) return true;
         float x = ev.getX() / U;
@@ -1506,6 +1865,18 @@ public class GameView extends View {
                 break;
             case H_SETTLE_HOME:
                 if (online) listener.onOnlineLeave(); else goHome();
+                break;
+            case H_SETTLE_DETAIL:
+                if (settleShown) {
+                    settleDetail = true;
+                    settleScroll = 0f;
+                    invalidate();
+                }
+                break;
+            case H_SETTLE_BACK:
+                settleDetail = false;
+                settleScroll = 0f;
+                invalidate();
                 break;
             case H_ONLINE:
                 listener.onOnlineOpenConnect();

@@ -103,6 +103,7 @@ class Game:
         self._discard_from_kong: int | None = None  # 这张弃牌是「杠后打的」
         self._rob_kong_seat: int | None = None      # 正在被抢杠的座位
         self.win_log: list[dict] = []
+        self.settle_ledger: list[dict] = []   # 结算逐笔明细（分-原因-谁给谁）
         self.multi_ron_log: list[dict] = []   # 一炮多响记录（下一局庄家判定用）
         self.over = False
         self.delta: dict[int, int] = {}
@@ -740,18 +741,20 @@ class Game:
         return callers, no_call
 
     def settle(self) -> dict[int, int]:
-        from .score import settle as _settle
+        from .score import settle_detail as _settle_detail
         pigs = self.pigs()
         callers, no_call = self.check_call() if self.is_liuju() else ({}, [])
-        delta = _settle(winners=self.win_log, kong_log=self.kong_log,
-                        pig=pigs or None,
-                        callers=callers or None, no_call=no_call,
-                        players=[{'seat': p.seat, 'won': p.won, 'missing': p.missing,
-                                  'residue': p.residue()} for p in self.players],
-                        rules=self.rules)
+        res = _settle_detail(winners=self.win_log, kong_log=self.kong_log,
+                             pig=pigs or None,
+                             callers=callers or None, no_call=no_call,
+                             players=[{'seat': p.seat, 'won': p.won, 'missing': p.missing,
+                                       'residue': p.residue()} for p in self.players],
+                             rules=self.rules)
+        delta = res['delta']
         # 零分座位也要在 delta 里：调用方直接 delta[seat] 不应 KeyError
         delta = {p.seat: int(delta.get(p.seat, 0)) for p in self.players}
         self.delta = delta
+        self.settle_ledger = list(res.get('items') or [])
         self.phase = 'settled'
         self._emit({'e': 'settle', 'delta': {str(k): v for k, v in delta.items()},
                     'pigs': pigs, 'callers': {str(k): v for k, v in callers.items()},

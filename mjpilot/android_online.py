@@ -382,6 +382,13 @@ class _Session:
             except (TypeError, ValueError):
                 continue
         no_call = {int(x) for x in (settle.get('no_call') or [])}
+        raw_players = {}
+        for rp in (g.get('players') or []):
+            if isinstance(rp, dict):
+                try:
+                    raw_players[int(rp.get('seat', 0))] = rp
+                except (TypeError, ValueError):
+                    pass
         rows = []
         for p in players:
             seat = p['seat']
@@ -397,10 +404,14 @@ class _Session:
                 desc = f'未胡·听{callers[seat]}番'
             else:
                 desc = '未胡'
+            raw = raw_players.get(seat, {})
+            hand_raw = raw.get('hand')
             rows.append({
                 'seat': seat, 'nick': p['nick'], 'delta': delta.get(seat, 0),
                 'desc': desc, 'won': bool(p.get('won')), 'melds': p['melds'],
-                'hand': [], 'missing': p['missing'],
+                'hand': [int(t) for t in hand_raw] if isinstance(hand_raw, list) else [],
+                'hand_count': int(raw.get('hand_count', p.get('hand_count', 0)) or 0),
+                'missing': p['missing'],
             })
         return {
             'delta': {str(k): v for k, v in delta.items()},
@@ -417,6 +428,8 @@ class _Session:
                       'from': -1 if w.get('from') is None else int(w['from'])}
                      for w in (settle.get('wins') or []) if isinstance(w, dict)],
             'rows': rows,
+            'ledger': [dict(it) for it in (settle.get('ledger') or [])
+                       if isinstance(it, dict)],
         }
 
     def state(self) -> dict:

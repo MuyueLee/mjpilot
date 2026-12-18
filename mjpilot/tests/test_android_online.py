@@ -130,6 +130,21 @@ class TestAndroidOnline(unittest.TestCase):
         self.assertEqual(len(settle['rows']), 4)
         self.assertLess(settle['next_dealer'], 0, '联网模式不猜下一局庄家')
         self.assertEqual(settle['totals'], st['table']['totals'])
+        # 逐笔得分明细：按座位汇总必须等于 delta；自己的手牌公开、他人隐藏但保留张数
+        self.assertIn('ledger', settle)
+        ld = {}
+        for it in settle['ledger']:
+            ld[int(it['to'])] = ld.get(int(it['to']), 0) + int(it['points'])
+            ld[int(it['from'])] = ld.get(int(it['from']), 0) - int(it['points'])
+        self.assertEqual({k: v for k, v in ld.items() if v},
+                         {int(k): int(v) for k, v in settle['delta'].items() if int(v)})
+        my_seat = st['table']['me']['seat']
+        for r in settle['rows']:
+            self.assertIn('hand_count', r)
+            if r['seat'] == my_seat:
+                self.assertEqual(r['hand_count'], len(r['hand']))
+            else:
+                self.assertEqual(r['hand'], [])
         # 再来一局：局数 +1、累计分保留
         before = list(st['table']['totals'])
         st2 = json.loads(ao.again())

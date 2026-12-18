@@ -113,6 +113,9 @@ class Table:
         for _ in range(400):
             if self.game.over:
                 break
+            # 人类已胡：剩余牌局不再一口气打完，由 ai_step 逐张推进（界面 2 倍速展示）
+            if self.game.players[0].won:
+                break
             seat = next((s for s in range(4) if self.game.actions(s)), None)
             if seat is None or seat == 0:
                 break
@@ -226,6 +229,7 @@ class Table:
             'turn': int(g.turn),
             'over': bool(g.over),
             'settled': bool(self.settled),
+            'ai_only': bool((not self.settled) and g.players[0].won and (not g.over)),
             'totals': [int(x) for x in self.totals],
             'players': players,
             'me': own,
@@ -284,6 +288,7 @@ class Table:
                             'desc': desc, 'won': bool(p['won']),
                             'melds': p['melds'],
                             'hand': [int(t) for t in sort_tiles(g.players[p['seat']].hand)],
+                            'hand_count': int(p.get('hand_count', 0)),
                             'missing': p['missing']})
             st['settle'] = {
                 'delta': {str(k): int(v) for k, v in (g.delta or {}).items()},
@@ -300,6 +305,10 @@ class Table:
                           'from': -1 if w.get('from') is None else int(w['from'])}
                          for w in g.win_log],
                 'rows': inc,
+                'ledger': [{'from': int(it['from']), 'to': int(it['to']),
+                            'points': int(it['points']), 'kind': str(it.get('kind', '')),
+                            'reason': str(it.get('reason', ''))}
+                           for it in (self.game.settle_ledger or [])],
             }
         return st
 
@@ -365,6 +374,40 @@ class Table:
         msgs = self._fmt(evs) + self._advance()
         return self._payload(msgs)
 
+    def ai_step(self) -> str:
+        """人类已胡后的逐张推进：执行电脑行动，直到出现一次可见动作或本局结束。
+
+        每次调用只推进到「一次可见事件」（出牌/碰杠/胡）就返回，Android 端用 200ms
+        定时器驱动，约 2 倍速把剩余牌局按顺序展示完，而不是一下跳到结算。
+        """
+        g = self.game
+        if g.over or self.settled:
+            return self._payload()
+        if not g.players[0].won:
+            return self._payload()
+        msgs: list[str] = []
+        visible = {'discard', 'claim', 'kong', 'kong_transfer', 'win'}
+        for _ in range(400):
+            if g.over:
+                break
+            seat = next((s for s in range(4) if g.actions(s)), None)
+            if seat is None or seat == 0:
+                break
+            try:
+                act = self.agents[seat].decide(g.view(seat))
+            except Exception as exc:                            # noqa: BLE001
+                act = {'kind': 'pass'} if 'pass' in g.actions(seat) else {
+                    'kind': 'discard',
+                    'tile': next(t for t in range(27) if g.players[seat].hand[t])}
+                msgs.append(f'电脑异常：{exc}')
+            evs = g.apply(seat, act)
+            msgs.extend(self._fmt(evs))
+            if any((e or {}).get('e') in visible for e in (evs or ())):
+                break
+        if g.over and not self.settled:
+            self._settle()
+        return self._payload(msgs)
+
     def next_round(self) -> str:
         if not self.settled:
             raise ValueError('本局还没结束')
@@ -400,6 +443,13 @@ def auto_step() -> str:
     return _TABLE.auto_step()
 
 
+def ai_step() -> str:
+    """人类已胡后：推进电脑一张牌（每次只到一次可见动作）。"""
+    if _TABLE is None:
+        raise ValueError('还没有开局')
+    return _TABLE.ai_step()
+
+
 def next_round() -> str:
     if _TABLE is None:
         raise ValueError('还没有开局')
@@ -425,6 +475,74 @@ def version() -> str:
 
 def debug_preview(kind: str = 'window') -> str:
     """开发预览：返回一份合成的状态，供 UI 检查碰/杠/胡/过 等浮层（不参与真实对局）。"""
+    if kind == 'settle':
+        # 示例局：南家（何叔）自摸清大对 3 番；随后牌墙摸完流局 → 查叫 + 退杠
+        #   东（你）缺条、未听；南（何叔）胡；西（三妹）缺万、听清一色 3 番；
+        #   北（王婶）缺万、未听（暗杠 4条），无叫退回杠分；无人花猪。
+        from .core.score import settle_detail as _settle_detail
+
+        def _m(kind_, tile, cn):
+            return {'kind': kind_, 'kind_cn': cn, 'tile': tile}
+
+        hands = {
+            0: [9, 11, 13, 15, 16, 16, 17, 20, 24, 24, 24, 26, 26],   # 13 张，未听
+            1: [9, 9, 9, 10, 10, 10, 11, 11, 11, 12, 12, 12, 13],      # 13 张 + 胡牌张 13
+            2: [0, 0, 0, 1, 2, 3, 6, 7, 8, 4],                          # 10 张 + 碰 5
+            3: [0, 4, 4, 7, 12, 12, 15, 16, 17, 17],                    # 10 张 + 暗杠 3
+        }
+        melds = {0: [], 1: [], 2: [_m('pung', 5, '碰')], 3: [_m('kong_an', 3, '暗杠')]}
+        missing = [0, 0, 2, 2]                 # 缺条 / 缺条 / 缺万 / 缺万
+        nicks = ['你', '何叔', '三妹', '王婶']
+        win_types = ['清大对', '大对子', '清一色']
+        wins = [{'seat': 1, 'tile': 13, 'types': list(win_types), 'fan': 3,
+                 'capped': 3, 'selfdraw': True, 'from': -1, 'payers': [0, 2, 3]}]
+        kong_log = [{'kind': 'kong_an', 'actor': 3, 'tile': 3,
+                     'payers': {0: 2, 1: 2, 2: 2}, 'transfer': False}]
+        callers = {2: 3}
+        no_call = [0, 3]
+        res = _settle_detail(
+            winners=wins, kong_log=kong_log, pig=None,
+            callers=callers, no_call=no_call,
+            players=[{'seat': s, 'won': s == 1, 'missing': missing[s], 'residue': 0}
+                     for s in range(4)])
+        delta = {s: int(res['delta'].get(s, 0)) for s in range(4)}
+        desc = {0: '未胡·未听', 1: '清大对 大对子 清一色 3番 自摸',
+                2: '未胡·听3番', 3: '未胡·未听'}
+        rows_ = []
+        for s in range(4):
+            rows_.append({'seat': s, 'nick': nicks[s], 'delta': delta[s],
+                          'desc': desc[s], 'won': s == 1,
+                          'melds': melds[s], 'hand': list(hands[s]),
+                          'hand_count': len(hands[s]), 'missing': missing[s]})
+        players_ = []
+        for r_ in rows_:
+            players_.append({'seat': r_['seat'], 'nick': r_['nick'],
+                             'hand_count': r_['hand_count'], 'missing': r_['missing'],
+                             'won': r_['won'],
+                             'win_tile': 13 if r_['won'] else -1,
+                             'win_from': -1,
+                             'melds': r_['melds'], 'score': r_['delta']})
+        totals = [delta[s] for s in range(4)]
+        return _json({
+            'ok': True, 'version': __version__, 'round': 3, 'dealer': 0, 'wall_left': 0,
+            'phase': 'over', 'turn': -1, 'over': True, 'settled': True,
+            'totals': totals, 'players': players_,
+            'me': {'seat': 0, 'nick': '你', 'hand_count': 13, 'missing': 0, 'residue': 0,
+                   'melds': [], 'suit_counts': [0, 7, 6]},
+            'hand': list(hands[0]), 'drawn': -1, 'actions': [], 'window': None, 'kongs': [],
+            'river': [[5, 13], [9, 20, 2], [11], [1, 18, 6]],
+            'message': '流局 · 查叫结算', 'messages': [],
+            'settle': {
+                'delta': {str(k): v for k, v in delta.items()},
+                'totals': totals, 'liuju': True, 'next_dealer': 1,
+                'pigs': [], 'callers': {'2': 3}, 'no_call': [0, 3],
+                'wins': wins, 'rows': rows_,
+                'ledger': [{'from': int(it['from']), 'to': int(it['to']),
+                            'points': int(it['points']), 'kind': str(it.get('kind', '')),
+                            'reason': str(it.get('reason', ''))}
+                           for it in (res.get('items') or [])],
+            },
+        })
     hand = [0, 3, 7, 11, 14, 18, 20, 21, 22, 23, 24, 25, 26, 13]
     players = [
         {'seat': 0, 'nick': '你', 'hand_count': 14, 'missing': 0, 'won': False,

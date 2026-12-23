@@ -1,0 +1,43 @@
+{
+ "schema": "mjpilot.vector/v1",
+ "id": "rules/score.settle_transfer_kong_on_ron",
+ "core_version": "0.7.0",
+ "rule_set": "sichuan_v7",
+ "kind": "rule",
+ "function": "settle",
+ "kwargs": {
+  "winners": [
+   {
+    "seat": 3,
+    "fan": 1
+   }
+  ],
+  "payers": [
+   0
+  ],
+  "players": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "kong_log": [
+   {
+    "kind": "kong_an",
+    "actor": 1,
+    "payers": {
+     "0": 2,
+     "2": 2
+    },
+    "transfer": true
+   }
+  ]
+ },
+ "expected": {
+  "delta": {
+   "0": -4,
+   "2": -2,
+   "3": 6
+  }
+ }
+}

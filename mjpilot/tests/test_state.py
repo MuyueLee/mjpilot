@@ -229,6 +229,132 @@ class TestView(unittest.TestCase):
             self.assertEqual(p.hand_count + p.meld_count, 14 + p.kong_count - (0 if g.turn == p.seat else 1))
 
 
+
+
+class TestClockInjection(unittest.TestCase):
+    """Game 不直接依赖 time：窗口倒计时使用注入时钟。"""
+
+    class FakeClock:
+        def __init__(self):
+            self.now = 100.0
+
+        def __call__(self):
+            return self.now
+
+    def _open(self):
+        from mjpilot.core.tiles import tid
+        g = fixed_game(['123m456m789m1p5p5p9p',
+                        '5p5p1p2p3p4p6p7p8p9p9p9p9p',
+                        '1p1p1p', '8p8p8p'])
+        clock = self.FakeClock()
+        g.clock = clock
+        g.window_seconds = 8.0
+        g.apply(0, {'kind': 'discard', 'tile': tid(1, 5)})
+        if g.phase != 'window':
+            self.skipTest('该牌无人可响应')
+        return g, clock
+
+    def test_window_deadline_and_left_use_injected_clock(self):
+        g, clock = self._open()
+        self.assertEqual(g.window_deadline, 108.0)
+        self.assertEqual(g.view(1)['window_left'], 8)
+        clock.now = 105.0
+        self.assertEqual(g.view(1)['window_left'], 3)
+
+
+
+
+class TestSaveRestore(unittest.TestCase):
+    def test_roundtrip_midgame_views_and_next_actions(self):
+        import json
+        import random
+        from mjpilot.agents.rule_ai import make_agent
+        g = Game(seed=7)
+        for _ in range(4):
+            seat = next((s for s in range(4) if 'miss' in g.actions(s)), None)
+            if seat is None:
+                break
+            g.apply(seat, {'kind': 'miss', 'suit': 0})
+        agents = {s: make_agent('normal', rng=random.Random(s)) for s in range(4)}
+        for _ in range(6):
+            if g.over:
+                break
+            seat = next((s for s in range(4) if g.actions(s)), None)
+            if seat is None:
+                break
+            g.apply(seat, agents[seat].decide(g.view(seat)))
+        data = json.loads(json.dumps(g.save_state(), ensure_ascii=False))
+        h = Game.from_state(data)
+        self.assertEqual([g.view(i) for i in range(4)], [h.view(i) for i in range(4)])
+        for _ in range(6):
+            if g.over:
+                break
+            seat = next((s for s in range(4) if g.actions(s)), None)
+            if seat is None:
+                break
+            act = agents[seat].decide(g.view(seat))
+            g.apply(seat, act)
+            h.apply(seat, act)
+        self.assertEqual([g.view(i) for i in range(4)], [h.view(i) for i in range(4)])
+
+    def test_window_remaining_uses_restore_clock(self):
+        from mjpilot.core.tiles import tid
+        class Clock:
+            def __init__(self, t):
+                self.t = t
+            def now(self):
+                return self.t
+        g = fixed_game(['123m456m789m1p5p5p9p',
+                        '5p5p1p2p3p4p6p7p8p9p9p9p9p',
+                        '1p1p1p', '8p8p8p'])
+        g.clock = Clock(100.0)
+        g.window_seconds = 8.0
+        g.apply(0, {'kind': 'discard', 'tile': tid(1, 5)})
+        if g.phase != 'window':
+            self.skipTest('该牌无人可响应')
+        data = g.save_state()
+        h = Game.from_state(data, clock=Clock(200.0))
+        self.assertEqual(h.view(1)['window_left'], 8)
+        self.assertAlmostEqual(h.window_deadline, 208.0)
+
+
+
+
+    def test_twenty_midgames_roundtrip(self):
+        import json
+        import random
+        from mjpilot.agents.rule_ai import RuleAI
+        for seed in range(1, 21):
+            g = Game(seed=seed)
+            for _ in range(4):
+                seat = next((s for s in range(4) if 'miss' in g.actions(s)), None)
+                if seat is None:
+                    break
+                g.apply(seat, {'kind': 'miss', 'suit': seed % 3})
+            agent = RuleAI('normal', rng=random.Random(seed))
+            for _ in range(5):
+                seat = next((s for s in range(4) if g.actions(s)), None)
+                if seat is None or g.over:
+                    break
+                g.apply(seat, agent.decide(g.view(seat)))
+            h = Game.from_state(json.loads(json.dumps(g.save_state(), ensure_ascii=False)))
+            self.assertEqual([g.view(i) for i in range(4)], [h.view(i) for i in range(4)], seed)
+
+
+
+
+    def test_restore_keeps_meld_objects(self):
+        import json
+        g = fixed_game(['123m456m789m1p5p5p9p',
+                        '5p5p1p2p3p4p6p7p8p9p9p9p9p',
+                        '1p1p1p', '8p8p8p'])
+        g.players[0].melds.append(Meld('pung', tid(1, 1), 1))
+        h = Game.from_state(json.loads(json.dumps(g.save_state(), ensure_ascii=False)))
+        self.assertIsInstance(h.players[0].melds[0], Meld)
+        self.assertEqual(h.players[0].melds[0].size, 3)
+        self.assertIn('players', h.view(0))
+
+
 class TestSettle(unittest.TestCase):
     def test_zero_sum(self):
         from mjpilot.agents.rule_ai import make_agent

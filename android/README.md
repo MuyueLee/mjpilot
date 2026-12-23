@@ -95,12 +95,13 @@ android/
 
 ```bash
 cd android
-./build.sh release        # 产物：dist/mjpilot-android-0.6.2-android.18-release.apk
+./build.sh release        # 产物：dist/mjpilot-android-0.7.0-android.1-release.apk
 ./build.sh                # debug 包
 ```
 
-`build.sh` 会先执行 `sync_python.sh`（复制 `mjpilot/{__init__,android_bridge}.py`、
-`core/`、`agents/` 到 `app/src/main/python/mjpilot/`），再调用 Gradle。
+`build.sh` 会先执行 `sync_python.sh`（复制 `mjpilot/__init__.py`、`android_bridge.py`、
+`android_online.py`、`contract.py`、`core/`、`agents/`、`net/`、`bridge/`、`platform/`、`store/`，
+并把 `tests/vectors` 复制为 Android assets），再调用 Gradle。
 **改了 Python 内核后必须重新构建**，否则 APK 里还是旧代码。
 
 架构：**arm64-v8a**（真机）与 **x86_64**（模拟器）。

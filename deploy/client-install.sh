@@ -26,7 +26,7 @@ for a in "\$@"; do case "\$a" in -*) ;; *) first="\$a"; break ;; esac; done
 if [ "\$first" = "serve" ]; then
   exec python3 -m mjpilot "\$@"
 fi
-exec python3 -m mjpilot --auto-log "\$@"
+exec python3 -m mjpilot --auto-log "" "\$@"
 EOF
 
 echo "已安装：$PREFIX/bin/mjpilot"

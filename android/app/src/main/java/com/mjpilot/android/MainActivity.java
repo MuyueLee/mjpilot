@@ -3,6 +3,7 @@ package com.mjpilot.android;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,6 +15,11 @@ import android.widget.LinearLayout;
 import com.chaquo.python.android.PyApplication;
 
 import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 
 /** 单 Activity：主页 / 牌桌 / 结算都在 GameView 里自绘。 */
 public class MainActivity extends Activity implements GameView.Listener {
@@ -28,6 +34,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     private boolean exchangeThree = false;
     private boolean busy = false;
     private boolean onlineMode = false;
+    private boolean previewMode = false;
     private boolean pollScheduled = false;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final Runnable pollTick = new Runnable() {
@@ -92,14 +99,66 @@ public class MainActivity extends Activity implements GameView.Listener {
         view.setAiLevelName(LEVEL_NAMES[aiLevel]);
         view.setExchangeThree(exchangeThree);
         setContentView(view);
+        previewMode = BuildConfig.DEBUG && getIntent().getBooleanExtra("preview", false);
         bridge = new BridgeClient();
-        if (BuildConfig.DEBUG && getIntent().getBooleanExtra("preview", false)) {
+        if (previewMode) {
             String pkind = getIntent().getStringExtra("pkind");
             if (pkind == null || pkind.isEmpty()) pkind = "window";
             bridge.call("debug_preview", new BridgeClient.Callback() {
                 @Override public void onState(JSONObject st) { done(st); }
                 @Override public void onError(String msg) { failed(msg); }
             }, pkind);
+        }
+        if (BuildConfig.DEBUG && getIntent().getBooleanExtra("selftest", false)) {
+            String vectorsDir = getIntent().getStringExtra("vectors_dir");
+            if (vectorsDir == null || vectorsDir.isEmpty()) {
+                File dir = new File(getFilesDir(), "vectors");
+                copyAssetTree("vectors", dir);
+                vectorsDir = dir.getAbsolutePath();
+            }
+            final String vd = vectorsDir;
+            bridge.call("selftest", new BridgeClient.Callback() {
+                @Override public void onState(JSONObject st) {
+                    busy = false;
+                    view.setBusy(false);
+                    if (gameLog != null) gameLog.log("SELFTEST", st.toString());
+                    boolean ok = st.optBoolean("ok", false);
+                    view.flash(ok ? "契约自检通过：" + st.optInt("passed")
+                            : "契约自检失败：" + st.optInt("failed"));
+                }
+                @Override public void onError(String msg) {
+                    busy = false;
+                    view.setBusy(false);
+                    if (gameLog != null) gameLog.log("SELFTEST_ERROR", "dir=" + vd + " " + msg);
+                    view.flash("契约自检异常：" + msg);
+                }
+            }, vd);
+        }
+    }
+
+    /** 把 APK assets 里的契约向量复制到内部可读目录（debug selftest 用）。 */
+    private void copyAssetTree(String assetPath, File dest) {
+        AssetManager am = getAssets();
+        try {
+            String[] names = am.list(assetPath);
+            if (names == null) return;
+            if (!dest.exists()) dest.mkdirs();
+            for (String name : names) {
+                String childPath = assetPath + "/" + name;
+                File out = new File(dest, name);
+                try (InputStream in = am.open(childPath)) {
+                    File parent = out.getParentFile();
+                    if (parent != null) parent.mkdirs();
+                    try (FileOutputStream fos = new FileOutputStream(out)) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                    }
+                } catch (IOException maybeDir) {
+                    copyAssetTree(childPath, out);
+                }
+            }
+        } catch (IOException ignored) {
         }
     }
 
@@ -158,6 +217,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override
     public void onAction(String kind, int tile, int suit) {
         if (busy) return;
+        if (previewMode && "pass".equals(kind)) return;  // 预览倒计时没有真实牌桌，不发送 pass
         if (gameLog != null) {
             gameLog.log("ACTION", "name=" + kind + " tile=" + tile + " suit=" + suit
                     + " online=" + onlineMode);

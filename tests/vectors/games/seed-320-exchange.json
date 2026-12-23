@@ -1,0 +1,470 @@
+{
+ "schema": "mjpilot.vector/v1",
+ "id": "games/seed-320-exchange",
+ "core_version": "0.7.0",
+ "rule_set": "sichuan_v7",
+ "rng_version": "python3.12-random",
+ "kind": "game",
+ "input": {
+  "seed": 320,
+  "rules": {
+   "cap_fan": 3,
+   "pig_points": 8,
+   "multi_ron": true,
+   "check_call": true,
+   "rob_kong": true,
+   "kong_add": 1,
+   "kong_an": 2,
+   "kong_direct": 2,
+   "selfdraw_bonus": 1,
+   "exchange_three": true,
+   "seat_count": 4
+  }
+ },
+ "actions": [
+  {
+   "seat": 0,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     7,
+     2,
+     0
+    ]
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     25,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     0,
+     6,
+     6
+    ]
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     11,
+     11,
+     16
+    ]
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "miss",
+    "suit": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "miss",
+    "suit": 2
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "miss",
+    "suit": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "miss",
+    "suit": 1
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 1,
+    "index": 1,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 18,
+    "index": 18,
+    "pos": 13
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "discard",
+    "tile": 8,
+    "index": 8,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 10,
+    "index": 10,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 20,
+    "index": 20,
+    "pos": 9
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 0,
+    "index": 0,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "discard",
+    "tile": 21,
+    "index": 21,
+    "pos": 6
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 17,
+    "index": 17,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 26,
+    "index": 26,
+    "pos": 13
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "win",
+    "tile": 26
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 22,
+    "index": 22,
+    "pos": 11
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 10,
+    "index": 10,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "pung",
+    "tile": 10
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 7,
+    "index": 7,
+    "pos": 5
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 6,
+    "index": 6,
+    "pos": 5
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 23,
+    "index": 23,
+    "pos": 11
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 0,
+    "index": 0,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 17,
+    "index": 17,
+    "pos": 9
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 17,
+    "index": 17,
+    "pos": 7
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 18,
+    "index": 18,
+    "pos": 10
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 8,
+    "index": 8,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 16,
+    "index": 16,
+    "pos": 6
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "win",
+    "tile": 16
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 9,
+    "index": 9,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 7,
+    "index": 7,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 9,
+    "index": 9,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 7,
+    "index": 7,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 19,
+    "index": 19,
+    "pos": 9
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 1,
+    "index": 1,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 7,
+    "index": 7,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 1,
+    "index": 1,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 13,
+    "index": 13,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "win",
+    "tile": 13
+   }
+  }
+ ],
+ "expected": {
+  "over": true,
+  "liuju": false,
+  "delta": [
+   -1,
+   1,
+   1,
+   -1
+  ],
+  "win_log": [
+   {
+    "seat": 2,
+    "tile": 26,
+    "from": 0,
+    "selfdraw": false,
+    "fan": 0,
+    "capped": 0,
+    "types": [
+     "平胡"
+    ],
+    "roots": 0,
+    "payers": [
+     0
+    ]
+   },
+   {
+    "seat": 1,
+    "tile": 16,
+    "from": 0,
+    "selfdraw": false,
+    "fan": 0,
+    "capped": 0,
+    "types": [
+     "平胡"
+    ],
+    "roots": 0,
+    "payers": [
+     0
+    ]
+   },
+   {
+    "seat": 0,
+    "tile": 13,
+    "from": 3,
+    "selfdraw": false,
+    "fan": 0,
+    "capped": 0,
+    "types": [
+     "平胡"
+    ],
+    "roots": 0,
+    "payers": [
+     3
+    ]
+   }
+  ],
+  "settle_ledger": [
+   {
+    "from": 0,
+    "to": 2,
+    "points": 1,
+    "kind": "win",
+    "reason": "点炮 · 平胡 0番"
+   },
+   {
+    "from": 0,
+    "to": 1,
+    "points": 1,
+    "kind": "win",
+    "reason": "点炮 · 平胡 0番"
+   },
+   {
+    "from": 3,
+    "to": 0,
+    "points": 1,
+    "kind": "win",
+    "reason": "点炮 · 平胡 0番"
+   }
+  ],
+  "pigs": [],
+  "callers": {},
+  "no_call": []
+ }
+}

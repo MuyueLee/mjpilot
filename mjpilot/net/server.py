@@ -581,7 +581,8 @@ class Server:
         if key not in agents:
             seed = getattr(room, 'seed', 0) or 0
             agents[key] = make_agent(getattr(self, 'ai_level', 'normal'),
-                                     rng=random.Random(seed * 31 + seat))
+                                     rng=random.Random(seed * 31 + seat),
+                                     clock=self.clock)
         return agents[key]
 
     async def _window_timeout(self, room: Room) -> None:
@@ -1138,11 +1139,15 @@ class Server:
         try:
             rules = room.rules if room is not None and room.rules is not None else self.rules
             try:
-                return self._game_factory(seed, rules, room)
+                game = self._game_factory(seed, rules, room)
             except TypeError:
-                return self._game_factory(seed, rules)
+                game = self._game_factory(seed, rules)
         except ImportError as exc:
             raise Err('E_NO_CORE', f'缺少 core.state.Game: {exc}') from None
+        # 让核心与服务器/测试使用同一个时钟（Game 构造默认是进程系统时钟）。
+        if hasattr(game, 'clock'):
+            game.clock = self.clock
+        return game
 
     @staticmethod
     def _default_game(seed: int, rules, room=None):

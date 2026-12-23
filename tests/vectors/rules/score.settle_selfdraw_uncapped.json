@@ -1,0 +1,34 @@
+{
+ "schema": "mjpilot.vector/v1",
+ "id": "rules/score.settle_selfdraw_uncapped",
+ "core_version": "0.7.0",
+ "rule_set": "sichuan_v7",
+ "kind": "rule",
+ "function": "settle",
+ "kwargs": {
+  "winners": [
+   {
+    "seat": 0,
+    "fan": 0,
+    "selfdraw": true
+   }
+  ],
+  "players": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "rules": {
+   "cap_fan": 0
+  }
+ },
+ "expected": {
+  "delta": {
+   "0": 6,
+   "1": -2,
+   "2": -2,
+   "3": -2
+  }
+ }
+}

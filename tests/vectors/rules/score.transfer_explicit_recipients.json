@@ -1,0 +1,35 @@
+{
+ "schema": "mjpilot.vector/v1",
+ "id": "rules/score.transfer_explicit_recipients",
+ "core_version": "0.7.0",
+ "rule_set": "sichuan_v7",
+ "kind": "rule",
+ "function": "transfer_kong",
+ "args": [
+  [
+   {
+    "kind": "kong_direct",
+    "actor": 0,
+    "payers": {
+     "2": 2
+    },
+    "transfer": true,
+    "to": [
+     2
+    ]
+   }
+  ],
+  1,
+  [
+   1,
+   2,
+   3
+  ]
+ ],
+ "expected": {
+  "delta": {
+   "0": -2,
+   "2": 2
+  }
+ }
+}

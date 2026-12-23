@@ -29,10 +29,10 @@ from __future__ import annotations
 
 import logging
 import random
-import time
 from collections import Counter
 
 from ..core.tiles import TILE_TYPES, rank, suit
+from ..core.clock import default_clock, read_clock
 from .styles import StyleSpec, resolve as resolve_style
 from .waits import classify as classify_wait, direction_health
 from .opponents import read_all as read_opponents, tile_risk
@@ -391,8 +391,9 @@ class RuleAI:
 
     def __init__(self, level: str = 'normal', rng: random.Random | None = None,
                  budget: float | None = None, style=None,
-                 ev_params: dict | None = None) -> None:
+                 ev_params: dict | None = None, clock=None) -> None:
         self.level = normalize_level(level)
+        self.clock = clock if clock is not None else default_clock()
         self.budget = float(BUDGETS[self.level] if budget is None else budget)
         self.rng = rng if rng is not None else random.Random()
         self.style_spec: StyleSpec = resolve_style(DEFAULT_STYLE if style is None else style)
@@ -425,7 +426,7 @@ class RuleAI:
     # -- 公共接口 ---------------------------------------------------------
     def decide(self, view: View) -> Action:
         """按该座位可见信息返回动作 dict（托管与人类同源，见 design/05 §4）。"""
-        started = time.perf_counter()
+        started = read_clock(self.clock)
         self.stats['calls'] += 1
         self._deadline = started + self.budget
         self._memo = {}
@@ -433,7 +434,7 @@ class RuleAI:
         safe = self._view
         try:
             action = self._dispatch(safe, actions_of(safe))
-            if time.perf_counter() > self._deadline:
+            if read_clock(self.clock) > self._deadline:
                 raise _Budget('决策超预算')
             return action
         except _Budget:
@@ -1221,17 +1222,17 @@ class RuleAI:
         return self._first_legal(kinds, view)
 
     def _over(self) -> bool:
-        return time.perf_counter() > self._deadline
+        return read_clock(self.clock) > self._deadline
 
 
 def make_agent(level: str = 'normal', rng: random.Random | None = None,
-               style=None, ev_params: dict | None = None) -> RuleAI:
+               style=None, ev_params: dict | None = None, clock=None) -> RuleAI:
     """按档位 + 风格造代理（design/05 §4：托管统一走该入口）。
 
     传 ``rng`` 可让该座位的随机决策与风格参数可复现（档案走这一条）；
     不传 ``style`` 时是 ``efficiency``（牌效率贪心，v0.2.x 行为）。
     """
-    return RuleAI(level, rng=rng, style=style, ev_params=ev_params)
+    return RuleAI(level, rng=rng, style=style, ev_params=ev_params, clock=clock)
 
 
 def quality(view: View, hand: list[int] | None = None) -> int:

@@ -1,0 +1,711 @@
+{
+ "schema": "mjpilot.vector/v1",
+ "id": "games/seed-305-exchange",
+ "core_version": "0.7.0",
+ "rule_set": "sichuan_v7",
+ "rng_version": "python3.12-random",
+ "kind": "game",
+ "input": {
+  "seed": 305,
+  "rules": {
+   "cap_fan": 3,
+   "pig_points": 8,
+   "multi_ron": true,
+   "check_call": true,
+   "rob_kong": true,
+   "kong_add": 1,
+   "kong_an": 2,
+   "kong_direct": 2,
+   "selfdraw_bonus": 1,
+   "exchange_three": true,
+   "seat_count": 4
+  }
+ },
+ "actions": [
+  {
+   "seat": 0,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     1,
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     1,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     19,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "exchange",
+    "tiles": [
+     15,
+     17,
+     11
+    ]
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "miss",
+    "suit": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "miss",
+    "suit": 0
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "miss",
+    "suit": 1
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "miss",
+    "suit": 1
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 6,
+    "index": 6,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 5,
+    "index": 5,
+    "pos": 2
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "discard",
+    "tile": 10,
+    "index": 10,
+    "pos": 11
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 10,
+    "index": 10,
+    "pos": 5
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 9,
+    "index": 9,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 1,
+    "index": 1,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "discard",
+    "tile": 13,
+    "index": 13,
+    "pos": 11
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 13,
+    "index": 13,
+    "pos": 5
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 11,
+    "index": 11,
+    "pos": 1
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 1,
+    "index": 1,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "discard",
+    "tile": 1,
+    "index": 1,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 14,
+    "index": 14,
+    "pos": 5
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 12,
+    "index": 12,
+    "pos": 2
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 0,
+    "index": 0,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 2,
+   "action": {
+    "kind": "win"
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 0,
+    "index": 0,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 19,
+    "index": 19,
+    "pos": 10
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 6,
+    "index": 6,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 9,
+    "index": 9,
+    "pos": 4
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 15,
+    "index": 15,
+    "pos": 4
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 9,
+    "index": 9,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 8,
+    "index": 8,
+    "pos": 3
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 19,
+    "index": 19,
+    "pos": 10
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 0,
+    "index": 0,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 2,
+    "index": 2,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 7,
+    "index": 7,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 15,
+    "index": 15,
+    "pos": 3
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 9,
+    "index": 9,
+    "pos": 3
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 6,
+    "index": 6,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 0,
+    "index": 0,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 4,
+    "index": 4,
+    "pos": 1
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 15,
+    "index": 15,
+    "pos": 5
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 14,
+    "index": 14,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 5,
+    "index": 5,
+    "pos": 2
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 2,
+    "index": 2,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 1,
+    "index": 1,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "discard",
+    "tile": 11,
+    "index": 11,
+    "pos": 3
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "pung",
+    "tile": 11
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 10,
+    "index": 10,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 17,
+    "index": 17,
+    "pos": 5
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "pung",
+    "tile": 17
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 18,
+    "index": 18,
+    "pos": 2
+   }
+  },
+  {
+   "seat": 3,
+   "action": {
+    "kind": "win",
+    "tile": 18
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 25,
+    "index": 25,
+    "pos": 7
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 4,
+    "index": 4,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 16,
+    "index": 16,
+    "pos": 2
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "kong_direct",
+    "tile": 16
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 25,
+    "index": 25,
+    "pos": 8
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 12,
+    "index": 12,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 3,
+    "index": 3,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 25,
+    "index": 25,
+    "pos": 7
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 20,
+    "index": 20,
+    "pos": 3
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 10,
+    "index": 10,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 18,
+    "index": 18,
+    "pos": 2
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "pung",
+    "tile": 18
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "discard",
+    "tile": 12,
+    "index": 12,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 1,
+   "action": {
+    "kind": "discard",
+    "tile": 13,
+    "index": 13,
+    "pos": 0
+   }
+  },
+  {
+   "seat": 0,
+   "action": {
+    "kind": "win",
+    "tile": 13
+   }
+  }
+ ],
+ "expected": {
+  "over": true,
+  "liuju": false,
+  "delta": [
+   -4,
+   -1,
+   6,
+   -1
+  ],
+  "win_log": [
+   {
+    "seat": 2,
+    "tile": 22,
+    "from": null,
+    "selfdraw": true,
+    "fan": 0,
+    "capped": 0,
+    "types": [
+     "平胡"
+    ],
+    "roots": 0,
+    "payers": [
+     0,
+     1,
+     3
+    ]
+   },
+   {
+    "seat": 3,
+    "tile": 18,
+    "from": 0,
+    "selfdraw": false,
+    "fan": 0,
+    "capped": 0,
+    "types": [
+     "平胡"
+    ],
+    "roots": 0,
+    "payers": [
+     0
+    ]
+   },
+   {
+    "seat": 0,
+    "tile": 13,
+    "from": 1,
+    "selfdraw": false,
+    "fan": 0,
+    "capped": 0,
+    "types": [
+     "平胡"
+    ],
+    "roots": 0,
+    "payers": [
+     1
+    ]
+   }
+  ],
+  "settle_ledger": [
+   {
+    "from": 0,
+    "to": 1,
+    "points": 2,
+    "kind": "kong",
+    "reason": "点杠"
+   },
+   {
+    "from": 0,
+    "to": 2,
+    "points": 2,
+    "kind": "win",
+    "reason": "自摸 · 平胡 0番"
+   },
+   {
+    "from": 1,
+    "to": 2,
+    "points": 2,
+    "kind": "win",
+    "reason": "自摸 · 平胡 0番"
+   },
+   {
+    "from": 3,
+    "to": 2,
+    "points": 2,
+    "kind": "win",
+    "reason": "自摸 · 平胡 0番"
+   },
+   {
+    "from": 0,
+    "to": 3,
+    "points": 1,
+    "kind": "win",
+    "reason": "点炮 · 平胡 0番"
+   },
+   {
+    "from": 1,
+    "to": 0,
+    "points": 1,
+    "kind": "win",
+    "reason": "点炮 · 平胡 0番"
+   }
+  ],
+  "pigs": [],
+  "callers": {},
+  "no_call": []
+ }
+}

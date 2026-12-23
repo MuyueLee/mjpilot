@@ -237,7 +237,8 @@ def _solo_opponents(args, seed: int):
     `--ai-style random` 会无视档案里的模板，每个座位现抽一个已注册模板。
     档案不可用（目录只读、池子空）时回落到「三台固定电脑」，不影响开局。
     """
-    from ..agents.profiles import ensure_profiles, pick_profiles
+    from ..store.profiles import ensure_profiles
+    from ..agents.profiles import pick_profiles
     from ..agents.rule_ai import make_agent
     from ..agents.styles import names as style_names
 
@@ -296,7 +297,8 @@ def _round_log_path(base: str | None, round_no: int) -> str | None:
 def run_solo(args, rules=DEFAULT_RULES):
     from ..core.state import Game
     from ..core.rotation import next_dealer
-    from ..agents.profiles import record_result, ensure_profiles, roster_text
+    from ..store.profiles import record_result, ensure_profiles
+    from ..agents.profiles import roster_text
     base_seed = args.seed if args.seed is not None else random.randrange(1 << 30)
 
     if getattr(args, 'ai_roster', False):              # --ai-roster：只看档案池

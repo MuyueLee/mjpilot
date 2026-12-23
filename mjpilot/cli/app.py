@@ -78,6 +78,9 @@ def build_parser():
     c.add_argument('--nick', default=None)
     r = sub.add_parser('replay', parents=[common], help='回放对局')
     r.add_argument('game_id')
+    v = sub.add_parser('vectors', parents=[common], help='运行跨平台契约测试向量')
+    v.add_argument('--vectors-dir', default=None, help='向量目录（默认 tests/vectors）')
+    v.add_argument('--filter', default='', help='只跑 id 含该子串的向量')
     return p
 
 def default_log_dir() -> str:
@@ -144,6 +147,14 @@ def main(argv=None):
                   'mjpilot serve --host 0.0.0.0 --port 9700')
             return 2
         return run_solo(args, rules)
+    if args.cmd == 'vectors':
+        from ..contract import main as vectors_main
+        argv2 = []
+        if getattr(args, 'vectors_dir', None):
+            argv2 += ['--dir', args.vectors_dir]
+        if getattr(args, 'filter', ''):
+            argv2 += ['--filter', args.filter]
+        return vectors_main(argv2)
     if args.cmd == 'solo':
         from .solo import run_solo
         return run_solo(args, rules)

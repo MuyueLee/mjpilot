@@ -11,15 +11,15 @@ trap 'rm -rf "$WORK"' EXIT
 
 SERVER_MODULES=(
   "mjpilot/__init__.py" "mjpilot/__main__.py" "mjpilot/rules.yaml"
-  "mjpilot/core" "mjpilot/net" "mjpilot/agents"
+  "mjpilot/core" "mjpilot/net" "mjpilot/agents" "mjpilot/platform"
   "mjpilot/cli/__init__.py" "mjpilot/cli/app.py" \
   "mjpilot/cli/tty.py" "mjpilot/cli/color.py" \
-  "mjpilot/replay_report.py"
+  "mjpilot/contract.py" "mjpilot/replay_report.py"
 )
 CLIENT_MODULES=(
   "mjpilot/__init__.py" "mjpilot/__main__.py" "mjpilot/rules.yaml"
-  "mjpilot/core" "mjpilot/net" "mjpilot/agents" "mjpilot/cli" "mjpilot/store"
-  "mjpilot/replay_report.py"
+  "mjpilot/core" "mjpilot/net" "mjpilot/agents" "mjpilot/cli" "mjpilot/store" "mjpilot/platform" "mjpilot/bridge"
+  "mjpilot/contract.py" "mjpilot/replay_report.py"
 )
 
 copy_tree() {
@@ -34,7 +34,16 @@ copy_tree() {
 
 write_launcher() {
   local path="$1" name="$2" cmd="$3"
-  cat > "$path" <<EOF
+  if [ -n "$cmd" ]; then
+    cat > "$path" <<EOF
+#!/usr/bin/env bash
+PREFIX="\${MJPILOT_PREFIX:-\$(cd "\$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)}"
+export PYTHONPATH="\$PREFIX/lib\${PYTHONPATH:+:\$PYTHONPATH}"
+# 专用启动器：服务入口，日志交 systemd/journald，不附带 auto-log 参数。
+exec python3 -m mjpilot $cmd "\$@"
+EOF
+  else
+    cat > "$path" <<EOF
 #!/usr/bin/env bash
 PREFIX="\${MJPILOT_PREFIX:-\$(cd "\$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)}"
 export PYTHONPATH="\$PREFIX/lib\${PYTHONPATH:+:\$PYTHONPATH}"
@@ -42,17 +51,18 @@ export PYTHONPATH="\$PREFIX/lib\${PYTHONPATH:+:\$PYTHONPATH}"
 first=""
 for a in "\$@"; do case "\$a" in -*) ;; *) first="\$a"; break ;; esac; done
 if [ "\$first" = "serve" ]; then
-  exec python3 -m mjpilot $cmd "\$@"
+  exec python3 -m mjpilot serve "\$@"
 fi
-exec python3 -m mjpilot --auto-log $cmd "\$@"
+exec python3 -m mjpilot --auto-log= "\$@"
 EOF
+  fi
   chmod +x "$path"
 }
-
 # ---------------- server ----------------
 S="$WORK/server/mjpilot-server-$VER"
 mkdir -p "$S"
 copy_tree "$S" "${SERVER_MODULES[@]}"
+cp -r "$ROOT/tests/vectors" "$S/mjpilot/vectors"
 mkdir -p "$S/bin" "$S/deploy"
 write_launcher "$S/bin/mjpilot-serve" serve "serve"
 cat > "$S/bin/mjpilot-ctl" <<'EOF'
@@ -138,6 +148,7 @@ tar czf "$OUT/mjpilot-server-$VER.tar.gz" -C "$WORK/server" "mjpilot-server-$VER
 C="$WORK/client/mjpilot-client-$VER"
 mkdir -p "$C"
 copy_tree "$C" "${CLIENT_MODULES[@]}"
+cp -r "$ROOT/tests/vectors" "$C/mjpilot/vectors"
 mkdir -p "$C/bin"
 write_launcher "$C/bin/mjpilot" "" ""
 cp "$ROOT/deploy/client-install.sh" "$C/install.sh"
@@ -173,6 +184,7 @@ tar czf "$OUT/mjpilot-client-$VER.tar.gz" -C "$WORK/client" "mjpilot-client-$VER
 W="$WORK/win/mjpilot-client-$VER-win"
 mkdir -p "$W"
 copy_tree "$W" "${CLIENT_MODULES[@]}"
+cp -r "$ROOT/tests/vectors" "$W/mjpilot/vectors"
 mkdir -p "$W/win"
 cp "$ROOT/deploy/win/"* "$W/win/"
 cp "$ROOT/deploy/win/README.txt" "$W/README.txt"

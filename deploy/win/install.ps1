@@ -36,7 +36,7 @@ set "PYTHONPATH=$Prefix\lib;%PYTHONPATH%"
 chcp 65001 >nul 2>&1
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
-set "MJ_AUTOLOG=--auto-log"
+set "MJ_AUTOLOG=--auto-log="
 if /I "%~1"=="serve" set "MJ_AUTOLOG="
 where py >nul 2>&1 && (py -3 -c "import sys;sys.exit(0 if sys.version_info>=(3,10) else 1)" >nul 2>&1 && (py -3 -m mjpilot %MJ_AUTOLOG% %* & exit /b %errorlevel%))
 python -c "import sys;sys.exit(0 if sys.version_info>=(3,10) else 1)" >nul 2>&1 && (python -m mjpilot %MJ_AUTOLOG% %* & exit /b %errorlevel%))

@@ -147,6 +147,41 @@ class TestLauncherAutoLog(unittest.TestCase):
                       'bat 启动器要跳过 serve')
         self.assertIn('MJ_AUTOLOG', ls['win_installed'], '安装生成的 bat 也要带日志')
 
+    def test_launcher_does_not_swallow_subcommand(self):
+        ls = self._launchers()
+        if 'linux' not in ls:
+            self.skipTest('尚未打包 dist/')
+        self.assertIn('--auto-log=', ls['linux'])
+        self.assertIn('--auto-log=', ls['win'])
+        self.assertIn('--auto-log=', ls['win_installed'])
+
+    def test_server_launcher_runs_serve_without_autolog(self):
+        if not _have(SERVER_PKG):
+            self.skipTest('尚未打包 dist/')
+        import tarfile
+        with tarfile.open(SERVER_PKG) as tf:
+            for m in tf.getmembers():
+                if m.name.endswith('/bin/mjpilot-serve'):
+                    text = tf.extractfile(m).read().decode()
+                    self.assertIn('exec python3 -m mjpilot serve', text)
+                    self.assertNotIn('--auto-log', text)
+                    return
+        self.fail('服务端包缺少 mjpilot-serve 启动器')
+
+    def test_client_package_contains_vectors(self):
+        if not _have(CLIENT_PKG):
+            self.skipTest('尚未打包 dist/')
+        import tarfile
+        with tarfile.open(CLIENT_PKG) as tf:
+            names = tf.getnames()
+        self.assertTrue(any(n.endswith('/mjpilot/vectors/schema.json') for n in names))
+        win = os.path.join(ROOT, 'dist', f'mjpilot-client-{VER}-win.zip')
+        if os.path.exists(win):
+            import zipfile
+            with zipfile.ZipFile(win) as zf:
+                wnames = zf.namelist()
+            self.assertTrue(any(n.endswith('/mjpilot/vectors/schema.json') for n in wnames))
+
     def test_bat_stays_ascii_crlf(self):
         b = open(os.path.join(ROOT, 'deploy', 'win', 'mjpilot.bat'), 'rb').read()
         self.assertTrue(all(x < 128 for x in b), 'bat 必须纯 ASCII')

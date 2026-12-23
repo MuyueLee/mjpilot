@@ -626,5 +626,22 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(tname(tid(1, 5)), '5筒')
 
 
+class TestRulesAiClock(unittest.TestCase):
+    def test_decide_budget_uses_injected_clock(self):
+        class FakeClock:
+            def __init__(self):
+                self.value = 0.0
+
+            def now(self):
+                return self.value
+
+        clock = FakeClock()
+        agent = RuleAI('normal', clock=clock)
+        agent._deadline = 1.0
+        self.assertFalse(agent._over())
+        clock.value = 1.5
+        self.assertTrue(agent._over())
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

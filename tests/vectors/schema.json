@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mjpilot contract vector",
+  "type": "object",
+  "required": ["schema", "id", "kind", "expected"],
+  "properties": {
+    "schema": {"const": "mjpilot.vector/v1"},
+    "id": {"type": "string"},
+    "core_version": {"type": "string"},
+    "rule_set": {"type": "string"},
+    "rng_version": {"type": "string"},
+    "kind": {"enum": ["game", "rule"]},
+    "input": {"type": "object"},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["seat", "action"],
+        "properties": {
+          "seat": {"type": "integer"},
+          "action": {"type": "object"}
+        }
+      }
+    },
+    "function": {"type": "string"},
+    "args": {"type": "array"},
+    "kwargs": {"type": "object"},
+    "expected": {"type": "object"}
+  }
+}

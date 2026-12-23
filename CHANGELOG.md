@@ -3,6 +3,39 @@
 > 本文件由 `tools/changelog.py render` 从 `changelog.jsonl` 生成，**不要手改**。
 > 新增条目：`python3 tools/changelog.py add --kind fix --area <模块> --severity <级别> --summary "..."`
 
+## v0.7.0 — 2026-12-23
+
+共 5 条。
+
+### 新增（added）
+
+- `test/vectors` `medium` 新增53条跨平台契约向量、向量runner与1000局随机不变量检查
+  - tests/vectors包含50条完整牌局动作向量（含杠上炮、流局、花猪、换三张等）与3条计分规则向量；runner支持game/rule、schema校验、零匹配失败、逐条容错；CLI新增mjpilot vectors；Android debug通过同一runner；tools/fuzz_games.py完成1000局不变量检查。
+  - 文件：`tests/vectors/README.md`、`tests/vectors/schema.json`、`tests/run_vectors.py`、`mjpilot/contract.py`、`mjpilot/tests/test_vectors.py`、`mjpilot/tests/test_fuzz_smoke.py`、`tools/export_vectors.py`、`tools/fuzz_games.py`、`mjpilot/cli/app.py`
+  - 测试：`mjpilot/tests/test_vectors.py`、`mjpilot/tests/test_fuzz_smoke.py`
+
+### 变更（changed）
+
+- `core/arch` `high` 核心时钟/RNG/档案I/O边界与Game/Table完整状态恢复
+  - Game与RuleAI通过可注入Clock读取时间；Game支持显式rng；agents.profiles只保留模型/逻辑，文件I/O移到store.profiles；新增Game.save_state/from_state（副露重建为Meld对象、窗口剩余时间跨进程恢复）与Table.save_state/from_state/save_session/load_session（含档案、AI RNG/风格参数）；Server把注入时钟传给游戏与AI。核心静态边界测试防止回退。
+  - 文件：`mjpilot/core/clock.py`、`mjpilot/platform/clock.py`、`mjpilot/core/state.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/agents/profiles.py`、`mjpilot/store/profiles.py`、`mjpilot/net/server.py`、`mjpilot/__init__.py`
+  - 测试：`mjpilot/tests/test_core_boundary.py`、`mjpilot/tests/test_state.py`、`mjpilot/tests/test_agents.py`
+- `bridge/contract` `high` 抽出mjpilot.bridge通用契约与Android兼容壳，桥接自检覆盖真实Table
+  - 新增mjpilot/bridge（mobile-view/v1，contract_version/core_version）；android_bridge.py改为兼容shim；debug_preview移出生产bridge；Android debug selftest在APK内运行向量并实际走Table create/auto_step/state/save/load；向量作为Android assets随APK打包并复制到内部目录，无需外部推送。
+  - 文件：`mjpilot/bridge/__init__.py`、`mjpilot/bridge/session.py`、`mjpilot/bridge/debug_preview.py`、`mjpilot/android_bridge.py`、`mjpilot/contract.py`、`android/sync_python.sh`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`
+  - 测试：`mjpilot/tests/test_bridge_contract.py`、`mjpilot/tests/test_android_bridge.py`
+
+### 修复（fixed）
+
+- `deploy/cli` `high` 修复--auto-log吞子命令与serve启动器自动日志豁免，发行包自带向量
+  - CLI/Windows启动器改用--auto-log=，不再把vectors/solo等子命令当作日志目录；专用mjpilot-serve直接exec serve，不附带auto-log；client/server包内包含mjpilot/vectors，安装后mjpilot vectors默认可用；补启动器与包内容回归测试。
+  - 文件：`deploy/build_packages.sh`、`deploy/client-install.sh`、`deploy/win/mjpilot.bat`、`deploy/win/install.ps1`、`mjpilot/cli/app.py`、`README.md`
+  - 测试：`mjpilot/tests/test_package.py`
+- `core/bridge` `high` 复核修复：副露存档恢复、发行包内置向量与serve启动器豁免
+  - Game.from_state 将副露dict重建为Meld并新增回归；Table会话存档支持续局；Game/Table save_state测试覆盖20局；发行包客户端/服务端内嵌mjpilot/vectors，CLI默认mjpilot vectors可用；Android把tests/vectors打包为assets并在selftest中先解包，selftest同时跑bridge_smoke；向量runner对零匹配/坏JSON/缺字段返回失败；专用mjpilot-serve不再带auto-log；网络AI代理使用注入时钟。
+  - 文件：`mjpilot/core/state.py`、`mjpilot/bridge/session.py`、`mjpilot/contract.py`、`tests/vectors/README.md`、`tests/vectors/schema.json`、`deploy/build_packages.sh`、`android/sync_python.sh`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`mjpilot/net/server.py`
+  - 测试：`mjpilot/tests/test_state.py`、`mjpilot/tests/test_bridge_contract.py`、`mjpilot/tests/test_package.py`
+
 ## v0.6.2 — 2026-12-16
 
 共 20 条。

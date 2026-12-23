@@ -34,3 +34,6 @@ android/app/build/
 android/local.properties
 android/app/src/main/python/mjpilot/
 android/dist/
+
+# 由 sync_python.sh 从 tests/vectors 生成的 Android 资产
+android/app/src/main/assets/vectors/

@@ -27,7 +27,7 @@ if not defined MJPILOT_PY (
 )
 
 rem Log by default (skip for serve: the daemon logs to journald)
-set "MJPILOT_AUTOLOG=--auto-log"
+set "MJPILOT_AUTOLOG=--auto-log="
 if /I "%~1"=="serve" set "MJPILOT_AUTOLOG="
 
 %MJPILOT_PY% -m mjpilot %MJPILOT_AUTOLOG% %*

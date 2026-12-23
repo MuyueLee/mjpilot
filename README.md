@@ -1,6 +1,6 @@
 # mjpilot
 
-> 当前版本 **v0.6.2 封板**（Android 构建 `0.6.2-android.18`）。历史版本存档见 [releases/](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本 **v0.7.0**（Android 构建 `0.7.0-android.1`；`v0.6.2` 已封板）。历史版本存档见 [releases/](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 命令行四川麻将（血战到底），单机对 AI，也支持联网对局。规则口径见 `rules_v7.md`，设计与接口见 `design/`。
 
@@ -46,7 +46,7 @@ python3 -m mjpilot --ai-level hard solo       # 临场覆盖档位（风格仍�
 python3 -m mjpilot --seed 42 solo       # 固定种子，可复盘
 python3 -m mjpilot --screen-reader solo # 屏读模式
 python3 -m mjpilot --log game.log solo  # 整局写日志到指定文件
-python3 -m mjpilot --auto-log solo      # 指定日志目录（默认就写，见下）
+python3 -m mjpilot --auto-log= solo     # 指定日志目录（默认就写，见下）
 python3 -m mjpilot --no-log solo        # 关掉日志
 python3 -m mjpilot --no-clear solo      # 不清屏，保留滚动
 python3 -m mjpilot --no-color solo      # 关掉颜色（NO_COLOR=1 同理）
@@ -200,10 +200,13 @@ win\install.bat
 `0.x.y` 阶段：修缺陷升 `patch`，加功能升 `minor`。每次打 tag 都要有对应的
 `releases/vX.Y.Z/`（四件套 + MANIFEST + SHA256SUMS）。
 
-Android 客户端在项目版本后追加独立构建号 `0.6.2-android.N`；0.6.2 的最终封板构建为
+Android 客户端在项目版本后追加独立构建号；`v0.6.2` 的最终封板构建为
 `0.6.2-android.18`，归档在 `releases/v0.6.2-android.18/`（含 APK、源码快照、
 Python 三包与牌面素材包）。基础 Python/CLI 版本 `v0.6.2` 的历史归档保留在
 `releases/v0.6.2/`，不覆盖。封板标签：`v0.6.2-android.18`。
+`v0.7.0` 是 Android/CLI 可靠性版本：时钟/RNG/档案 I/O 边界、移动 bridge 契约、
+53 条跨平台向量与 1000 局随机不变量；归档在 `releases/v0.7.0/`，标签 `v0.7.0`；
+iOS/鸿蒙运行时验证另行推进。
 
 `v0.1.0` / `v0.2.0` 的源码早于 git 仓库建立，只能从 `releases/` 里的存档追溯；
 `v0.2.1` 起历史由 git tag 记录。

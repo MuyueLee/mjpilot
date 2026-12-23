@@ -6,14 +6,14 @@
 from __future__ import annotations
 
 import random
-import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 from .errors import Err
 from .hu import analyze_hu, size_check, void_check, waiting
-from .rules import DEFAULT_RULES
+from .rules import DEFAULT_RULES, Rules
 from .tiles import TILE_TYPES, tname
+from .clock import default_clock, read_clock
 
 SEATS = ('东', '南', '西', '北')
 KONG_KINDS = ('kong_direct', 'kong_add', 'kong_an')
@@ -77,10 +77,11 @@ class Player:
 
 class Game:
     def __init__(self, seed: int = 0, rules=DEFAULT_RULES, *, dealer: int = 0,
-                 nicks: list[str] | None = None):
+                 nicks: list[str] | None = None, clock=None, rng=None):
         self.rules = rules
         self.seed = int(seed) & 0xFFFFFFFF
-        self.rng = random.Random(self.seed)
+        self.clock = clock if clock is not None else default_clock()
+        self.rng = rng if rng is not None else random.Random(self.seed)
         self.round = 1
         self.dealer = dealer % rules.seat_count
         self.players = [Player(seat=i) for i in range(rules.seat_count)]
@@ -423,7 +424,7 @@ class Game:
         self.pending = sorted(cands)
         self.responded = {}
         self._window_options = {s: o + ['pass'] for s, o in cands.items()}
-        self.window_deadline = time.monotonic() + self.window_seconds
+        self.window_deadline = read_clock(self.clock) + self.window_seconds
         for s in self.pending:
             self._emit({'e': 'claim_req', 'seat': s, 'tile': tile, 'from': from_seat,
                         'options': list(self._window_options[s])})
@@ -748,10 +749,96 @@ class Game:
             },
             'pending': list(self.pending),
             'window_tile': self.window_tile,
-            'window_left': (max(0, int(round(self.window_deadline - time.monotonic())))
+            'window_left': (max(0, int(round(self.window_deadline - read_clock(self.clock))))
                             if self.window_deadline is not None else None),
             'drawn': self.drawn,
         }
+
+    def save_state(self) -> dict:
+        """导出完整可恢复状态（含未公开手牌；只给受信存储/测试，不进 UI 状态）。"""
+        clock = self.clock
+        remaining = None
+        if self.window_deadline is not None:
+            remaining = max(0.0, float(self.window_deadline) - read_clock(clock))
+        return {
+            'state_version': 1,
+            'seed': self.seed,
+            'rules': self.rules.as_dict(),
+            'round': self.round,
+            'dealer': self.dealer,
+            'nicks': list(self.nicks),
+            'players': [asdict(p) for p in self.players],
+            'wall': list(self.wall),
+            'river': list(self.river),
+            'river_rows': [[list(x) for x in row] for row in self.river_rows],
+            'discard_counts': list(self.discard_counts),
+            'events': list(self.events),
+            'phase': self.phase,
+            'turn': self.turn,
+            'drawn': self.drawn,
+            'pending': list(self.pending),
+            'responded': {str(k): v for k, v in self.responded.items()},
+            '_window_options': {str(k): list(v) for k, v in self._window_options.items()},
+            'window_tile': self.window_tile,
+            'window_from': self.window_from,
+            'window_seconds': self.window_seconds,
+            'window_remaining': remaining,
+            'kong_log': list(self.kong_log),
+            '_pending_kong': {str(k): v for k, v in self._pending_kong.items()},
+            '_discard_from_kong': self._discard_from_kong,
+            '_rob_kong_seat': self._rob_kong_seat,
+            'win_log': list(self.win_log),
+            'settle_ledger': list(self.settle_ledger),
+            'multi_ron_log': list(self.multi_ron_log),
+            'over': self.over,
+            'delta': {str(k): v for k, v in self.delta.items()},
+        }
+
+    @classmethod
+    def from_state(cls, data: dict, *, clock=None) -> 'Game':
+        """从 save_state() 恢复；窗口剩余时间按当前时钟重新起算。"""
+        if not isinstance(data, dict) or data.get('state_version') != 1:
+            raise ValueError('不支持的 Game 状态版本')
+        obj = cls.__new__(cls)
+        obj.rules = Rules(**data['rules'])
+        obj.seed = int(data['seed'])
+        obj.clock = clock if clock is not None else default_clock()
+        obj.rng = random.Random(obj.seed)
+        obj.round = int(data['round'])
+        obj.dealer = int(data['dealer'])
+        obj.nicks = list(data['nicks'])
+        obj.players = []
+        for raw in data['players']:
+            p = dict(raw)
+            p['melds'] = [Meld(**m) for m in p.get('melds', [])]
+            obj.players.append(Player(**p))
+        obj.wall = list(data['wall'])
+        obj.river = list(data['river'])
+        obj.river_rows = [[tuple(x) for x in row] for row in data['river_rows']]
+        obj.discard_counts = list(data['discard_counts'])
+        obj.events = list(data['events'])
+        obj.phase = data['phase']
+        obj.turn = int(data['turn'])
+        obj.drawn = data['drawn']
+        obj.pending = list(data['pending'])
+        obj.responded = {int(k): v for k, v in data['responded'].items()}
+        obj._window_options = {int(k): list(v) for k, v in data['_window_options'].items()}
+        obj.window_tile = data['window_tile']
+        obj.window_from = data['window_from']
+        obj.window_seconds = float(data['window_seconds'])
+        remaining = data.get('window_remaining')
+        obj.window_deadline = (read_clock(obj.clock) + float(remaining)
+                               if remaining is not None else None)
+        obj.kong_log = list(data['kong_log'])
+        obj._pending_kong = {int(k): int(v) for k, v in data['_pending_kong'].items()}
+        obj._discard_from_kong = data['_discard_from_kong']
+        obj._rob_kong_seat = data['_rob_kong_seat']
+        obj.win_log = list(data['win_log'])
+        obj.settle_ledger = list(data['settle_ledger'])
+        obj.multi_ron_log = list(data['multi_ron_log'])
+        obj.over = bool(data['over'])
+        obj.delta = {int(k): int(v) for k, v in data['delta'].items()}
+        return obj
 
     def snapshot(self, seat: int) -> dict:
         v = self.view(seat)

@@ -81,6 +81,15 @@ class TestAndroidOnline(unittest.TestCase):
                 ao.act('discard', tile=table['hand'][0])
             elif 'miss' in acts:
                 ao.act('miss', suit=0)
+            elif 'exchange' in acts:
+                hand = table.get('hand') or []
+                pick = []
+                for suit in range(3):
+                    same = [t for t in hand if t // 9 == suit]
+                    if len(same) >= 3:
+                        pick = same[:3]
+                        break
+                ao.act('exchange', tiles=','.join(str(t) for t in pick))
             elif 'pass' in acts:
                 ao.act('pass')
             else:
@@ -120,7 +129,7 @@ class TestAndroidOnline(unittest.TestCase):
         self.assertIn('table', st)
         table = st['table']
         for key in ('round', 'dealer', 'wall_left', 'phase', 'turn', 'players', 'me',
-                    'hand', 'actions', 'river', 'totals'):
+                    'hand', 'actions', 'river', 'totals', 'last_discard'):
             self.assertIn(key, table)
         self.assertEqual(len(table['players']), 4)
         st = self._play_one_game(st)
@@ -157,6 +166,23 @@ class TestAndroidOnline(unittest.TestCase):
         st = json.loads(ao.close())
         self.assertFalse(st['connected'])
         self.assertEqual(st['stage'], 'error')
+
+    def test_exchange_three_game(self):
+        ao.connect('127.0.0.1', self.port, '测试玩家')
+        ao.create(exchange_three=True)
+        st = json.loads(ao.start())
+        table = st['table']
+        self.assertEqual(table['phase'], 'exchange')
+        self.assertEqual(table['actions'], ['exchange'])
+        st = self._play_one_game(st)
+        self.assertEqual(st['stage'], 'settled', st.get('error'))
+
+    def test_meld_list_keeps_source_seat(self):
+        from mjpilot.android_online import _meld_list
+
+        out = _meld_list([{'kind': 'kong_direct', 'tile': 3, 'from': 2}])
+        self.assertEqual(out[0]['kind'], 'kong_direct')
+        self.assertEqual(out[0]['from'], 2)
 
 
 if __name__ == '__main__':

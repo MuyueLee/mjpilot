@@ -8,5 +8,5 @@ kong_add: 1           # 贴杠：未胡每家
 kong_an: 2            # 暗杠：未胡每家
 kong_direct: 2        # 打杠：点杠者
 selfdraw_bonus: 1     # 自摸附加分（不乘倍）
-exchange_three: false # 换三张（v7 未含，默认关）
+exchange_three: false # 换三张：发牌后选3张同花色按逆时针交换，再定缺（默认关）
 seat_count: 4

@@ -78,6 +78,23 @@ class SettleDetailTest(unittest.TestCase):
         self.assertEqual({it['from'] for it in trans}, {3})
         self.assertEqual({it['to'] for it in trans}, {1})
 
+    def test_kong_transfer_respects_explicit_ron_winners(self):
+        """杠上炮明细只列该弃牌的胡牌者，不把其他自摸胡家算进来。"""
+        winners = [{'seat': 1, 'fan': 0, 'selfdraw': True, 'types': ['平胡']},
+                   {'seat': 2, 'fan': 1, 'selfdraw': False, 'payers': [0], 'types': ['平胡']},
+                   {'seat': 3, 'fan': 0, 'selfdraw': True, 'types': ['平胡']}]
+        kong_log = [{'kind': 'kong_direct', 'actor': 0, 'payers': {2: 2},
+                     'transfer': True, 'to': [2]}]
+        kw = dict(winners=winners, kong_log=kong_log,
+                  players=[{'seat': s, 'won': s in (1, 2, 3), 'missing': 0, 'residue': 0}
+                           for s in range(4)])
+        res = settle_detail(**kw)
+        self.assertEqual(ledger_delta(res['items']), res['delta'])
+        self.assertEqual(settle(**kw), res['delta'])
+        trans = [it for it in res['items'] if it['kind'] == 'kong_transfer']
+        self.assertEqual({it['to'] for it in trans}, {2})
+        self.assertEqual(sum(it['points'] for it in trans), 2)
+
     def test_pig_penalty_and_refund(self):
         # 花猪（北）赔给三家各 8；花猪退回暗杠分；查叫：东、南未听各赔西 2 分（听 1 番）。
         kong_log = [{'kind': 'kong_an', 'actor': 3,

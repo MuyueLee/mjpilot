@@ -2,7 +2,7 @@
 import asyncio
 from ..net.client import Client
 from .render import render, rel_label, settle_board
-from .input import parse, prompt
+from .input import parse, parse_exchange, prompt
 from .screen_reader import speak_view, speak_prompt, speak_settle
 from ..core.errors import Err
 
@@ -103,7 +103,9 @@ def _announce(ev: dict, sr: bool) -> None:
     print(('[播报] ' if sr else '  ') + text)
 
 
-async def run_online(args):
+async def run_online(args, rules=None):
+    from ..core.rules import DEFAULT_RULES
+    rules = rules or DEFAULT_RULES
     sr = getattr(args, 'screen_reader', False)
     client = Client()
     await client.connect(args.host, args.port, args.nick or '玩家')
@@ -136,7 +138,10 @@ async def run_online(args):
             return 0
         try:
             if cmd == 'c':
-                print('房号', await client.create())
+                if bool(getattr(rules, 'exchange_three', False)):
+                    print('房号', await client.create(exchange_three=True))
+                else:
+                    print('房号', await client.create())
             elif cmd == 'j':
                 await client.join((await _line('房号: ')).strip().upper())
                 print('已加入')
@@ -175,6 +180,22 @@ async def run_online(args):
         else:
             print('\n'.join(render(v, args.width,
                                    note=(f'倒计时 {left}s' if left is not None else ''))))
+        if g.get('phase') == 'exchange':
+            hand_ids = sorted(v['me']['hand'])
+            while True:
+                raw = await _line('换三张（输入3个同花色位置，如 1 2 3）> ')
+                try:
+                    act = parse_exchange(raw, hand_ids)
+                except Err as e:
+                    print(f'! {e.msg}')
+                    continue
+                try:
+                    await client.send('exchange', tiles=act['tiles'])
+                except Err as e:
+                    print(f'! {e.msg}')
+                st['snap'] = None
+                break
+            continue
         act = await _ask(actions, v['me']['hand_count'], sr)
         if act.get('kind') == '__ui':
             break

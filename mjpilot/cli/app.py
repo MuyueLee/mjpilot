@@ -1,5 +1,6 @@
 """CLI 入口：启动菜单、单机房、联网入口。"""
 import argparse, asyncio, os, sys, time
+from dataclasses import replace
 from ..core.rules import DEFAULT_RULES, Rules
 
 MENU = [
@@ -46,6 +47,8 @@ def _global_options(p, suppress=False):
     p.add_argument('--screen-reader', action='store_true', default=dflt(False))
     p.add_argument('--no-color', action='store_true', default=dflt(False))
     p.add_argument('--rules', default=dflt(None), help='rules.yaml 路径（可选）')
+    p.add_argument('--exchange-three', action='store_true', default=dflt(False),
+                   help='开启换三张：每局发牌后先换三张，再定缺')
     p.add_argument('--log', default=dflt(None), metavar='FILE',
                    help='把整局画面与动作追加写入日志文件')
     p.add_argument('--auto-log', nargs='?', const='', default=dflt(None), metavar='DIR',
@@ -129,6 +132,8 @@ def main(argv=None):
         print('能力:', caps)
         print('颜色:', 'on' if color.enabled() else 'off')
     rules = load_rules(args.rules)
+    if getattr(args, 'exchange_three', False):
+        rules = replace(rules, exchange_three=True)
     if args.cmd is None:
         # 没有子命令：服务端精简包里可能没有 solo，给出可读提示而不是 ImportError
         try:
@@ -151,7 +156,7 @@ def main(argv=None):
         return asyncio.run(srv.serve(args.host, args.port))
     if args.cmd == 'join':
         from .online import run_online
-        return asyncio.run(run_online(args))
+        return asyncio.run(run_online(args, rules))
     if args.cmd == 'replay':
         from .replay import run_replay
         return run_replay(args.game_id)

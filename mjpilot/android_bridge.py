@@ -17,8 +17,10 @@ import json
 import os
 import random
 import time
+from dataclasses import replace
 
 from . import __version__
+from .core.rules import DEFAULT_RULES
 from .core.rotation import next_dealer
 from .core.state import Game
 from .core.tiles import tname, sort_tiles
@@ -36,12 +38,43 @@ def _kind_cn(kind: str) -> str:
     return {'pung': '碰', 'kong_direct': '杠', 'kong_an': '暗杠', 'kong_add': '贴杠'}.get(kind, kind)
 
 
+def _parse_tiles(raw) -> list[int]:
+    """解析 Java 侧传来的三张牌串（"0,0,9"）或列表。"""
+    if isinstance(raw, (list, tuple)):
+        return [int(x) for x in raw]
+    if raw is None or raw == '':
+        return []
+    text = str(raw).replace(' ', ',').replace('，', ',')
+    return [int(x) for x in text.split(',') if x != '']
+
+
+def _last_discard_from_rows(rows) -> dict | None:
+    """最近一条仍在牌河里的弃牌；最新弃牌已被碰/杠/胡取走时返回 None。"""
+    if not rows:
+        return None
+    for row in reversed(rows):
+        if not row:
+            continue
+        ent = row[-1]
+        if not isinstance(ent, (list, tuple)) or len(ent) < 3:
+            return None
+        if ent[2]:
+            return None
+        try:
+            return {'seat': int(ent[0]), 'tile': int(ent[1])}
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
 class Table:
     """一桌持续对局（可连续多局，累计记分）。"""
 
-    def __init__(self, data_dir: str, level: str = 'normal', seed: int | None = None):
+    def __init__(self, data_dir: str, level: str = 'normal', seed: int | None = None,
+                 exchange_three: bool = False):
         self.data_dir = data_dir
         self.level = level if level in ('easy', 'normal', 'hard') else 'normal'
+        self.exchange_three = bool(exchange_three)
         self.profile_path = os.path.join(data_dir, 'ai_profiles.json')
         self.profiles = []
         self.pool = []                     # 完整档案池（战绩回写必须写整池，不能只写抽中的 3 人）
@@ -98,7 +131,9 @@ class Table:
     def _new_game(self):
         self.round_no += 1
         seed = (self.seed_base + self.round_no - 1) & 0xFFFFFFFF
-        self.game = Game(seed=seed, dealer=self.dealer, nicks=['你'] + self.nicks)
+        rules = replace(DEFAULT_RULES, exchange_three=self.exchange_three)
+        self.game = Game(seed=seed, dealer=self.dealer, nicks=['你'] + self.nicks,
+                         rules=rules)
         self.game.round = self.round_no
         self.settled = False
         self.next_dealer = self.dealer
@@ -155,6 +190,8 @@ class Table:
                 how = '自摸' if e.get('selfdraw') else '点炮'
                 types = ' '.join(e.get('types') or [])
                 out.append(f'{who} 胡 {tname(t)} {how} {types}'.strip())
+            elif kind == 'exchange_done':
+                out.append('换三张完成，进入定缺')
         return out
 
     # ------------------------------------------------------------ 结算
@@ -198,7 +235,9 @@ class Table:
                 'win_tile': -1 if p.win_tile is None else int(p.win_tile),
                 'win_from': -1 if p.win_from is None else int(p.win_from),
                 'melds': [{'kind': m.kind, 'kind_cn': _kind_cn(m.kind),
-                           'tile': int(m.tile)} for m in p.melds],
+                           'tile': int(m.tile),
+                           'from': -1 if m.from_seat is None else int(m.from_seat)}
+                          for m in p.melds],
                 'score': int(self.totals[p.seat]),
             })
         # 已打出的牌（按座位分列，碰/杠/胡 拿走的牌不再显示）
@@ -216,7 +255,9 @@ class Table:
             'missing': -1 if me.missing is None else int(me.missing),
             'residue': me.residue(),
             'melds': [{'kind': m.kind, 'kind_cn': _kind_cn(m.kind),
-                       'tile': int(m.tile)} for m in me.melds],
+                       'tile': int(m.tile),
+                       'from': -1 if m.from_seat is None else int(m.from_seat)}
+                      for m in me.melds],
             'suit_counts': [sum(me.hand[i * 9:(i + 1) * 9]) for i in range(3)],
         }
         st = {
@@ -239,6 +280,7 @@ class Table:
             'window': None,
             'kongs': [],
             'river': river,
+            'last_discard': _last_discard_from_rows(g.river_rows),
             'message': self._msgs[-1] if self._msgs else '',
             'messages': self._msgs[-6:],
         }
@@ -325,7 +367,7 @@ class Table:
         return _json(self._state())
 
     # ------------------------------------------------------------ 人类动作
-    def act(self, kind: str, tile: int = -1, suit: int = -1) -> str:
+    def act(self, kind: str, tile: int = -1, suit: int = -1, tiles='') -> str:
         g = self.game
         if g.over:
             raise ValueError('本局已结束')
@@ -334,6 +376,8 @@ class Table:
             raise ValueError(f'当前不能做「{kind}」；可做：{acts}')
         if kind == 'miss':
             act = {'kind': 'miss', 'suit': int(suit)}
+        elif kind == 'exchange':
+            act = {'kind': 'exchange', 'tiles': _parse_tiles(tiles)}
         elif kind == 'discard':
             apply = {'kind': 'discard', 'tile': int(tile)}
             if int(tile) < 0 or int(tile) >= 27:
@@ -424,17 +468,19 @@ class Table:
 _TABLE: Table | None = None
 
 
-def create_table(data_dir: str, level: str = 'normal', seed: int = -1) -> str:
+def create_table(data_dir: str, level: str = 'normal', seed: int = -1,
+                 exchange_three: bool = False) -> str:
     """新建一桌。level：easy/normal/hard；seed=-1 表示随机。"""
     global _TABLE
-    _TABLE = Table(data_dir, level=level, seed=None if int(seed) < 0 else int(seed))
+    _TABLE = Table(data_dir, level=level, seed=None if int(seed) < 0 else int(seed),
+                   exchange_three=bool(exchange_three))
     return _TABLE.state()
 
 
-def act(kind: str, tile: int = -1, suit: int = -1) -> str:
+def act(kind: str, tile: int = -1, suit: int = -1, tiles='') -> str:
     if _TABLE is None:
         raise ValueError('还没有开局')
-    return _TABLE.act(kind, tile=tile, suit=suit)
+    return _TABLE.act(kind, tile=tile, suit=suit, tiles=tiles)
 
 
 def auto_step() -> str:
@@ -462,10 +508,10 @@ def state() -> str:
     return _TABLE.state()
 
 
-def new_session(data_dir: str, level: str = 'normal') -> str:
+def new_session(data_dir: str, level: str = 'normal', exchange_three: bool = False) -> str:
     """回大厅后再开一桌：重新抽对手、清累计分。"""
     global _TABLE
-    _TABLE = Table(data_dir, level=level, seed=None)
+    _TABLE = Table(data_dir, level=level, seed=None, exchange_three=bool(exchange_three))
     return _TABLE.state()
 
 
@@ -531,6 +577,7 @@ def debug_preview(kind: str = 'window') -> str:
                    'melds': [], 'suit_counts': [0, 7, 6]},
             'hand': list(hands[0]), 'drawn': -1, 'actions': [], 'window': None, 'kongs': [],
             'river': [[5, 13], [9, 20, 2], [11], [1, 18, 6]],
+            'last_discard': None,
             'message': '流局 · 查叫结算', 'messages': [],
             'settle': {
                 'delta': {str(k): v for k, v in delta.items()},
@@ -543,29 +590,78 @@ def debug_preview(kind: str = 'window') -> str:
                            for it in (res.get('items') or [])],
             },
         })
+    if kind in ('miss', 'exchange'):
+        phase = 'exchange' if kind == 'exchange' else 'miss'
+        miss_hand = [0, 1, 2, 3, 4, 9, 10, 11, 12, 18, 20, 22, 26]   # 条5 / 筒4 / 万4
+        miss_players = [
+            {'seat': s, 'nick': nick, 'hand_count': 13, 'missing': -1, 'won': False,
+             'win_tile': -1, 'win_from': -1, 'melds': [], 'score': 0}
+            for s, nick in enumerate(['你', '何叔', '三妹', '王婶'])
+        ]
+        return _json({
+            'ok': True, 'version': __version__, 'round': 1, 'dealer': 0, 'wall_left': 55,
+            'phase': phase, 'turn': 0, 'over': False, 'settled': False,
+            'totals': [0, 0, 0, 0], 'players': miss_players,
+            'me': {'seat': 0, 'nick': '你', 'hand_count': 13, 'missing': -1, 'residue': 0,
+                   'melds': [], 'suit_counts': [5, 4, 4]},
+            'hand': list(miss_hand), 'drawn': -1,
+            'actions': ['exchange'] if phase == 'exchange' else ['miss'],
+            'window': None, 'kongs': [], 'river': [[], [], [], []],
+            'last_discard': None,
+            'message': '', 'messages': [],
+        })
     hand = [0, 3, 7, 11, 14, 18, 20, 21, 22, 23, 24, 25, 26, 13]
     players = [
         {'seat': 0, 'nick': '你', 'hand_count': 14, 'missing': 0, 'won': False,
-         'win_tile': -1, 'win_from': -1, 'melds': [], 'score': 6},
+         'win_tile': -1, 'win_from': -1,
+         'melds': [{'kind': 'pung', 'kind_cn': '碰', 'tile': 20, 'from': -1}], 'score': 6},
         {'seat': 1, 'nick': '何叔', 'hand_count': 10, 'missing': 2, 'won': False,
          'win_tile': -1, 'win_from': -1,
-         'melds': [{'kind': 'pung', 'kind_cn': '碰', 'tile': 5}], 'score': -2},
+         'melds': [{'kind': 'pung', 'kind_cn': '碰', 'tile': 5, 'from': -1}], 'score': -2},
         {'seat': 2, 'nick': '三妹', 'hand_count': 13, 'missing': 1, 'won': False,
          'win_tile': -1, 'win_from': -1, 'melds': [], 'score': 0},
         {'seat': 3, 'nick': '王婶', 'hand_count': 11, 'missing': 2, 'won': True,
          'win_tile': 9, 'win_from': 0,
-         'melds': [{'kind': 'kong_add', 'kind_cn': '贴杠', 'tile': 3}], 'score': -4},
+         'melds': [{'kind': 'kong_add', 'kind_cn': '贴杠', 'tile': 3, 'from': -1}], 'score': -4},
     ]
     d = {
         'ok': True, 'version': __version__, 'round': 3, 'dealer': 1, 'wall_left': 31,
         'phase': 'window', 'turn': 0, 'over': False, 'settled': False,
         'totals': [6, -2, 0, -4], 'players': players,
         'me': {'seat': 0, 'nick': '你', 'hand_count': 14, 'missing': 0, 'residue': 3,
-               'melds': [{'kind': 'pung', 'kind_cn': '碰', 'tile': 20}],
+               'melds': [{'kind': 'pung', 'kind_cn': '碰', 'tile': 20, 'from': -1}],
                'suit_counts': [3, 5, 5]},
         'hand': hand, 'drawn': -1, 'actions': ['win', 'pung', 'pass'],
         'window': {'tile': 7, 'from': 1, 'left': 8},
         'kongs': [], 'river': [[5, 13], [9, 20, 2], [11], [1, 18, 6]],
+        'last_discard': {'seat': 1, 'tile': 7},
         'message': '何叔 打出 2条', 'messages': []
     }
+    if kind == 'table':
+        # 普通行牌预览（无响应窗口）：上方玩家带一组副露，供界面检查
+        d['phase'] = 'play'
+        d['actions'] = ['discard']
+        d['window'] = None
+        d['message'] = '轮到你出牌'
+        d['players'][2]['melds'] = [{'kind': 'pung', 'kind_cn': '碰', 'tile': 6, 'from': -1}]
+        d['players'][2]['hand_count'] = 10
+    if kind == 'kongs':
+        # 杠型预览：暗杠 / 补杠 / 打杠（打杠带来源座位）
+        d['phase'] = 'play'
+        d['actions'] = ['discard']
+        d['window'] = None
+        d['message'] = '轮到你出牌'
+        d['players'][0]['melds'] = [
+            {'kind': 'kong_direct', 'kind_cn': '打杠', 'tile': 20, 'from': 1}]
+        d['players'][1]['melds'] = [
+            {'kind': 'kong_add', 'kind_cn': '贴杠', 'tile': 5, 'from': 2}]
+        d['players'][2]['melds'] = [
+            {'kind': 'kong_an', 'kind_cn': '暗杠', 'tile': 6, 'from': -1}]
+        d['players'][3]['melds'] = [
+            {'kind': 'kong_direct', 'kind_cn': '打杠', 'tile': 3, 'from': 2}]
+        d['me']['melds'] = d['players'][0]['melds']
+        d['hand'] = list(hand[:10])
+        d['me']['hand_count'] = 10
+        for p in d['players']:
+            p['hand_count'] = 10
     return _json(d)

@@ -189,22 +189,46 @@ def refund_kong(kong_log: list[dict], players, rules=DEFAULT_RULES) -> dict[int,
     return _clean(delta)
 
 
+def _explicit_transfer_seats(record: dict) -> list[int]:
+    """杠上炮记录里显式标注的收款胡家（``to`` 优先，兼容 ``winners``/``transfer_to``）。"""
+    for key in ('to', 'winners', 'transfer_to'):
+        value = record.get(key)
+        if value is None or value == [] or value == ():
+            continue
+        if isinstance(value, int) and not isinstance(value, bool):
+            value = [value]
+        seats = _seats(value)
+        if seats:
+            return seats
+    return []
+
+
+def _transfer_targets(record: dict, default_seats, fallback) -> list[int]:
+    """该杠收入应转给谁：有显式标注只认标注；老记录才回落到整局胡牌名单。"""
+    seats = _explicit_transfer_seats(record)
+    if seats:
+        return seats
+    seats = _seats(default_seats) or [int(fallback)]
+    if int(fallback) not in seats:
+        seats.append(int(fallback))
+    return seats
+
+
 def transfer_kong(kong_log: list[dict], winner: int, ron_seats: list[int], rules=DEFAULT_RULES) -> dict[int, int]:
     """杠上炮：把被转移的杠收入从开杠者转给胡牌者，多人平分且不丢失余数。
 
     只处理 ``transfer`` 为真的记录；记录都没标记时视为已由调用方筛好，全部转移。
+    单条记录带 ``to``（这张弃牌的胡牌者）时按它分，不再按整局胡牌名单分。
     """
     records = [record for record in (kong_log or ()) if record.get('transfer')] or list(kong_log or ())
     if not records:
         return {}
 
     winner = int(winner)
-    seats = _seats(ron_seats) or [winner]
-    if winner not in seats:
-        seats.append(winner)
 
     delta: dict[int, int] = {}
     for record in records:
+        seats = _transfer_targets(record, ron_seats, winner)
         payers = record.get('payers') or {}
         if isinstance(payers, dict):
             total = sum(int(points) for points in payers.values())
@@ -341,14 +365,12 @@ def _settle_core(*, winners=(), payers=(), players=None, alive=None, kong_log=()
             pig_seat if pig_seat is not None else 0)
         _merge(delta, transfer_kong(transferred, tw, won_seats, rules))
         if collect:
-            seats = _seats(won_seats) or [tw]
-            if tw not in seats:
-                seats.append(tw)
             for record in transferred:
                 total = sum(int(points) for points in record['payers'].values())
                 if not total:
                     continue
                 actor = int(record['actor'])
+                seats = _transfer_targets(record, won_seats, tw)
                 share, extra = divmod(total, len(seats))
                 for index, seat in enumerate(seats):
                     _rec(actor, seat, share + (1 if index < extra else 0),
@@ -458,24 +480,36 @@ def _normalize_kong(raw: dict, alive: list[int], rules) -> dict:
             pairs = {int(seat): int(points) for seat, points in payers.items()}
         else:
             pairs = {seat: -points for seat, points in delta.items() if seat != actor and points < 0}
-        return {'kind': raw.get('kind'), 'actor': int(actor),
-                'payers': pairs, 'transfer': bool(raw.get('transfer'))}
+        out = {'kind': raw.get('kind'), 'actor': int(actor),
+               'payers': pairs, 'transfer': bool(raw.get('transfer'))}
+        to = _explicit_transfer_seats(raw)
+        if to:
+            out['to'] = to
+        return out
 
     kind = raw.get('kind')
     actor = int(raw['actor'])
     payers = raw.get('payers')
     if payers is None:
         delta = pay_kong(kind, actor, raw.get('alive', alive), rules)
-        return {'kind': kind, 'actor': actor,
-                'payers': {seat: -points for seat, points in delta.items() if seat != actor},
-                'transfer': bool(raw.get('transfer'))}
+        out = {'kind': kind, 'actor': actor,
+               'payers': {seat: -points for seat, points in delta.items() if seat != actor},
+               'transfer': bool(raw.get('transfer'))}
+        to = _explicit_transfer_seats(raw)
+        if to:
+            out['to'] = to
+        return out
     if isinstance(payers, dict):
         pairs = {int(seat): int(points) for seat, points in payers.items()}
     else:
         unit = _kong_unit(kind, rules)
         pairs = {seat: unit for seat in _seats(payers) if seat != actor}
-    return {'kind': kind, 'actor': actor, 'payers': pairs,
-            'transfer': bool(raw.get('transfer'))}
+    out = {'kind': kind, 'actor': actor, 'payers': pairs,
+           'transfer': bool(raw.get('transfer'))}
+    to = _explicit_transfer_seats(raw)
+    if to:
+        out['to'] = to
+    return out
 
 
 def _record_delta(record: dict) -> dict[int, int]:

@@ -24,6 +24,7 @@ from . import __version__
 from .core.errors import Err
 from .core.tiles import sort_tiles
 from .net.client import Client
+from .android_bridge import _last_discard_from_rows
 
 SUITS = ('条', '筒', '万')
 MELD_CN = {'pung': '碰', 'kong_direct': '杠', 'kong_add': '贴杠', 'kong_an': '暗杠'}
@@ -37,12 +38,26 @@ def _kind_cn(kind: str) -> str:
     return MELD_CN.get(kind, kind)
 
 
+def _parse_tiles(raw) -> list[int]:
+    """解析 Java 侧传来的三张牌串（"0,0,9"）或列表。"""
+    if isinstance(raw, (list, tuple)):
+        return [int(x) for x in raw]
+    if raw is None or raw == '':
+        return []
+    text = str(raw).replace(' ', ',').replace('，', ',')
+    return [int(x) for x in text.split(',') if x != '']
+
+
 def _meld_list(melds) -> list[dict]:
     out = []
     for m in melds or []:
         if isinstance(m, dict):
             kind = m.get('kind', '')
-            out.append({'kind': kind, 'kind_cn': _kind_cn(kind), 'tile': int(m.get('tile', 0))})
+            src = m.get('from', m.get('from_seat', -1))
+            if isinstance(src, bool) or not isinstance(src, int):
+                src = -1
+            out.append({'kind': kind, 'kind_cn': _kind_cn(kind),
+                        'tile': int(m.get('tile', 0)), 'from': int(src)})
     return out
 
 
@@ -205,11 +220,11 @@ class _Session:
             self.snap = None
             self.settle = None
 
-    async def _create(self) -> str:
+    async def _create(self, exchange_three: bool = False) -> str:
         c = self.client
         if c is None:
             raise RuntimeError('尚未连接')
-        room = await c.create()
+        room = await c.create(exchange_three=bool(exchange_three))
         with self.lock:
             self.snap = c.snapshot or self.snap
             self.settle = None
@@ -336,6 +351,7 @@ class _Session:
             'window': None,
             'kongs': [],
             'river': river,
+            'last_discard': _last_discard_from_rows(g.get('river_rows') or []),
             'message': '',
             'messages': [],
         }
@@ -506,8 +522,8 @@ def connect(host: str, port: str | int, nick: str) -> str:
     return _json(s.state())
 
 
-def create() -> str:
-    return _run_state(_session()._create)
+def create(exchange_three: bool = False) -> str:
+    return _run_state(_session()._create, bool(exchange_three))
 
 
 def join(room: str) -> str:
@@ -538,8 +554,8 @@ def close() -> str:
     return _run_state(_session()._close)
 
 
-def act(kind: str, tile: int = -1, suit: int = -1) -> str:
-    """转发一局内的动作（discard/pung/kong/win/pass/miss）。"""
+def act(kind: str, tile: int = -1, suit: int = -1, tiles='') -> str:
+    """转发一局内的动作（discard/pung/kong/win/pass/exchange/miss）。"""
     s = _session()
     payload = {}
     if kind == 'discard':
@@ -547,6 +563,8 @@ def act(kind: str, tile: int = -1, suit: int = -1) -> str:
     elif kind in ('kong_an', 'kong_add'):
         if int(tile) >= 0:
             payload['tile'] = int(tile)
+    elif kind == 'exchange':
+        payload['tiles'] = _parse_tiles(tiles)
     elif kind == 'miss':
         payload['suit'] = int(suit)
     try:

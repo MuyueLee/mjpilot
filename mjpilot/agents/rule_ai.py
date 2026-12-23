@@ -448,6 +448,9 @@ class RuleAI:
     # -- 决策主干 ---------------------------------------------------------
     def _dispatch(self, view: View, kinds: list[str]) -> Action:
         """按风格模板选决策算子（`rank` = 牌效率，`ev` = 期望分）。"""
+        if 'exchange' in kinds:
+            # 换三张：换出最少那门里最孤立的 3 张（Q9 口径）。
+            return {'kind': 'exchange', 'tiles': self._exchange_tiles(view)}
         if self.style_spec.kind == 'ev':
             return self._decide_ev(view, kinds)
         return self._decide(view, kinds)
@@ -492,7 +495,41 @@ class RuleAI:
         if isinstance(kind, str) and (kind.startswith('miss') or kind in ('void', 'set_missing')):
             counts = hand_counts(view)
             action['suit'] = min(range(3), key=lambda s: sum(counts[s * 9:s * 9 + 9]))
+        elif kind == 'exchange':
+            action['tiles'] = self._exchange_tiles(view)
         return action
+
+    def _exchange_tiles(self, view: View) -> list[int]:
+        """从张数最少且不少于 3 张的花色里挑 3 张孤张。
+
+        先保证花色一致；同花色候选按「相邻搭子价值 + 中张潜力」升序取前三张，
+        重复牌按张数逐个进入候选池。该策略不偷看对手，符合 Q9 的换牌口径。
+        """
+        counts = hand_counts(view)
+        suits = [s for s in range(3) if sum(counts[s * 9:s * 9 + 9]) >= 3]
+        if not suits:
+            return []
+        suit = min(suits, key=lambda s: (sum(counts[s * 9:s * 9 + 9]), s))
+        base = suit * 9
+        candidates: list[tuple[float, int]] = []
+        for r in range(9):
+            t = base + r
+            c = counts[t]
+            if c <= 0:
+                continue
+            utility = abs(r - 4) * 0.5
+            if r > 0:
+                utility += counts[t - 1] * 4
+            if r < 8:
+                utility += counts[t + 1] * 4
+            if r > 1:
+                utility += counts[t - 2] * 2
+            if r < 7:
+                utility += counts[t + 2] * 2
+            for _ in range(c):
+                candidates.append((utility, t))
+        candidates.sort()
+        return [t for _, t in candidates[:3]]
 
     # -- 碰 / 杠 -----------------------------------------------------------
     def _claim_choice(self, kinds: list[str], hand: list[int], melds: list,

@@ -1,6 +1,6 @@
 # mjpilot
 
-> 当前版本 **v0.2.1**（阶段小版本）。历史版本存档见 [releases/](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本 **v0.6.2 封板**（Android 构建 `0.6.2-android.18`）。历史版本存档见 [releases/](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 命令行四川麻将（血战到底），单机对 AI，也支持联网对局。规则口径见 `rules_v7.md`，设计与接口见 `design/`。
 
@@ -199,6 +199,11 @@ win\install.bat
 
 `0.x.y` 阶段：修缺陷升 `patch`，加功能升 `minor`。每次打 tag 都要有对应的
 `releases/vX.Y.Z/`（四件套 + MANIFEST + SHA256SUMS）。
+
+Android 客户端在项目版本后追加独立构建号 `0.6.2-android.N`；0.6.2 的最终封板构建为
+`0.6.2-android.18`，归档在 `releases/v0.6.2-android.18/`（含 APK、源码快照、
+Python 三包与牌面素材包）。基础 Python/CLI 版本 `v0.6.2` 的历史归档保留在
+`releases/v0.6.2/`，不覆盖。封板标签：`v0.6.2-android.18`。
 
 `v0.1.0` / `v0.2.0` 的源码早于 git 仓库建立，只能从 `releases/` 里的存档追溯；
 `v0.2.1` 起历史由 git tag 记录。

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成牌面贴图、牌背与启动图标（全部自绘，参考传统麻将造型）。
+"""生成启动图标（牌面与牌背已改用 mjpilot-tiles-v1 素材包，不再由本脚本生成）。
 
 用法：python3 tools/gen_assets.py [字体路径]
 默认使用 Noto Serif CJK SC（Bold）；也可指定任意含中文字形的 TTC/TTF/OTF。
@@ -388,9 +388,8 @@ def build_icon(size):
 
 def main():
     os.makedirs(OUT_DRAW, exist_ok=True)
-    p = build_sheet()
-    print('tiles:', p)
-    build_back().save(os.path.join(OUT_DRAW, 'tile_back.png'))
+    # 牌面/牌背已改用 mjpilot-tiles-v1 素材包；默认只生成图标，避免覆盖 tiles.png / tile_back.png。
+    # 如需重新生成旧版自绘牌面，可手动调用 build_sheet() 与 build_back()。
     sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
     for name, sz in sizes.items():
         os.makedirs(os.path.join(ROOT, 'app/src/main/res', f'mipmap-{name}'), exist_ok=True)

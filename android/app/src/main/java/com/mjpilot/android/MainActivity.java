@@ -22,8 +22,10 @@ public class MainActivity extends Activity implements GameView.Listener {
 
     private GameView view;
     private BridgeClient bridge;
+    private DailyGameLog gameLog;
     private SharedPreferences prefs;
     private int aiLevel = 1;
+    private boolean exchangeThree = false;
     private boolean busy = false;
     private boolean onlineMode = false;
     private boolean pollScheduled = false;
@@ -38,6 +40,7 @@ public class MainActivity extends Activity implements GameView.Listener {
                     schedulePoll();
                 }
                 @Override public void onError(String msg) {
+                    if (gameLog != null) gameLog.log("ERROR", "poll: " + msg);
                     if (view != null) view.flash("连接状态异常：" + msg);
                     schedulePoll();
                 }
@@ -78,10 +81,16 @@ public class MainActivity extends Activity implements GameView.Listener {
         prefs = getSharedPreferences("mjpilot", MODE_PRIVATE);
         aiLevel = prefs.getInt("ai_level", 1);
         if (aiLevel < 0 || aiLevel > 2) aiLevel = 1;
+        exchangeThree = prefs.getBoolean("exchange_three", false);
+        gameLog = new DailyGameLog(this);
+        gameLog.log("APP_START", "version=" + BuildConfig.VERSION_NAME
+                + " level=" + LEVEL_NAMES[aiLevel] + " exchange=" + exchangeThree
+                + " path=" + gameLog.getPath());
 
         view = new GameView(this);
         view.setListener(this);
         view.setAiLevelName(LEVEL_NAMES[aiLevel]);
+        view.setExchangeThree(exchangeThree);
         setContentView(view);
         bridge = new BridgeClient();
         if (BuildConfig.DEBUG && getIntent().getBooleanExtra("preview", false)) {
@@ -95,6 +104,12 @@ public class MainActivity extends Activity implements GameView.Listener {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (gameLog != null) gameLog.ensureToday();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         uiHandler.removeCallbacks(autoTick);
@@ -105,6 +120,10 @@ public class MainActivity extends Activity implements GameView.Listener {
                 @Override public void onState(JSONObject st) {}
                 @Override public void onError(String msg) {}
             }); } catch (Throwable ignored) {}
+        }
+        if (gameLog != null) {
+            gameLog.log("APP_STOP", "");
+            gameLog.close();
         }
         if (bridge != null) bridge.shutdown();
     }
@@ -126,15 +145,23 @@ public class MainActivity extends Activity implements GameView.Listener {
             long s = getIntent().getLongExtra("seed", -1);
             if (s >= 0 && s < (1L << 31)) seedArg = s;
         }
+        if (gameLog != null) {
+            gameLog.log("START_GAME", "level=" + LEVELS[aiLevel] + " exchange=" + exchangeThree
+                    + " seed=" + seedArg);
+        }
         bridge.call("create_table", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) { done(st); }
             @Override public void onError(String msg) { failed(msg); }
-        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], seedArg);
+        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], seedArg, exchangeThree);
     }
 
     @Override
     public void onAction(String kind, int tile, int suit) {
         if (busy) return;
+        if (gameLog != null) {
+            gameLog.log("ACTION", "name=" + kind + " tile=" + tile + " suit=" + suit
+                    + " online=" + onlineMode);
+        }
         busy = true;
         view.showBusy(true, null);
         if (onlineMode) {
@@ -148,8 +175,46 @@ public class MainActivity extends Activity implements GameView.Listener {
     }
 
     @Override
+    public void onExchange(int[] tiles) {
+        if (busy) return;
+        if (gameLog != null) {
+            gameLog.log("ACTION", "name=exchange tiles=" + tilesCsv(tiles)
+                    + " online=" + onlineMode);
+        }
+        busy = true;
+        view.showBusy(true, null);
+        String csv = tilesCsv(tiles);
+        if (onlineMode) {
+            onlineCall("act", "exchange", -1, -1, csv);
+            return;
+        }
+        bridge.call("act", new BridgeClient.Callback() {
+            @Override public void onState(JSONObject st) { done(st); }
+            @Override public void onError(String msg) { failed(msg); }
+        }, "exchange", -1, -1, csv);
+    }
+
+    @Override
+    public void onToggleExchangeThree() {
+        exchangeThree = !exchangeThree;
+        if (gameLog != null) gameLog.log("TOGGLE_EXCHANGE", "on=" + exchangeThree);
+        prefs.edit().putBoolean("exchange_three", exchangeThree).apply();
+        view.setExchangeThree(exchangeThree);
+    }
+
+    private static String tilesCsv(int[] tiles) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < tiles.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append(tiles[i]);
+        }
+        return sb.toString();
+    }
+
+    @Override
     public void onAutoStep() {
         if (busy) return;
+        if (gameLog != null) gameLog.log("AUTO_STEP", "");
         busy = true;
         bridge.call("auto_step", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) { done(st); }
@@ -160,6 +225,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override
     public void onNextRound() {
         if (busy) return;
+        if (gameLog != null) gameLog.log("NEXT_ROUND", "online=" + onlineMode);
         if (onlineMode) { onOnlineAgain(); return; }
         busy = true;
         view.showBusy(true, "正在洗牌…");
@@ -175,6 +241,7 @@ public class MainActivity extends Activity implements GameView.Listener {
                 .setTitle("电脑难度")
                 .setSingleChoiceItems(LEVEL_NAMES, aiLevel, (dialog, which) -> {
                     aiLevel = which;
+                    if (gameLog != null) gameLog.log("PICK_LEVEL", LEVELS[which]);
                     prefs.edit().putInt("ai_level", which).apply();
                     view.setAiLevelName(LEVEL_NAMES[which]);
                     dialog.dismiss();
@@ -188,6 +255,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         String text = "【血战到底】\n" +
                 "· 四人各自为战，胡牌后继续打到三家胡牌或牌墙摸完。\n" +
                 "· 开局先定缺：缺哪一门，缺门牌不能碰、杠；摸到缺门牌可暂留，但通常优先打出。\n" +
+                "· 换三张（主页可开）：每局发牌后先各选3张同花色牌，四家按逆时针同时交换（交给下家），再进入定缺；换到的牌会影响定缺决策。\n" +
                 "· 番型：平胡0番、大对子1番、清一色2番、七对2番、根+1番，封顶3番；自摸+1分。\n" +
                 "· 杠：暗杠 2分/家，贴杠 1分/家，直杠 2分（点杠者付）；贴杠可被抢杠胡。\n" +
                 "· 一炮多响：同一张弃牌可同时点炮给 2~3 家；点炮者分别赔付。\n" +
@@ -242,6 +310,7 @@ public class MainActivity extends Activity implements GameView.Listener {
 
     private void done(JSONObject st) {
         busy = false;
+        if (gameLog != null) gameLog.logState("STATE", st);
         view.setBusy(false);
         view.setState(st);
         scheduleAuto();
@@ -257,6 +326,7 @@ public class MainActivity extends Activity implements GameView.Listener {
 
     private void handleOnlineState(JSONObject st) {
         if (st == null || view == null) return;
+        if (gameLog != null) gameLog.logState("ONLINE", st);
         JSONObject table = st.optJSONObject("table");
         if (table != null) {
             view.setOnlineTable(table);
@@ -267,6 +337,7 @@ public class MainActivity extends Activity implements GameView.Listener {
 
     private void onlineCall(String method, Object... args) {
         busy = true;
+        if (gameLog != null) gameLog.log("ONLINE_CALL", method);
         bridge.call("online_" + method, new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) {
                 busy = false;
@@ -277,6 +348,7 @@ public class MainActivity extends Activity implements GameView.Listener {
             @Override public void onError(String msg) {
                 busy = false;
                 view.setBusy(false);
+                if (gameLog != null) gameLog.log("ERROR", "online: " + msg);
                 view.flash("出错了：" + msg);
                 schedulePoll();
             }
@@ -285,6 +357,7 @@ public class MainActivity extends Activity implements GameView.Listener {
 
     private void connectOnline(String host, String port, String nick) {
         busy = true;
+        if (gameLog != null) gameLog.log("ONLINE_CONNECT", host + ":" + port + " nick=" + nick);
         view.showBusy(true, "正在连接…");
         bridge.call("online_connect", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) {
@@ -300,6 +373,7 @@ public class MainActivity extends Activity implements GameView.Listener {
             @Override public void onError(String msg) {
                 busy = false;
                 view.setBusy(false);
+                if (gameLog != null) gameLog.log("ERROR", "connect: " + msg);
                 view.flash("连接失败：" + msg);
             }
         }, host, port, nick);
@@ -346,7 +420,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override public void onOnlineOpenConnect() { showConnectDialog(); }
     @Override public void onOnlineCreate() {
         if (!view.isLobby()) return;
-        onlineCall("create");
+        onlineCall("create", exchangeThree);
     }
     @Override public void onOnlineJoinInput() {
         EditText et = new EditText(this);
@@ -378,6 +452,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         uiHandler.removeCallbacks(pollTick);
         pollScheduled = false;
         onlineMode = false;
+        if (gameLog != null) gameLog.log("ONLINE_DISCONNECT", "");
         bridge.call("online_close", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) { if (view != null) view.goHome(); }
             @Override public void onError(String msg) { if (view != null) view.goHome(); }
@@ -386,6 +461,7 @@ public class MainActivity extends Activity implements GameView.Listener {
 
     private void failed(String msg) {
         busy = false;
+        if (gameLog != null) gameLog.log("ERROR", msg);
         view.setBusy(false);
         view.flash("出错了：" + msg);
         scheduleAuto();

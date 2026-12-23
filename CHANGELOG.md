@@ -5,7 +5,7 @@
 
 ## v0.6.2 — 2026-12-16
 
-共 8 条。
+共 20 条。
 
 ### 新增（added）
 
@@ -21,6 +21,14 @@
   - ①本局结算标题固定为「本局结算」（流局·查叫写入副标题），每家展示副露+手牌+胡牌张，碰/杠副露用金色底框+分隔线与手牌区分；未胡无杠 13 张、有杠 14 张、胡牌 13+胡牌张。②新增「结算详情」页（可点击进入/返回，支持上下滑动）：按玩家列出每笔得分（分-原因-谁给谁），如「+8 来自你 · 自摸 · 清大对 3番」「-2 给王婶 · 暗杠」「+8 来自你 · 查叫 · 听3番」「+2 来自王婶 · 未听 · 退杠分」；数据来自 core.score.settle_detail（与 settle 同源同实现），桥接、联网服务端、在线客户端均带 ledger；单机/在线结算行补充 hand_count 与可见手牌。③人类胡牌后不再一口气把剩余牌局跑完：bridge 新增 ai_only 状态与 ai_step（每次推进到一次可见动作），MainActivity 每 200ms 调一次（约 2 倍速），并显示「你已胡牌 · 其他玩家出牌中…」；托管/自动测试相应适配。④新增 test_settle_detail（含 200 组随机与 settle 对照）与 test_post_win_play，扩展在线测试断言；修复示例局（南家自摸清大对3番+北家暗杠+流局查叫+北家退杠，无花猪）。⑤Android 版本 0.6.2-android.8（versionCode 8），全套 802 测试通过（skip 1）。
   - 文件：`android/tools/gen_assets.py`、`mjpilot/core/score.py`、`mjpilot/core/state.py`、`mjpilot/android_bridge.py`、`mjpilot/android_online.py`、`mjpilot/net/server.py`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`mjpilot/tests/test_settle_detail.py`、`mjpilot/tests/test_post_win_play.py`
   - 测试：`mjpilot/tests/test_settle_detail.py`、`mjpilot/tests/test_post_win_play.py`、`mjpilot/tests/test_android_online.py`
+- `android/exchange` `high` 新增换三张玩法：主页开关、发牌后定缺前选3张同花色交换
+  - ①核心 state.py 新增 exchange 阶段：庄家14/闲家13，每人恰好选3张同花色牌，四家选定前不改手牌且事件不公开牌面，全员选定后按逆时针方向 seat→seat+1（东→南→西→北→东）同时交换，随后进入定缺并可重新决策；非法张数/混花色/牌张不足均拒绝。②AI RuleAI 在各档位/风格下自动从张数最少且≥3的花色挑选3张孤张，托管、CLI、联网托管均可用。③CLI 增加 --exchange-three 及规则文件开关，单机/联网输入3个牌位完成换牌；联网 Server 支持房间级 exchange_three（缺省继承服务端规则），Client.create 接受房间规则参数。④Android 首页新增「换三张：开/关」持久化开关，换三张浮层大牌两行显示、点选3张同花色牌上浮金框、确认按钮高亮；选择不公开，换完自动进入定缺；联网建房携带开关。⑤新增 debug_preview('exchange')，文档截图更新；Android 0.6.2-android.10（versionCode 10）。⑥全量测试通过。
+  - 文件：`mjpilot/core/state.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/cli/app.py`、`mjpilot/cli/input.py`、`mjpilot/cli/solo.py`、`mjpilot/cli/online.py`、`mjpilot/android_bridge.py`、`mjpilot/android_online.py`、`mjpilot/net/client.py`、`mjpilot/net/server.py`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/build.gradle`、`android/docs/screenshots/01-home.png`、`android/docs/screenshots/02-exchange.png`、`android/docs/screenshots/02-miss.png`、`android/README.md`、`mjpilot/rules.yaml`、`design/02-规则内核.md`、`design/16-电脑玩家策略规则.md`
+  - 测试：`mjpilot/tests/test_exchange_three.py`、`mjpilot/tests/test_android_online.py`、`mjpilot/tests/test_input.py`
+- `android/ui` `medium` 结算可回看终局牌桌；新增每日调试牌局日志
+  - ①结算画面：摘要底部按钮改为「结算详情」与「终局牌桌」并列；结算详情右上角也加「终局牌桌」。切回后显示最终牌桌（含最终手牌、副露、牌河、胡牌标记），底部提供「返回结算」按钮，系统返回键也回到结算；回看期间不触发任何出牌/碰杠操作，新的结算会重置回看状态。②调试日志：新增 DailyGameLog，写入应用专属外部目录 logs/mjpilot-game.log（外部目录不可用时回退内部）；文件头日期不是当天时整体覆盖，同一天继续追加；在 onCreate/onResume 及每次日志前检查日期；记录 APP_START/STOP、START_GAME（含 seed）、ACTION、STATE（完整 JSON，连续相同去重）、ONLINE/ONLINE_CALL/CONNECT/DISCONNECT、AUTO_STEP、ERROR 等，无界面入口；说明见 docs/debug-game-log.md。③Android 0.6.2-android.18（versionCode 18）；全量 823 项通过（跳过1项）；模拟器验证终局牌桌/返回结算切换与日志文件生成、同日追加、跨天首开覆盖。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/java/com/mjpilot/android/DailyGameLog.java`、`android/app/build.gradle`、`android/README.md`、`android/docs/debug-game-log.md`、`android/docs/screenshots/05-settle.png`、`android/docs/screenshots/13-settle-review.png`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
 
 ### 变更（changed）
 
@@ -40,6 +48,38 @@
   - 按用户参考图继续细化牌面：①1条改为线条画小鸟（绿线描边白填充、红眼、冠羽、竖纹胸、两侧卷翅、横杆圆珠、四根垂尾），替换实心绿鸟；②3筒三颗改为左上→右下的斜线排列；③8条上下两段拉高到约82并收紧中间间隔到约16，维持上 W（∧）下 M（∨）两端竖竹节；④令牌面重新生成，版本 0.6.2-android.7（versionCode 7），重新打包 release APK，并在模拟器 debug 预览确认显示正常；更新 04-window 截图。
   - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/04-window.png`、`android/docs/screenshots/tile-1tiao.png`、`android/docs/screenshots/tile-3tong.png`、`android/docs/screenshots/tile-8tiao.png`、`android/docs/screenshots/tile-7tong.png`、`android/docs/screenshots/tile-tiao-row.png`、`android/docs/screenshots/tile-tong-row.png`、`android/docs/screenshots/tile-wan-row.png`
   - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/ui` `medium` 放大定缺徽章/其他玩家牌面，新增当前弃牌放大展示
+  - ①自己的定缺徽章字号 9.5→16 并加金边，移到状态行右侧，避免遮挡名字与累计分；名字行的缺门/已胡徽章改为按实测宽度排布，避免与昵称重叠。②其他玩家手牌背面加大（上方 6.4×8.6→12×16，左右 7.2×9.6→11.5×15.3），副露加大（上方 9.5×12.6→15.5×20.7 且超出时按比例缩放，左右 7.6×10.2→11×14.67）。③单机/联网桥接状态新增 last_discard（最新一张仍未被碰/杠/胡的弃牌），牌桌左上角用大牌面+金框标出「刚出」，仅最新弃牌被取走时隐藏；新增 debug_preview('table') 普通行牌预览。④Android 0.6.2-android.12（versionCode 12），模拟器更新 03-table/04-window 截图；全量 821 项通过（跳过 1 项）。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`mjpilot/android_bridge.py`、`mjpilot/android_online.py`、`mjpilot/tests/test_android_bridge.py`、`mjpilot/tests/test_android_online.py`、`android/docs/screenshots/03-table.png`、`android/docs/screenshots/04-window.png`、`android/README.md`、`android/app/build.gradle`
+  - 测试：`mjpilot/tests/test_android_bridge.py`、`mjpilot/tests/test_android_online.py`
+- `android/ui` `medium` 安卓牌桌座位布局 v2：统一牌张视角、头像旁徽章、胡牌张与无字弃牌面板
+  - ①四家手牌与副露统一为 25×33.33 牌张、间距 1.6、副露组间距 3.5；每家使用自己的局部坐标（你 0°、右家 -90°、上家 180°、左家 +90°），手牌/副露放不下自动换行；上家按 7+6/7+7 两行显示，左右家沿左右边竖排。②四家定缺/已胡徽章统一 14 号并贴近头像：自己在头像右侧（名字/累计分右移），左右家在头像上方，上家在头像右侧；修正文本测量双重缩放导致徽章/分数底过宽的问题。③自己正常手牌固定标准尺寸（13 张不再拉宽），自己的副露同步放大到 25×33.33；不预留空副露行，按钮/状态行按实际副露行数定位。④当前弃牌大牌面板去掉「刚出」文字，移入毛毡左上角，随可用高度缩放，最新弃牌被取走后隐藏。⑤已胡玩家在自家手牌行末追加 1 张明牌胡牌张（金框 +「胡」角标，计入换行），结算页同步补角标。⑥Android 0.6.2-android.13（versionCode 13）；全量 821 项通过（跳过 1 项），模拟器更新普通/响应/结算截图。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/03-table.png`、`android/docs/screenshots/04-window.png`、`design/17-android-seat-layout.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/ui` `medium` 安卓牌桌：高亮刚出牌玩家，区分暗杠/补杠/打杠展示
+  - ①按 state.last_discard.seat 高亮最新弃牌者：头像外圈加金色光晕、昵称变金色；最新弃牌被碰/杠/胡取走（last_discard 为空）或结算时自动熄灭。②副露按杠型区分：暗杠显示 3 张牌背 + 1 张明牌；补杠（贴杠）前三张正常显示，第四张正面朝上并半叠在刻子最后一张上；打杠四张正面朝上，其中一张横放，位置按打杠来源相对本家调整（上家最左、对家中间、下家最右）。③牌组宽度计算同步按杠型调整，换行/居中/结算页宽度不再按四张竖牌估算；结算页也按同样规则展示。④安卓桥接与联网状态的副露补带 from 来源座位；自己的副露渲染改用 players[0].melds；新增 debug_preview('kongs') 预览与相关测试。⑤Android 0.6.2-android.14（versionCode 14）；全量 823 项通过（跳过 1 项）。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/03-table.png`、`android/docs/screenshots/04-window.png`、`android/docs/screenshots/05-settle.png`、`android/docs/screenshots/12-kongs.png`、`mjpilot/android_bridge.py`、`mjpilot/android_online.py`、`mjpilot/tests/test_android_bridge.py`、`mjpilot/tests/test_android_online.py`
+  - 测试：`mjpilot/tests/test_android_bridge.py`、`mjpilot/tests/test_android_online.py`
+- `android/ui` `medium` 安卓补杠第四张改为居中叠在第二、三张接缝且完全不透明
+  - ①补杠（kong_add）第四张的中心改到第二、三张接缝中心：x0+1.5TW+1.5G（左缘39.9、右缘64.9），单侧覆盖约11.7（46.8%牌宽）；组宽由3.5TW+2G=90.7变为3TW+2G=78.2，副露换行/居中/结算底框同步重算。②第四张先铺不透明牌底（牌桌底色0xFF0E4733，结算0xFF0C3626），再画牌面，不透出底下第二、三张；不使用阴影/半透明遮罩/透明叠加。③保留实色深棕外描边0.8与实色金色描边1.4，线宽随牌张缩放；牌桌四家与结算页共用同一绘制。④暗杠、打杠、碰与其它布局不变。⑤Android 0.6.2-android.15（versionCode 15）；全量823项通过（跳过1项）；更新03-table/04-window/12-kongs截图与设计文档状态。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/03-table.png`、`android/docs/screenshots/04-window.png`、`android/docs/screenshots/12-kongs.png`、`design/18-android-kong-add-overlay.md`、`design/18-android-kong-add-overlay.png`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/ui` `low` 自己视角的手牌与副露放大到 27.2×36.27
+  - ①自己的手牌与副露使用独立放大尺寸：OWN_TILE_W=27.2、OWN_TILE_H=36.27（原 25×33.33，约 +9%），手牌间距 0.8、可用宽 400，仍保持单行；14 张含摸牌间距占 397.6，居中显示。②自己的副露（含碰/杠）同步放大，并重算副露组宽、换行、自己副露块高度与底部按钮/状态锚点；手牌点击命中框同步使用新尺寸。③其他三家仍保持 25×33.33 与原有局部视角布局；补杠不透明叠放规则不变。④Android 0.6.2-android.16（versionCode 16）；全量 823 项通过（跳过 1 项）；更新 03-table/04-window/12-kongs 截图。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/03-table.png`、`android/docs/screenshots/04-window.png`、`android/docs/screenshots/12-kongs.png`、`design/17-android-seat-layout.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/ui` `low` 牌面素材替换为 mjpilot-tiles-v1 实拍还原版
+  - ①验收 mjpilot-tiles-v1.zip：tiles.png 1620×720 RGBA（9×3，单格 180×240）、tile_back.png 180×240 RGBA；27 张顺序为条1–9/筒1–9/万1–9，无字牌/花牌/红五。②每格牌面本体不透明、仅圆角外透明；27 张统一裁剪、圆角18px、象牙白底/矢量化字形；无外部阴影/水印。③替换 android/app/src/main/res/drawable-nodpi/ 下 tiles.png 与 tile_back.png，旧素材备份在 work/old_tiles_v1/；素材包 README 复制到 android/docs/tiles-v1-README.md。④首页素材说明、README 及 01/02/03/04/05/12 截图同步更新；牌面尺寸、旋转、选中金框、胡牌角标、补杠不透明叠放代码均无需改动。⑤Android 0.6.2-android.17（versionCode 17）；全量 823 项通过（跳过1项）。
+  - 文件：`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/src/main/res/drawable-nodpi/tile_back.png`、`android/docs/tiles-v1-README.md`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/01-home.png`、`android/docs/screenshots/02-exchange.png`、`android/docs/screenshots/02-miss.png`、`android/docs/screenshots/03-table.png`、`android/docs/screenshots/04-window.png`、`android/docs/screenshots/05-settle.png`、`android/docs/screenshots/12-kongs.png`、`design/19-tile-asset-spec.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/ui` `low` 旧自绘牌面生成脚本默认不再覆盖 v1 素材
+  - android/tools/gen_assets.py 的 main() 不再调用 build_sheet()/build_back()，默认只生成启动图标，避免误运行覆盖 mjpilot-tiles-v1 的 tiles.png/tile_back.png；旧牌面生成函数保留，可按需手动调用。
+  - 文件：`android/tools/gen_assets.py`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `release/version` `medium` 0.6.2 封板：最终版本归档、素材保管与工作区清理
+  - ①版本封板：项目版本 0.6.2，Android 最终构建 0.6.2-android.18（versionCode 18）；源码/README/Android 版本号保持一致。②最终归档目录 releases/v0.6.2-android.18/：APK、完整源码快照、Python 客户端/服务端发行包、牌面素材原包、MANIFEST 与 SHA256SUMS；封板标签 v0.6.2-android.18。基础 v0.6.2 历史归档保留不改，并在 releases/RELEASES.md 标明以最终封板为准。③素材保管：assets/tiles-v1/ 保存完整原包解压内容+原始 zip+逐文件 SHA256SUMS；assets/legacy/tiles-v0/ 保存替换前旧牌面；assets/README.md 记录来源与校验方法。④清理：移除 work/ 临时截图与素材解压树、Android Gradle 构建缓存/APK 临时产物、旧 dist 包与 __pycache__/本地运行数据库；保留 .toolchain（构建工具链）、work2/source.docx 与外部参考目录。⑤回归：823 项通过（跳过1项）；最终 APK aapt 校验 versionCode=18；归档 SHA256 全量校验通过。
+  - 文件：`README.md`、`releases/RELEASES.md`、`assets/README.md`、`assets/tiles-v1/README.md`
+  - 测试：`mjpilot/tests/test_changelog.py`
 
 ### 修复（fixed）
 
@@ -47,6 +87,14 @@
   - 对照腾讯《蜀乐四川麻将》牌面：①七筒顶部三颗圆改为斜线（左上→右下）排列，底部仍是 2×2 四颗；②八条两段连笔上下对调：上为 M（两个峰在上、两端在下）、下为 W（两端在上、中间峰在下），与参考图一致；③Android 版本升到 0.6.2-android.5（versionCode 5），重建 APK 并以 debug 预览截图确认；更新 04-window 文档截图。
   - 文件：`android/tools/gen_assets.py`、`android/app/src/main/res/drawable-nodpi/tiles.png`、`android/app/build.gradle`、`android/README.md`、`android/docs/screenshots/04-window.png`
   - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android/ui` `medium` 定缺界面放大并点亮自己的手牌
+  - 定缺遮罩只压暗手牌区上方，底部手牌不再被压暗；13/14 张手牌改为两行放大显示（牌宽上限 40，较原单行约 +45%），底部提示改为「对照花色张数 · 选一门作缺门」；新增 debug_preview('miss') 合成状态用于界面验收；Android 版本升至 0.6.2-android.9（versionCode 9），模拟器实测截图更新至 android/docs/screenshots/02-miss.png。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`mjpilot/android_bridge.py`、`android/app/build.gradle`、`android/docs/screenshots/02-miss.png`、`android/README.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
+- `core/score` `high` 杠上炮只转给该次弃牌的胡牌者，修复多家胡牌时误转给自摸玩家
+  - ①根因：_settle_core 把带 transfer 的杠收入按整局 won_seats 平分，血战到底多家胡牌时包含先/后自摸的玩家；各家杠上炮出现「二娃自摸却又收到杠上炮」的错账。②修复：state._resolve_window 在所有胡家确定后调用 _mark_kong_transfer，仅在杠后打出的那一张被胡时把该杠标 transfer 并记录 to=[该次胡牌者]（一炮多响时包含全部胡家）；score._normalize_kong 保留 to，transfer_kong 与结算明细优先按每条记录的 to 分配，旧记录无 to 时保持原回落逻辑。③顺带修复：杠后弃牌被碰/杠走时清理开杠者的待转移标记，避免该家下一次普通弃牌被误判为杠上炮。④Android 版本 0.6.2-android.11（versionCode 11），全量 819 项通过（跳过 1 项）。
+  - 文件：`mjpilot/core/state.py`、`mjpilot/core/score.py`、`mjpilot/tests/test_score.py`、`mjpilot/tests/test_settle_detail.py`、`mjpilot/tests/test_special_wins.py`、`android/app/build.gradle`、`android/README.md`
+  - 测试：`mjpilot/tests/test_special_wins.py`、`mjpilot/tests/test_settle_detail.py`、`mjpilot/tests/test_score.py`
 
 ## v0.6.1 — 2026-12-16
 

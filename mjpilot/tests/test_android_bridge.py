@@ -19,6 +19,8 @@ class TestAndroidBridge(unittest.TestCase):
         s = json.loads(self.t.state())
         self.assertEqual(s['phase'], 'miss')
         self.assertEqual(s['actions'], ['miss'])
+        self.assertIn('last_discard', s)
+        self.assertIsNone(s['last_discard'])
         self.assertEqual(s['me']['hand_count'], 14)
         self.assertEqual(len(s['players']), 4)
         self.assertEqual(s['dealer'], 0)
@@ -114,6 +116,54 @@ class TestAndroidBridge(unittest.TestCase):
             n += 1
         with self.assertRaises(ValueError):
             self.t.act('discard', tile=0)
+
+    def test_debug_preview_miss(self):
+        """定缺预览状态可直接驱动放大手牌界面。"""
+        from mjpilot.android_bridge import debug_preview
+
+        s = json.loads(debug_preview('miss'))
+        self.assertEqual(s['phase'], 'miss')
+        self.assertEqual(s['actions'], ['miss'])
+        self.assertEqual(len(s['hand']), 13)
+        self.assertEqual(s['me']['suit_counts'], [5, 4, 4])
+        self.assertEqual(s['drawn'], -1)
+
+    def test_last_discard_helper(self):
+        from mjpilot.android_bridge import _last_discard_from_rows
+
+        self.assertIsNone(_last_discard_from_rows([]))
+        self.assertEqual(_last_discard_from_rows([[(1, 7, '')]]),
+                         {'seat': 1, 'tile': 7})
+        self.assertEqual(
+            _last_discard_from_rows([[(1, 7, '')], [(2, 9, ''), (0, 3, '')]]),
+            {'seat': 0, 'tile': 3})
+        self.assertIsNone(_last_discard_from_rows([[(1, 7, '碰', 0)]]),
+                          '最新一张已被碰走时不展示旧弃牌')
+        self.assertIsNone(_last_discard_from_rows([[(1, 7, '')], [(2, 9, '胡', 1)]]),
+                          '最新一张已被胡走时不展示更早的弃牌')
+
+    def test_debug_preview_table(self):
+        """普通行牌预览带「刚出」牌与上方玩家副露，可用于界面验收。"""
+        from mjpilot.android_bridge import debug_preview
+
+        s = json.loads(debug_preview('table'))
+        self.assertEqual(s['phase'], 'play')
+        self.assertIsNone(s['window'])
+        self.assertEqual(s['actions'], ['discard'])
+        self.assertEqual(s['last_discard'], {'seat': 1, 'tile': 7})
+        self.assertTrue(s['players'][2]['melds'])
+
+    def test_debug_preview_kongs(self):
+        """杠型预览：暗杠 / 补杠 / 打杠都带齐所需字段。"""
+        from mjpilot.android_bridge import debug_preview
+
+        s = json.loads(debug_preview('kongs'))
+        melds = [m for p in s['players'] for m in p['melds']]
+        kinds = {m['kind'] for m in melds}
+        self.assertEqual(kinds, {'kong_an', 'kong_add', 'kong_direct'})
+        for m in melds:
+            self.assertIn('from', m)
+        self.assertEqual(s['me']['melds'][0]['from'], 1)
 
 
 if __name__ == '__main__':

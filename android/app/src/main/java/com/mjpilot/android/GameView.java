@@ -55,6 +55,8 @@ public class GameView extends View {
         void onOnlineRefresh();
         void onOnlineAgain();
         void onOnlineDisconnect();
+        void onExchange(int[] tiles);
+        void onToggleExchangeThree();
     }
 
     private static final int SCR_HOME = 0;
@@ -85,6 +87,10 @@ public class GameView extends View {
     private static final int H_ONLINE_RECONNECT = 22;
     private static final int H_SETTLE_DETAIL = 23;
     private static final int H_SETTLE_BACK = 24;
+    private static final int H_EXCHANGE = 25;
+    private static final int H_EXCHANGE_OK = 26;
+    private static final int H_SETTLE_TABLE = 27;
+    private static final int H_SETTLE_RETURN = 28;
 
     private static final String[] SUIT_CN = {"条", "筒", "万"};
     private static final String[] SEAT_CN = {"东", "南", "西", "北"};
@@ -97,6 +103,28 @@ public class GameView extends View {
     private static final int C_GREEN = 0xFF2F9D66;
     private static final int C_RED = 0xFFC5433A;
     private static final int C_BLUE = 0xFF3E76B8;
+
+    // 牌张与座位布局统一常量（设计坐标；参见 design/17-android-seat-layout.md）
+    private static final float TILE_W = 25f;
+    private static final float TILE_H = TILE_W * 4f / 3f;
+    private static final float TILE_GAP = 1.6f;
+    private static final float GROUP_GAP = 3.5f;
+    private static final float MELD_GAP = 4f;
+    private static final float LINE_GAP = 2f;
+    private static final float DRAWN_GAP = 6.4f;
+    private static final float WIN_GAP = 4f;
+    // 补杠第四张的不透明牌底色（接近牌桌/结算行底色）与实色描边
+    private static final int KONG_ADD_BACKING = 0xFF0E4733;
+    private static final int KONG_ADD_BACKING_SETTLE = 0xFF0C3626;
+    private static final int KONG_ADD_OUTLINE_DARK = 0xFF3A2716;
+    private static final float SIDE_TOP = 188f;
+    private static final float TOP_HAND_Y = 130f;
+    private static final float TOP_SPAN = 260f;
+    // 自己视角的牌面单独放大（其他三家仍用标准 TILE_W/TILE_H）
+    private static final float OWN_TILE_W = 27.2f;
+    private static final float OWN_TILE_H = OWN_TILE_W * 4f / 3f;
+    private static final float OWN_HAND_GAP = 0.8f;
+    private static final float OWN_SPAN = 400f;
 
     private Listener listener;
     private final Bitmap tilesBmp;
@@ -134,8 +162,12 @@ public class GameView extends View {
     private int selected = -1;            // 手牌下标
     private boolean kongChooser = false;
     private boolean missOverlay = false;
+    private boolean exchangeOverlay = false;
+    private boolean exchangeThree = false;
+    private final List<Integer> exchangePicks = new ArrayList<>();
     private boolean settleShown = false;
     private boolean settleDetail = false;   // 结算详情页（可返回结算摘要）
+    private boolean settleTableView = false; // 结算时临时查看终局牌桌
     private String settleKey = "";          // 当前结算的签名，避免轮询刷新把详情页关掉
     private float settleScroll = 0f;        // 结算详情页滚动偏移（设计坐标）
     private float settleMaxScroll = 0f;
@@ -148,6 +180,8 @@ public class GameView extends View {
 
     // 底部布局（设计坐标）
     private float handTop, meldTop, actionTop, actionBottom, statusY, matBottom;
+    private float matTop = 240f;
+    private float sideBottom = 560f;
 
     private static class Hit {
         int type;
@@ -157,6 +191,22 @@ public class GameView extends View {
         int suit;
         int index;
         Hit(int type, RectF r) { this.type = type; this.r = r; }
+    }
+
+    /** 一行手牌里的一个槽位：普通牌 / 牌背 / 刚摸的牌 / 胡牌张。 */
+    private static class TileSlot {
+        int tile;
+        int index;       // 自己手牌的下标（用于点击），非自己手牌为 -1
+        boolean face;    // true=牌面，false=牌背
+        boolean win;     // 胡牌张
+        boolean drawn;   // 刚摸的牌（只影响与上一张的间距）
+        TileSlot(int tile, int index, boolean face, boolean win, boolean drawn) {
+            this.tile = tile;
+            this.index = index;
+            this.face = face;
+            this.win = win;
+            this.drawn = drawn;
+        }
     }
 
     /** 结算详情页的一条得分往来（已按"对方 + 原因 + 收/付"合并）。 */
@@ -176,6 +226,7 @@ public class GameView extends View {
 
     public void setListener(Listener l) { listener = l; }
     public void setAiLevelName(String s) { aiLevelName = s; invalidate(); }
+    public void setExchangeThree(boolean on) { exchangeThree = on; invalidate(); }
     public boolean isHome() { return screen == SCR_HOME; }
     public boolean isSettled() { return settleShown; }
     public boolean isManaged() { return managed; }
@@ -209,8 +260,11 @@ public class GameView extends View {
         state = null;
         selected = -1;
         kongChooser = false;
+        exchangeOverlay = false;
+        exchangePicks.clear();
         settleShown = false;
         settleDetail = false;
+        settleTableView = false;
         settleKey = "";
         invalidate();
     }
@@ -230,6 +284,7 @@ public class GameView extends View {
         boolean onlineNew = st.optBoolean("online", false);
         String sig = handSignature(st);
         boolean keep = onlineNew && sig.equals(handSig);
+        boolean phaseExchange = "exchange".equals(st.optString("phase", ""));
         state = st;
         online = onlineNew;
         handSig = sig;
@@ -238,14 +293,19 @@ public class GameView extends View {
             selected = -1;
             kongChooser = false;
         }
+        if (!keep || !phaseExchange) exchangePicks.clear();
         boolean nowSettled = st.optBoolean("settled", false) && st.has("settle");
         if (nowSettled) {
             JSONObject sObj = st.optJSONObject("settle");
             String sk = st.optInt("round", 1) + "|" + (sObj == null ? "" : sObj.toString());
-            if (!settleShown || !sk.equals(settleKey)) settleDetail = false;
+            if (!settleShown || !sk.equals(settleKey)) {
+                settleDetail = false;
+                settleTableView = false;
+            }
             settleKey = sk;
         } else {
             settleDetail = false;
+            settleTableView = false;
             settleKey = "";
         }
         settleShown = nowSettled;
@@ -271,8 +331,11 @@ public class GameView extends View {
         selected = -1;
         kongChooser = false;
         missOverlay = false;
+        exchangeOverlay = false;
+        exchangePicks.clear();
         settleShown = false;
         settleDetail = false;
+        settleTableView = false;
         settleKey = "";
         invalidate();
         if (listener != null) listener.onManagedChanged(false);
@@ -285,6 +348,11 @@ public class GameView extends View {
             return true;
         }
         if (settleShown) {
+            if (settleTableView) {
+                settleTableView = false;
+                invalidate();
+                return true;
+            }
             if (settleDetail) {
                 settleDetail = false;
                 settleScroll = 0f;
@@ -431,19 +499,27 @@ public class GameView extends View {
         JSONObject win = state.optJSONObject("window");
         boolean window = !settled && win != null;
         List<String> actions = actionsList();
+        exchangeOverlay = !settled && "exchange".equals(state.optString("phase"))
+                && actions.contains("exchange");
         missOverlay = !settled && "miss".equals(state.optString("phase")) && actions.contains("miss");
 
         drawTableBg(c);
         drawHeader(c, settled);
 
-        // 底部锚点
+        // 底部锚点：自己的手牌与副露使用放大尺寸；其他三家仍用标准尺寸
         handTop = DH - 118f;
-        meldTop = handTop - 5f - 23f;
+        float ownHandDepth = OWN_TILE_H;
+        float ownMeldBlock = meldDepth(
+                packMelds(ownMelds(), OWN_SPAN, OWN_TILE_W, OWN_TILE_H, TILE_GAP), OWN_TILE_H);
+        float ownInnerTop = handTop + OWN_TILE_H - ownHandDepth;
+        meldTop = ownInnerTop - (ownMeldBlock > 0f ? MELD_GAP : 0f) - ownMeldBlock;
         actionBottom = meldTop - 8f;
         actionTop = actionBottom - 40f;
         statusY = actionTop - 18f;
+        sideBottom = statusY - 18f;
         matBottom = Math.min(DH * 0.68f, statusY - 26f);
         if (matBottom < 360f) matBottom = Math.max(330f, statusY - 20f);
+        matTop = Math.max(240f, topBlockBottom() + 4f);
 
         for (int s : new int[]{2, 3, 1}) drawSeat(c, s, window ? win : null);
         drawCenter(c, window ? win : null);
@@ -461,10 +537,12 @@ public class GameView extends View {
             postInvalidateDelayed(200);
         }
 
-        if (missOverlay) drawMissOverlay(c);
+        if (exchangeOverlay) drawExchangeOverlay(c);
+        else if (missOverlay) drawMissOverlay(c);
         else if (kongChooser) drawKongChooser(c);
         else if (settled) {
-            if (settleDetail) drawSettleDetail(c);
+            if (settleTableView) drawSettleTableView(c);
+            else if (settleDetail) drawSettleDetail(c);
             else drawSettle(c);
         }
 
@@ -605,12 +683,17 @@ public class GameView extends View {
     private void drawScore(Canvas c, float cx, float cy, int score) {
         String s = (score > 0 ? "+" : "") + score;
         text(10.5f, score > 0 ? C_GOLD : (score < 0 ? 0xFFFF9C8E : C_MUTED), true, false);
-        float w = px(textP.measureText(s)) / U + 12;
+        float w = textP.measureText(s) / U + 12;
         fillRRect(c, cx - w / 2f, cy - 8, cx + w / 2f, cy + 8, 8, 0x66000000);
         drawTextC(c, s, cx, cy);
     }
 
     private void drawMissingBadge(Canvas c, float cx, float cy, int missing, boolean won) {
+        drawMissingBadge(c, cx, cy, missing, won, 9.5f);
+    }
+
+    private void drawMissingBadge(Canvas c, float cx, float cy, int missing, boolean won,
+                                  float size) {
         String s;
         int bg, fg;
         if (won) {
@@ -620,25 +703,71 @@ public class GameView extends View {
         } else {
             return;
         }
-        text(9.5f, fg, true, false);
-        float w = px(textP.measureText(s)) / U + 10;
-        fillRRect(c, cx - w / 2f, cy - 8, cx + w / 2f, cy + 8, 8, bg);
+        text(size, fg, true, false);
+        float w = textP.measureText(s) / U + size * 1.1f;
+        float hh = size * 0.86f;
+        fillRRect(c, cx - w / 2f, cy - hh, cx + w / 2f, cy + hh, hh, bg);
+        if (size >= 13f) {
+            strokeRRect(c, cx - w / 2f, cy - hh, cx + w / 2f, cy + hh, hh, 0xCCE8C477, 1.2f);
+        }
         drawTextC(c, s, cx, cy);
     }
 
-    /** 名字 + 右侧标签（缺门/已胡）；右侧放不下就放到左边。 */
-    private void drawNameRow(Canvas c, float cx, float y, JSONObject pl, float maxHalf) {
+    /** 只画昵称；缺门/已胡徽章由 drawSeatBadge 统一画在头像旁。 */
+    private void drawNameRow(Canvas c, float cx, float y, JSONObject pl, boolean highlight) {
         String nick = pl.optString("nick", "?");
+        text(12f, highlight ? C_GOLD : C_TEXT, true, false);
+        drawTextC(c, nick, cx, y);
+    }
+
+    /** 四家统一 14 号徽章，紧贴头像、朝桌心一侧。 */
+    private void drawSeatBadge(Canvas c, int seat, JSONObject pl) {
+        if (pl == null) return;
         boolean won = pl.optBoolean("won", false);
         int missing = pl.optInt("missing", -1);
-        text(12f, C_TEXT, true, false);
-        float tw = textP.measureText(nick) / U;
-        drawTextC(c, nick, cx, y);
-        if (won || missing >= 0) {
-            float bx = cx + tw / 2f + 17;
-            if (bx + 17 > 400 - 4) bx = cx - tw / 2f - 17;
-            drawMissingBadge(c, bx, y, missing, won);
+        if (!won && missing < 0) return;
+        String s = won ? "已胡" : ("缺" + SUIT_CN[missing]);
+        float size = 14f;
+        text(size, 0xFFFFFFFF, true, false);
+        float hw = (textP.measureText(s) / U + size * 1.1f) / 2f;
+        float hh = size * 0.86f;
+        float cx, cy;
+        if (seat == 2) {
+            cx = 200f + 22f + 6f + hw;
+            cy = 74f;
+        } else if (seat == 3) {
+            cx = 44f;
+            cy = 132f - 22f - 4f - hh;
+        } else if (seat == 1) {
+            cx = 356f;
+            cy = 132f - 22f - 4f - hh;
+        } else {
+            cx = 24f + 13.5f + 6f + hw;
+            cy = statusY;
         }
+        drawMissingBadge(c, cx, cy, missing, won, size);
+    }
+
+    /** 当前“刚出”牌是谁打的；最新弃牌被取走后 last_discard 为空，不亮。 */
+    private boolean isLastDiscarder(int seat) {
+        if (state == null || state.optBoolean("settled", false)) return false;
+        JSONObject ld = state.optJSONObject("last_discard");
+        if (ld == null) return false;
+        int tile = ld.optInt("tile", -1);
+        return tile >= 0 && tile < 27 && ld.optInt("seat", -1) == seat;
+    }
+
+    /** 打出刚出牌的玩家：头像外圈金色光晕。 */
+    private void drawDiscardHalo(Canvas c, float cx, float cy, float r) {
+        fill.setShader(null);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(0x30FFD76A);
+        c.drawCircle(px(cx), px(cy), px(r + 7f), fill);
+        stroke.setShader(null);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setColor(0xFFFFD76A);
+        stroke.setStrokeWidth(px(2.6f));
+        c.drawCircle(px(cx), px(cy), px(r + 3.6f), stroke);
     }
 
     private void drawBacksRow(Canvas c, int n, float cx, float y, float tw, float th, float gap) {
@@ -689,21 +818,47 @@ public class GameView extends View {
         }
     }
 
-    private void drawMeldsLeft(Canvas c, JSONArray melds, float x0, float y,
-                               float tw, float th, float gap, float groupGap) {
+    /** 居中画副露，超过 maxW 时按比例缩小；用于上方玩家，尽量把牌画大。 */
+    private void drawMeldsCenteredFit(Canvas c, JSONArray melds, float cx, float y,
+                                      float maxW, float tw, float gap, float groupGap) {
         if (melds == null || melds.length() == 0) return;
+        float w = meldsWidth(melds, tw, gap, groupGap);
+        if (w > maxW && w > 0) {
+            float k = maxW / w;
+            tw *= k;
+            gap *= k;
+            groupGap *= k;
+        }
+        drawMeldsCentered(c, melds, cx, y, tw, tw * 4f / 3f, gap, groupGap);
+    }
+
+    private float drawMeldsLeft(Canvas c, JSONArray melds, float x0, float y,
+                                float tw, float th, float gap, float groupGap, int ownerSeat) {
+        if (melds == null || melds.length() == 0) return 0f;
         float x = x0;
         for (int i = 0; i < melds.length(); i++) {
             JSONObject m = melds.optJSONObject(i);
             if (m == null) continue;
-            int t = m.optInt("tile", 0);
-            int n = meldTiles(m.optString("kind", ""));
-            for (int k = 0; k < n; k++) {
-                drawTile(c, t, x, y, tw, th, false);
-                x += tw + gap;
-            }
-            x += groupGap - gap;
+            drawMeldGroup(c, m, x, y, tw, th, gap, ownerSeat, KONG_ADD_BACKING_SETTLE);
+            x += meldGroupWidth(m.optString("kind", ""), tw, th, gap);
+            if (i < melds.length() - 1) x += groupGap;
         }
+        return x - x0;
+    }
+
+    private float settlementMeldsWidth(JSONArray melds, float tw, float th,
+                                       float gap, float groupGap) {
+        if (melds == null || melds.length() == 0) return 0f;
+        float w = 0f;
+        int count = 0;
+        for (int i = 0; i < melds.length(); i++) {
+            JSONObject m = melds.optJSONObject(i);
+            if (m == null) continue;
+            if (count > 0) w += groupGap;
+            w += meldGroupWidth(m.optString("kind", ""), tw, th, gap);
+            count++;
+        }
+        return w;
     }
 
     private void drawMeldsStack(Canvas c, JSONArray melds, float x0, float y0,
@@ -724,6 +879,284 @@ public class GameView extends View {
         }
     }
 
+    // ------------------------------------------------------------ 统一座位布局
+    private JSONArray ownMelds() {
+        // 用 players[0] 的副露：它带有打杠来源座位（from），me.melds 没有
+        return player(0).optJSONArray("melds");
+    }
+
+    /** 自己手牌槽位：普通手牌、刚摸的牌、已胡时的胡牌张。 */
+    private List<TileSlot> ownHandSlots() {
+        List<TileSlot> out = new ArrayList<>();
+        if (state == null) return out;
+        JSONArray hand = state.optJSONArray("hand");
+        int n = hand == null ? 0 : hand.length();
+        for (int i = 0; i < n; i++) {
+            out.add(new TileSlot(hand.optInt(i, 0), i, true, false, false));
+        }
+        int drawn = state.optInt("drawn", -1);
+        if (drawn >= 0) out.add(new TileSlot(drawn, n, true, false, true));
+        JSONObject p0 = player(0);
+        if (p0.optBoolean("won", false)) {
+            int wt = p0.optInt("win_tile", -1);
+            if (wt >= 0 && wt < 27) out.add(new TileSlot(wt, -1, true, true, false));
+        }
+        return out;
+    }
+
+    /** 其他玩家手牌槽位：只有张数（牌背），已胡时追加 1 张明牌胡牌张。 */
+    private List<TileSlot> otherHandSlots(JSONObject pl) {
+        List<TileSlot> out = new ArrayList<>();
+        if (pl == null) return out;
+        int n = Math.max(0, pl.optInt("hand_count", 0));
+        for (int i = 0; i < n; i++) out.add(new TileSlot(0, -1, false, false, false));
+        if (pl.optBoolean("won", false)) {
+            int wt = pl.optInt("win_tile", -1);
+            if (wt >= 0 && wt < 27) out.add(new TileSlot(wt, -1, true, true, false));
+        }
+        return out;
+    }
+
+    private float baseGapBefore(TileSlot s) {
+        return TILE_GAP + (s.drawn ? DRAWN_GAP : 0f) + (s.win ? WIN_GAP : 0f);
+    }
+
+    private float slotsWidth(List<TileSlot> slots, int from, int to) {
+        if (to <= from) return 0f;
+        float w = TILE_W;
+        for (int i = from + 1; i < to; i++) {
+            w += baseGapBefore(slots.get(i)) + TILE_W;
+        }
+        return w;
+    }
+
+    /** 自动换行：尽量少行，行内均衡；摸牌/胡牌张的额外间距也计入宽度。 */
+    private List<List<TileSlot>> layoutSlots(List<TileSlot> slots, float span) {
+        List<List<TileSlot>> lines = new ArrayList<>();
+        int total = slots.size();
+        if (total == 0) return lines;
+        int per = total;
+        for (int nLines = 1; nLines <= total; nLines++) {
+            int candidate = (total + nLines - 1) / nLines;
+            boolean ok = true;
+            for (int li = 0; li < nLines; li++) {
+                int from = li * candidate;
+                int to = Math.min(total, from + candidate);
+                if (from < to && slotsWidth(slots, from, to) > span + 0.001f) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) {
+                per = candidate;
+                break;
+            }
+        }
+        for (int from = 0; from < total; from += per) {
+            int to = Math.min(total, from + per);
+            lines.add(new ArrayList<>(slots.subList(from, to)));
+        }
+        return lines;
+    }
+
+    private float handDepth(List<List<TileSlot>> lines) {
+        if (lines == null || lines.isEmpty()) return 0f;
+        return lines.size() * TILE_H + (lines.size() - 1) * LINE_GAP;
+    }
+
+    private List<List<JSONObject>> packMelds(JSONArray melds, float span) {
+        return packMelds(melds, span, TILE_W, TILE_H, TILE_GAP);
+    }
+
+    private List<List<JSONObject>> packMelds(JSONArray melds, float span,
+                                             float tw, float th, float gap) {
+        List<List<JSONObject>> lines = new ArrayList<>();
+        if (melds == null) return lines;
+        List<JSONObject> cur = new ArrayList<>();
+        float w = 0f;
+        for (int i = 0; i < melds.length(); i++) {
+            JSONObject m = melds.optJSONObject(i);
+            if (m == null) continue;
+            float gw = meldGroupWidth(m.optString("kind", ""), tw, th, gap);
+            float add = cur.isEmpty() ? gw : GROUP_GAP + gw;
+            if (!cur.isEmpty() && w + add > span + 0.001f) {
+                lines.add(cur);
+                cur = new ArrayList<>();
+                w = gw;
+            } else {
+                w += add;
+            }
+            cur.add(m);
+        }
+        if (!cur.isEmpty()) lines.add(cur);
+        return lines;
+    }
+
+    private float meldLinesWidth(List<JSONObject> line) {
+        return meldLinesWidth(line, TILE_W, TILE_H, TILE_GAP);
+    }
+
+    private float meldLinesWidth(List<JSONObject> line, float tw, float th, float gap) {
+        if (line == null || line.isEmpty()) return 0f;
+        float w = 0f;
+        for (int i = 0; i < line.size(); i++) {
+            JSONObject m = line.get(i);
+            w += meldGroupWidth(m.optString("kind", ""), tw, th, gap);
+            if (i < line.size() - 1) w += GROUP_GAP;
+        }
+        return w;
+    }
+
+    /** 副露一组的占用宽度：暗杠四张竖放，补杠第四张叠在第二、三张接缝上，打杠含一张横放牌。 */
+    private float meldGroupWidth(String kind, float tw, float th, float gap) {
+        if ("pung".equals(kind)) return 3f * tw + 2f * gap;
+        if ("kong_add".equals(kind)) return 3f * tw + 2f * gap;
+        if ("kong_direct".equals(kind)) return 3f * tw + th + 3f * gap;
+        return 4f * tw + 3f * gap;
+    }
+
+    private float meldGroupWidth(String kind) {
+        return meldGroupWidth(kind, TILE_W, TILE_H, TILE_GAP);
+    }
+
+    private float meldDepth(List<List<JSONObject>> lines) {
+        return meldDepth(lines, TILE_H);
+    }
+
+    private float meldDepth(List<List<JSONObject>> lines, float th) {
+        if (lines == null || lines.isEmpty()) return 0f;
+        return lines.size() * th + (lines.size() - 1) * LINE_GAP;
+    }
+
+    private float topBlockBottom() {
+        JSONObject pl = player(2);
+        float hd = handDepth(layoutSlots(otherHandSlots(pl), TOP_SPAN));
+        float md = meldDepth(packMelds(pl.optJSONArray("melds"), TOP_SPAN));
+        return TOP_HAND_Y + hd + (md > 0f ? MELD_GAP + md : 0f);
+    }
+
+    /** 胡牌张标记：金框 + 小号“胡”角标（在任意已旋转局部坐标中可用）。 */
+    private void markWinningTile(Canvas c, float x, float y, float w, float h) {
+        strokeRRect(c, x - 1.2f, y - 1.2f, x + w + 1.2f, y + h + 1.2f,
+                4.5f, 0xFFFFDD8C, 2.1f);
+        float ms = Math.max(4.8f, Math.min(9f, w * 0.30f));
+        float bw = ms * 1.7f, bh = ms * 1.35f;
+        float bx = x + w - bw - 1.6f;
+        float by = y + 1.6f;
+        fillRRect(c, bx, by, bx + bw, by + bh, 3f, 0xE6B07A25);
+        text(ms, 0xFFFFF6D8, true, false);
+        drawTextC(c, "胡", bx + bw / 2f, by + bh / 2f);
+    }
+
+    private void drawSlotLocal(Canvas c, TileSlot s, float x, float y) {
+        if (s.win) {
+            drawTile(c, s.tile, x, y, TILE_W, TILE_H, true);
+            markWinningTile(c, x, y, TILE_W, TILE_H);
+        } else if (s.face) {
+            drawTile(c, s.tile, x, y, TILE_W, TILE_H, true);
+        } else {
+            drawBack(c, x, y, TILE_W, TILE_H);
+        }
+    }
+
+    /** 在局部坐标画手牌；+y 朝本家屏幕边（外），-y 朝桌心（内）。 */
+    private void drawHandLocal(Canvas c, List<List<TileSlot>> lines) {
+        if (lines == null) return;
+        for (int li = 0; li < lines.size(); li++) {
+            List<TileSlot> line = lines.get(li);
+            float w = slotsWidth(line, 0, line.size());
+            float x = -w / 2f;
+            float y = -TILE_H - li * (TILE_H + LINE_GAP);
+            for (int k = 0; k < line.size(); k++) {
+                TileSlot s = line.get(k);
+                if (k > 0) x += baseGapBefore(s);
+                drawSlotLocal(c, s, x, y);
+                x += TILE_W;
+            }
+        }
+    }
+
+    private void drawMeldGroup(Canvas c, JSONObject m, float x, float y,
+                               float tw, float th, float gap, int ownerSeat, int backing) {
+        String kind = m.optString("kind", "");
+        int tile = m.optInt("tile", 0);
+        if ("pung".equals(kind)) {
+            for (int k = 0; k < 3; k++) {
+                drawTile(c, tile, x + k * (tw + gap), y, tw, th, false);
+            }
+        } else if ("kong_add".equals(kind)) {
+            for (int k = 0; k < 3; k++) {
+                drawTile(c, tile, x + k * (tw + gap), y, tw, th, false);
+            }
+            // 第四张正面朝上，中心压在第二、三张的接缝上；先铺不透明牌底再画牌面，
+            // 不使用阴影/半透明遮罩，避免透出底下两张。
+            float ox = x + 1.5f * tw + 1.5f * gap;
+            float rad = tw * 0.10f;
+            fillRRect(c, ox, y, ox + tw, y + th, rad, backing);
+            drawTile(c, tile, ox, y, tw, th, false);
+            float scale = tw / TILE_W;
+            float darkW = 0.8f * scale;
+            float goldW = 1.4f * scale;
+            strokeRRect(c, ox - darkW, y - darkW, ox + tw + darkW, y + th + darkW,
+                    rad + darkW, KONG_ADD_OUTLINE_DARK, darkW);
+            strokeRRect(c, ox - goldW * 0.2f, y - goldW * 0.2f,
+                    ox + tw + goldW * 0.2f, y + th + goldW * 0.2f,
+                    rad, C_GOLD, goldW);
+        } else if ("kong_direct".equals(kind)) {
+            int from = m.optInt("from", -1);
+            int sideways = 0;
+            if (from >= 0 && from != ownerSeat) {
+                int rel = ((from - ownerSeat) % 4 + 4) % 4;
+                if (rel == 1) sideways = 3;        // 下家 → 最右
+                else if (rel == 2) sideways = 1;   // 对家 → 中间
+                else if (rel == 3) sideways = 0;   // 上家 → 最左
+            }
+            float cx = x;
+            for (int s = 0; s < 4; s++) {
+                if (s == sideways) {
+                    // 横放：底边与竖牌对齐，横向占 TH
+                    drawTileRot(c, tile, cx + th / 2f, y + th - tw / 2f, tw, th, 90f);
+                    cx += th + gap;
+                } else {
+                    drawTile(c, tile, cx, y, tw, th, false);
+                    cx += tw + gap;
+                }
+            }
+        } else if ("kong_an".equals(kind)) {
+            // 三张牌背 + 一张明牌
+            for (int k = 0; k < 3; k++) {
+                drawBack(c, x + k * (tw + gap), y, tw, th);
+            }
+            drawTile(c, tile, x + 3f * (tw + gap), y, tw, th, false);
+        } else {
+            for (int k = 0; k < 4; k++) {
+                drawTile(c, tile, x + k * (tw + gap), y, tw, th, false);
+            }
+        }
+    }
+
+    private void drawMeldsLocal(Canvas c, List<List<JSONObject>> lines, float handDepth, int ownerSeat) {
+        drawMeldsLocal(c, lines, handDepth, ownerSeat, TILE_W, TILE_H, TILE_GAP);
+    }
+
+    private void drawMeldsLocal(Canvas c, List<List<JSONObject>> lines, float handDepth,
+                                int ownerSeat, float tw, float th, float gap) {
+        if (lines == null) return;
+        for (int li = 0; li < lines.size(); li++) {
+            List<JSONObject> line = lines.get(li);
+            float w = meldLinesWidth(line, tw, th, gap);
+            float x = -w / 2f;
+            float y = -(handDepth + MELD_GAP + th) - li * (th + LINE_GAP);
+            for (int gi = 0; gi < line.size(); gi++) {
+                JSONObject m = line.get(gi);
+                if (gi > 0) x += GROUP_GAP;
+                drawMeldGroup(c, m, x, y, tw, th, gap, ownerSeat,
+                        KONG_ADD_BACKING);
+                x += meldGroupWidth(m.optString("kind", ""), tw, th, gap);
+            }
+        }
+    }
+
     private void drawSeat(Canvas c, int seat, JSONObject win) {
         JSONObject pl = player(seat);
         if (pl == null || pl.length() == 0) return;
@@ -731,36 +1164,46 @@ public class GameView extends View {
         boolean active = !over && state.optInt("turn", -1) == seat;
         if (win != null && win.optInt("from", -1) == seat) active = true;
         boolean dealer = state.optInt("dealer", -1) == seat;
-        JSONArray melds = pl.optJSONArray("melds");
-        int hc = pl.optInt("hand_count", 0);
+        float ax = seat == 2 ? 200f : (seat == 3 ? 44f : 356f);
+        float ay = seat == 2 ? 74f : 132f;
+        boolean lastDiscarder = isLastDiscarder(seat);
+        if (lastDiscarder) drawDiscardHalo(c, ax, ay, 22f);
+        drawAvatar(c, seat, ax, ay, 22f, active, dealer);
+        drawSeatBadge(c, seat, pl);
+        drawNameRow(c, ax, seat == 2 ? 103f : 161f, pl, lastDiscarder);
+        drawScore(c, ax, seat == 2 ? 119f : 177f, pl.optInt("score", 0));
 
+        JSONArray melds = pl.optJSONArray("melds");
+        float span = seat == 2 ? TOP_SPAN : Math.max(60f, sideBottom - SIDE_TOP);
+        List<List<TileSlot>> handLines = layoutSlots(otherHandSlots(pl), span);
+        float hd = handDepth(handLines);
+        List<List<JSONObject>> meldLines = packMelds(melds, span);
+
+        float anchorX, anchorY, deg;
         if (seat == 2) {
-            float cx = 200, cy = 84, r = 22;
-            drawAvatar(c, seat, cx, cy, r, active, dealer);
-            drawNameRow(c, cx, 114, pl, 100);
-            drawScore(c, cx, 130, pl.optInt("score", 0));
-            drawBacksRow(c, hc, cx, 140, 6.4f, 8.6f, 1.2f);
-            drawMeldsCentered(c, melds, cx, 151, 9.5f, 12.6f, 1.1f, 4f);
+            anchorX = 200f;
+            anchorY = TOP_HAND_Y;
+            deg = 180f;
         } else if (seat == 3) {
-            float cx = 44, cy = 132, r = 22;
-            drawAvatar(c, seat, cx, cy, r, active, dealer);
-            drawNameRow(c, cx, 161, pl, 30);
-            drawScore(c, cx, 177, pl.optInt("score", 0));
-            drawBacksCol(c, hc, 3.5f, 188, 7.2f, 9.6f, 1.3f);
-            drawMeldsStack(c, melds, 22, 190, 7.6f, 10.2f, 0.9f);
-        } else { // seat 1
-            float cx = 356, cy = 132, r = 22;
-            drawAvatar(c, seat, cx, cy, r, active, dealer);
-            drawNameRow(c, cx, 161, pl, 30);
-            drawScore(c, cx, 177, pl.optInt("score", 0));
-            drawBacksCol(c, hc, 382.5f, 188, 7.2f, 9.6f, 1.3f);
-            drawMeldsStack(c, melds, 338, 190, 7.6f, 10.2f, 0.9f);
+            anchorX = 4f;
+            anchorY = (SIDE_TOP + sideBottom) / 2f;
+            deg = 90f;
+        } else {
+            anchorX = 396f;
+            anchorY = (SIDE_TOP + sideBottom) / 2f;
+            deg = -90f;
         }
+        c.save();
+        c.translate(px(anchorX), px(anchorY));
+        c.rotate(deg);
+        drawHandLocal(c, handLines);
+        drawMeldsLocal(c, meldLines, hd, seat);
+        c.restore();
     }
 
     // ------------------------------------------------------------ 中央区域
     private float centerY() {
-        return (214f + matBottom) / 2f;
+        return (matTop + matBottom) / 2f;
     }
 
     private void drawCenter(Canvas c, JSONObject win) {
@@ -768,8 +1211,8 @@ public class GameView extends View {
         fill.setShader(null);
         fill.setStyle(Paint.Style.FILL);
         fill.setColor(0x990A2C21);
-        rrect(c, 64, 214, 336, matBottom, 18, fill);
-        strokeRRect(c, 64, 214, 336, matBottom, 18, 0x55E8C477, 1.3f);
+        rrect(c, 80, matTop, 320, matBottom, 18, fill);
+        strokeRRect(c, 80, matTop, 320, matBottom, 18, 0x55E8C477, 1.3f);
 
         float cy = centerY();
         float plaqueR = 36;
@@ -796,16 +1239,17 @@ public class GameView extends View {
         JSONArray river = state.optJSONArray("river");
         if (river != null) {
             int from = win == null ? -1 : win.optInt("from", -1);
-            drawRiverZone(c, river.optJSONArray(2), 132, 218, 268, cy - 42, false, -1);
-            drawRiverZone(c, river.optJSONArray(0), 132, cy + 42, 268, matBottom - 6, false, -1);
-            drawRiverZone(c, river.optJSONArray(3), 68, cy - 70, 128, cy + 80, true, -1);
-            drawRiverZone(c, river.optJSONArray(1), 272, cy - 70, 332, cy + 80, true,
+            drawRiverZone(c, river.optJSONArray(2), 134, matTop + 4, 266, cy - 42, false, -1);
+            drawRiverZone(c, river.optJSONArray(0), 134, cy + 42, 266, matBottom - 6, false, -1);
+            drawRiverZone(c, river.optJSONArray(3), 84, cy - 70, 130, cy + 80, true, -1);
+            drawRiverZone(c, river.optJSONArray(1), 270, cy - 70, 316, cy + 80, true,
                     from == 1 ? 1 : -1);
             // 高亮被响应窗口指向的那张（该家最后一张牌）
             if (win != null && from >= 0 && from < 4) {
                 highlightLastRiver(c, river.optJSONArray(from), from, cy, matBottom);
             }
         }
+        drawLastDiscard(c);
     }
 
     private void highlightLastRiver(Canvas c, JSONArray tiles, int seat, float cy, float mb) {
@@ -813,6 +1257,23 @@ public class GameView extends View {
         if (seat == 0 || seat == 2) {
             // 标注最后一张即可（简化：不重算区域，只画一圈提示）
         }
+    }
+
+    /** 在毛毡左上角放大展示当前弃牌；不写文字，最新弃牌被取走后隐藏。 */
+    private void drawLastDiscard(Canvas c) {
+        if (state == null) return;
+        JSONObject ld = state.optJSONObject("last_discard");
+        if (ld == null) return;
+        int tile = ld.optInt("tile", -1);
+        if (tile < 0 || tile >= 27) return;
+        float cy = centerY();
+        float y = matTop + 4f;
+        float h = Math.min(58f, Math.max(24f, (cy - 74f) - y - 5f));
+        float w = h * 0.75f;
+        float x = 84f;
+        fillRRect(c, x - 5f, y - 5f, x + w + 5f, y + h + 5f, 9f, 0xB80A2C21);
+        strokeRRect(c, x - 5f, y - 5f, x + w + 5f, y + h + 5f, 9f, 0x99E8C477, 1.2f);
+        drawTile(c, tile, x, y, w, h, true);
     }
 
     /**
@@ -873,18 +1334,23 @@ public class GameView extends View {
         boolean dealer = state.optInt("dealer", -1) == 0;
 
         // 自己的头像与累计分
+        boolean lastDiscarder = isLastDiscarder(0);
+        if (lastDiscarder) drawDiscardHalo(c, 24, statusY, 13.5f);
         drawAvatar(c, 0, 24, statusY, 13.5f, active, dealer);
-        text(12f, C_TEXT, true, false);
-        drawTextL(c, "你", 42, statusY - 8);
+        text(12f, lastDiscarder ? C_GOLD : C_TEXT, true, false);
+        drawTextL(c, "你", 92, statusY - 8);
         int myScore = player(0).optInt("score", 0);
         text(9.5f, C_GOLD, false, false);
-        drawTextL(c, "累计 " + (myScore >= 0 ? "+" : "") + myScore, 42, statusY + 8);
-        int missing = me.optInt("missing", -1);
-        drawMissingBadge(c, 78, statusY - 8, missing, false);
+        drawTextL(c, "累计 " + (myScore >= 0 ? "+" : "") + myScore, 92, statusY + 8);
+        drawSeatBadge(c, 0, player(0));
 
         // 中央提示 / 轮次状态
         String msg;
-        if (win != null) {
+        if (settled && settleTableView) {
+            msg = "终局牌桌 · 可复盘";
+        } else if (settled) {
+            msg = "本局已结束";
+        } else if (win != null) {
             String from = win.optInt("from", -1) >= 0 && win.optInt("from", -1) < 4
                     ? player(win.optInt("from", 0)).optString("nick", "?") : "?";
             msg = from + " 打出 " + tileName(win.optInt("tile", 0)) + " · 可以碰/杠/胡";
@@ -909,58 +1375,95 @@ public class GameView extends View {
             }
         }
 
-        // 自己的副露
-        JSONArray melds = me.optJSONArray("melds");
-        drawMeldsLeft(c, melds, 12, meldTop + 5, 16.5f, 22f, 1.1f, 3.5f);
-
-        // 手牌
+        // 自己的副露与手牌：和三家共用同一套牌张尺寸与排布规则
+        drawOwnMelds(c);
         JSONArray handArr = state.optJSONArray("hand");
         int n = handArr == null ? 0 : handArr.length();
         int drawn = state.optInt("drawn", -1);
         int total = n + (drawn >= 0 ? 1 : 0);
-        if (total > 0) {
-            float avail = 380f;
-            float extraGap = drawn >= 0 ? 7f : 0f;
-            float gap = 1.8f;
-            float tw = Math.min(29f, (avail - gap * (total - 1) - extraGap) / total);
-            float th = tw * 4f / 3f;
-            if (th > 38f) { th = 38f; tw = th * 0.75f; }
-            float totalW = tw * total + gap * (total - 1) + extraGap;
-            float x = (400f - totalW) / 2f;
-            float y = handTop + (38f - th);
-            for (int i = 0; i < total; i++) {
-                boolean isDrawn = (drawn >= 0 && i == total - 1);
-                int id = isDrawn ? drawn : handArr.optInt(i, 0);
-                float tx = x;
-                float ty = y;
-                boolean sel = (!settled && i == selected);
-                if (sel) ty -= 8f;
-                drawTile(c, id, tx, ty, tw, th, true);
-                if (sel) strokeTile(c, tx - 1.2f, ty - 1.2f, tw + 2.4f, th + 2.4f, 0xFFFFD76A, 2f);
-                if (isDrawn) strokeTile(c, tx - 0.8f, ty - 0.8f, tw + 1.6f, th + 1.6f, 0xAAFFE08A, 1.3f);
-                if (!settled && !missOverlay && !kongChooser && actions.contains("discard")) {
-                    Hit h = new Hit(H_HAND, new RectF(tx, ty, tx + tw, ty + th));
-                    h.index = i;
-                    h.tile = id;
-                    hits.add(h);
-                }
-                x += tw + gap;
-                if (!isDrawn && drawn >= 0 && i == n - 1) x += extraGap;
-            }
+        if (missOverlay || exchangeOverlay) {
+            // 定缺/换三张时整屏压暗，但手牌要看清：保留两行放大显示。
+            if (total > 0) drawMissHand(c, handArr, drawn, total);
+        } else {
+            drawOwnHand(c, actions, settled);
         }
 
         // 底部提示
         String hint;
-        if (selected >= 0 && n >= 0 && !settled) {
+        if (exchangeOverlay) {
+            hint = "点选手牌选3张同花色 · 再点确定";
+            text(10.5f, 0xFFFFD76A, true, false);
+        } else if (missOverlay) {
+            hint = "对照花色张数 · 选一门作缺门";
+            text(10.5f, 0xFFFFD76A, true, false);
+        } else if (selected >= 0 && n >= 0 && !settled) {
             int id = selected < n ? (handArr == null ? -1 : handArr.optInt(selected, -1))
                     : drawn;
             hint = "再点一次打出 " + (id >= 0 ? tileName(id) : "");
             text(10.5f, 0xFFFFD76A, true, false);
+        } else if (settled && settleTableView) {
+            hint = "终局牌桌 · 点击下方返回结算";
+            text(10f, 0x99D7E8DA, false, false);
+        } else if (settled) {
+            hint = "";
         } else {
             hint = "点牌选择 · 再点一次打出";
             text(10f, 0x99D7E8DA, false, false);
         }
-        drawTextC(c, hint, 200, DH - 24);
+        if (!hint.isEmpty()) drawTextC(c, hint, 200, DH - 24);
+    }
+
+    /** 自己正常行牌时的手牌：单独放大为 27.2×36.27，仍为单行，点击命中区由同一布局产生。 */
+    private void drawOwnHand(Canvas c, List<String> actions, boolean settled) {
+        List<TileSlot> slots = ownHandSlots();
+        if (slots.isEmpty()) return;
+        float total = OWN_TILE_W;
+        for (int i = 1; i < slots.size(); i++) {
+            total += ownSlotGap(slots.get(i)) + OWN_TILE_W;
+        }
+        float x = 200f - total / 2f;
+        float y = handTop;
+        for (int k = 0; k < slots.size(); k++) {
+            TileSlot s = slots.get(k);
+            if (k > 0) x += ownSlotGap(s);
+            float tx = x;
+            float ty = y;
+            boolean sel = !settled && s.index >= 0 && s.index == selected;
+            if (sel) ty -= 8f;
+            if (s.win) {
+                drawTile(c, s.tile, tx, ty, OWN_TILE_W, OWN_TILE_H, true);
+                markWinningTile(c, tx, ty, OWN_TILE_W, OWN_TILE_H);
+            } else {
+                drawTile(c, s.tile, tx, ty, OWN_TILE_W, OWN_TILE_H, true);
+                if (sel) strokeTile(c, tx - 1.2f, ty - 1.2f,
+                        OWN_TILE_W + 2.4f, OWN_TILE_H + 2.4f, 0xFFFFD76A, 2f);
+                if (s.drawn) strokeTile(c, tx - 0.8f, ty - 0.8f,
+                        OWN_TILE_W + 1.6f, OWN_TILE_H + 1.6f, 0xAAFFE08A, 1.3f);
+            }
+            if (!settled && !missOverlay && !exchangeOverlay && !kongChooser
+                    && actions.contains("discard") && s.index >= 0) {
+                Hit h = new Hit(H_HAND, new RectF(tx, ty, tx + OWN_TILE_W, ty + OWN_TILE_H));
+                h.index = s.index;
+                h.tile = s.tile;
+                hits.add(h);
+            }
+            x += OWN_TILE_W;
+        }
+    }
+
+    private float ownSlotGap(TileSlot s) {
+        return OWN_HAND_GAP + (s.drawn ? DRAWN_GAP : 0f) + (s.win ? WIN_GAP : 0f);
+    }
+
+    /** 自己的副露：与自己手牌同尺寸，靠桌心一侧（上方）并排/换行。 */
+    private void drawOwnMelds(Canvas c) {
+        List<List<JSONObject>> lines = packMelds(ownMelds(), OWN_SPAN,
+                OWN_TILE_W, OWN_TILE_H, TILE_GAP);
+        if (lines.isEmpty()) return;
+        c.save();
+        c.translate(px(200f), px(handTop + OWN_TILE_H));
+        drawMeldsLocal(c, lines, OWN_TILE_H, 0, OWN_TILE_W, OWN_TILE_H, TILE_GAP);
+        c.restore();
     }
 
     private void drawActionButtons(Canvas c, List<String> actions, JSONObject win) {
@@ -1042,10 +1545,10 @@ public class GameView extends View {
         long elapsed = SystemClock.uptimeMillis() - windowStamp;
         float remain = Math.max(0f, windowLeft - elapsed / 1000f);
         float frac = Math.max(0f, Math.min(1f, remain / 8f));
-        fillRRect(c, 140, actionTop - 8, 260, actionTop - 4, 2, 0x55000000);
-        fillRRect(c, 140, actionTop - 8, 140 + 120 * frac, actionTop - 4, 2, C_GOLD);
+        fillRRect(c, 180, actionTop - 8, 280, actionTop - 4, 2, 0x55000000);
+        fillRRect(c, 180, actionTop - 8, 180 + 100 * frac, actionTop - 4, 2, C_GOLD);
         text(9.5f, C_GOLD, false, false);
-        drawTextR(c, "剩 " + Math.round(remain) + "s", 128, actionTop - 6);
+        drawTextR(c, "剩 " + Math.round(remain) + "s", 168, actionTop - 6);
         // 被响应的大牌
         if (win.optInt("tile", -1) >= 0) {
             drawTile(c, win.optInt("tile"), 14, actionTop, 30, 40, true);
@@ -1059,11 +1562,181 @@ public class GameView extends View {
     }
 
     // ------------------------------------------------------------ 定缺/杠选择
+    /** 定缺时放大手牌的牌宽：13/14 张分两行，每行最多 7 张。 */
+    private float missHandTileW(int total) {
+        int rows = total <= 7 ? 1 : 2;
+        int perRow = (total + rows - 1) / rows;
+        float gap = 2f;
+        return Math.min(40f, (380f - gap * (perRow - 1)) / perRow);
+    }
+
+    /** 定缺放大手牌区块顶边（设计坐标）；底边固定在提示文字上方，不被压暗层覆盖。 */
+    private float missHandTopY(int total) {
+        int rows = total <= 7 ? 1 : 2;
+        float th = missHandTileW(total) * 4f / 3f;
+        float blockH = rows * th + (rows - 1) * 3f;
+        return DH - 38f - blockH;
+    }
+
+    private void drawMissHand(Canvas c, JSONArray handArr, int drawn, int total) {
+        if (handArr == null && drawn < 0) return;
+        float gap = 2f;
+        float tw = missHandTileW(total);
+        float th = tw * 4f / 3f;
+        float rowGap = 3f;
+        int rows = total <= 7 ? 1 : 2;
+        int perRow = (total + rows - 1) / rows;
+        float top = missHandTopY(total);
+        for (int r = 0; r < rows; r++) {
+            int from = r * perRow;
+            int count = Math.min(perRow, total - from);
+            if (count <= 0) continue;
+            float rowW = count * tw + (count - 1) * gap;
+            float x = (400f - rowW) / 2f;
+            float y = top + r * (th + rowGap);
+            for (int k = 0; k < count; k++) {
+                int i = from + k;
+                boolean isDrawn = drawn >= 0 && i == total - 1;
+                int id = isDrawn ? drawn : handArr.optInt(i, 0);
+                boolean sel = exchangeOverlay && exchangePicks.contains(i);
+                float ty = y - (sel ? 6f : 0f);
+                drawTile(c, id, x, ty, tw, th, true);
+                if (sel) strokeTile(c, x - 1.2f, ty - 1.2f, tw + 2.4f, th + 2.4f,
+                        0xFFFFD76A, 2f);
+                else if (isDrawn) strokeTile(c, x - 0.8f, ty - 0.8f, tw + 1.6f, th + 1.6f,
+                        0xAAFFE08A, 1.5f);
+                if (exchangeOverlay) {
+                    Hit h = new Hit(H_HAND, new RectF(x, ty, x + tw, ty + th));
+                    h.index = i;
+                    h.tile = id;
+                    hits.add(h);
+                }
+                x += tw + gap;
+            }
+        }
+    }
+
+    private int handTileAt(int index) {
+        if (state == null) return -1;
+        JSONArray h = state.optJSONArray("hand");
+        int n = h == null ? 0 : h.length();
+        int drawn = state.optInt("drawn", -1);
+        int total = n + (drawn >= 0 ? 1 : 0);
+        if (index < 0 || index >= total) return -1;
+        if (drawn >= 0 && index == total - 1) return drawn;
+        return h == null ? -1 : h.optInt(index, -1);
+    }
+
+    /** 压暗层下沿：停在大号手牌区上方，保证选中上浮的牌和描边不被盖住。 */
+    private float handCutY() {
+        JSONArray handArr = state == null ? null : state.optJSONArray("hand");
+        int total = (handArr == null ? 0 : handArr.length())
+                + (state != null && state.optInt("drawn", -1) >= 0 ? 1 : 0);
+        float cutY = handTop - 6f;
+        if (total > 0) cutY = Math.min(cutY, missHandTopY(total) - 9f);
+        return cutY;
+    }
+
+    private void drawExchangeOverlay(Canvas c) {
+        fill.setShader(null);
+        fill.setColor(0xB0000000);
+        fill.setStyle(Paint.Style.FILL);
+        c.drawRect(0, 0, Wpx, px(Math.max(0f, handCutY())), fill);
+
+        float top = Math.max(120, (DH - 206) / 2f);
+        float bottom = top + 206;
+        fillRRect(c, 34, top, 366, bottom, 18, 0xF20D3728);
+        strokeRRect(c, 34, top, 366, bottom, 18, C_GOLD, 1.8f);
+        text(21f, C_GOLD, true, true);
+        drawTextC(c, "换三张", 200, top + 32);
+        text(10.5f, C_MUTED, false, false);
+        drawTextC(c, "选3张同花色的牌，四家按逆时针同时交换", 200, top + 58);
+
+        int picked = exchangePicks.size();
+        int suit = -1;
+        boolean sameSuit = true;
+        for (int idx : exchangePicks) {
+            int id = handTileAt(idx);
+            if (id < 0) continue;
+            if (suit < 0) suit = id / 9;
+            else if (suit != id / 9) sameSuit = false;
+        }
+        String status;
+        if (picked == 0) status = "已选 0/3 · 需同一花色";
+        else if (!sameSuit) status = "花色不一致";
+        else status = "已选 " + picked + "/3 · " + SUIT_CN[suit];
+        text(13f, picked == 3 && sameSuit ? C_GOLD : C_TEXT, true, false);
+        drawTextC(c, status, 200, top + 90);
+
+        boolean ready = picked == 3 && sameSuit;
+        float bx0 = 128, bx1 = 272, by0 = top + 112, by1 = by0 + 42;
+        int topColor = ready ? 0xFF3EA36B : 0xFF4A6155;
+        int bottomColor = ready ? 0xFF1F6B47 : 0xFF30453A;
+        fill.setShader(new LinearGradient(px(bx0), px(by0), px(bx0), px(by1),
+                topColor, bottomColor, Shader.TileMode.CLAMP));
+        fill.setStyle(Paint.Style.FILL);
+        rrect(c, bx0, by0, bx1, by1, 12, fill);
+        fill.setShader(null);
+        strokeRRect(c, bx0, by0, bx1, by1, 12, ready ? C_GOLD : 0xFF6C8173, 1.6f);
+        text(15f, ready ? 0xFFEFFFF2 : 0xFFB7C9BD, true, false);
+        drawTextC(c, ready ? "确认换三张" : "选满3张同花色牌", (bx0 + bx1) / 2f, (by0 + by1) / 2f);
+        if (ready) hits.add(new Hit(H_EXCHANGE_OK, new RectF(bx0, by0, bx1, by1)));
+
+        text(9f, C_MUTED, false, false);
+        drawTextC(c, "你的3张交给下家 · 收到上家的3张", 200, bottom - 18);
+    }
+
+    private void toggleExchangePick(int index, int tile) {
+        int pos = exchangePicks.indexOf(index);
+        if (pos >= 0) {
+            exchangePicks.remove(pos);
+            invalidate();
+            return;
+        }
+        if (exchangePicks.size() >= 3) {
+            flash("最多只能选3张");
+            return;
+        }
+        if (!exchangePicks.isEmpty()) {
+            int first = handTileAt(exchangePicks.get(0));
+            if (first >= 0 && tile >= 0 && first / 9 != tile / 9) {
+                flash("三张牌必须同一花色");
+                return;
+            }
+        }
+        exchangePicks.add(index);
+        invalidate();
+    }
+
+    private void submitExchange() {
+        if (exchangePicks.size() != 3) {
+            flash("请选择3张同花色牌");
+            return;
+        }
+        int[] tiles = new int[3];
+        int suit = -1;
+        for (int i = 0; i < 3; i++) {
+            int id = handTileAt(exchangePicks.get(i));
+            if (id < 0) {
+                flash("手牌状态已变化，请重新选择");
+                return;
+            }
+            if (suit < 0) suit = id / 9;
+            else if (suit != id / 9) {
+                flash("三张牌必须同一花色");
+                return;
+            }
+            tiles[i] = id;
+        }
+        if (listener != null) listener.onExchange(tiles);
+    }
+
     private void drawMissOverlay(Canvas c) {
         fill.setShader(null);
         fill.setColor(0xB0000000);
         fill.setStyle(Paint.Style.FILL);
-        c.drawRect(0, 0, Wpx, Hpx, fill);
+        // 只压暗手牌区上方；底部放大后的手牌保持原亮度。
+        c.drawRect(0, 0, Wpx, px(Math.max(0f, handCutY())), fill);
         float top = Math.max(120, (DH - 250) / 2f);
         float bottom = top + 250;
         fillRRect(c, 34, top, 366, bottom, 18, 0xF20D3728);
@@ -1210,11 +1883,10 @@ public class GameView extends View {
         int winTile = winTileOf(wins, seat);
         boolean won = r.optBoolean("won", false) || winTile >= 0;
         int nWin = (won && winTile >= 0) ? 1 : 0;
-        int nMelds = meldTileCount(melds);
+        boolean hasMelds = melds != null && melds.length() > 0;
         int nHand = hand == null ? 0 : hand.length();
-        int nTiles = nMelds + nHand + nWin;
         boolean hidden = nHand == 0 && r.optInt("hand_count", 0) > 0;
-        if (nTiles == 0) {
+        if (nHand + nWin == 0 && !hasMelds) {
             text(8.8f, C_MUTED, false, false);
             String s = hidden ? ("手牌 " + r.optInt("hand_count", 0) + " 张未公开") : "无手牌信息";
             drawTextL(c, s, x0, y0 + Math.min(10f, maxH / 2f));
@@ -1222,21 +1894,23 @@ public class GameView extends View {
         }
         float th = Math.max(12f, Math.min(maxH, 38f));
         float tw = th * 0.75f, gap = 1.0f, groupGap = 4.0f, extra = 0f;
-        if (nMelds > 0) extra += 4f;                     // 副露底框左右各 2
-        if (nMelds > 0 && nHand > 0) extra += 10f;       // 间隔 + 分隔线
+        float meldsW = hasMelds ? settlementMeldsWidth(melds, tw, th, gap, groupGap) : 0f;
+        if (hasMelds) extra += 4f;                       // 副露底框左右各 2
+        if (hasMelds && (nHand > 0 || nWin > 0)) extra += 10f; // 间隔 + 分隔线
         if (nWin > 0) extra += 4f;
-        float need = nTiles * tw + Math.max(0, nTiles - 1) * gap + extra;
+        float handW = nHand * tw + Math.max(0, nHand - 1) * gap;
+        float need = meldsW + handW + nWin * tw + extra;
         if (need > maxW) {
             float k = maxW / need;
             th *= k; tw *= k; gap *= k; groupGap *= k;
         }
         float x = x0;
-        if (melds != null && melds.length() > 0) {
+        if (hasMelds) {
             // 碰/杠等副露：金色底框圈起来，与手牌之间留空隙和竖分隔线
-            float mw = meldsWidth(melds, tw, gap, groupGap);
+            float mw = settlementMeldsWidth(melds, tw, th, gap, groupGap);
             fillRRect(c, x - 2f, y0 - 2f, x + mw + 2f, y0 + th + 2f, 3.5f, 0x26E8C477);
             strokeRRect(c, x - 2f, y0 - 2f, x + mw + 2f, y0 + th + 2f, 3.5f, 0xA6E8C477, 0.9f);
-            drawMeldsLeft(c, melds, x, y0, tw, th, gap, groupGap);
+            drawMeldsLeft(c, melds, x, y0, tw, th, gap, groupGap, seat);
             x += mw + 4f;
             if (nHand > 0 || nWin > 0) {
                 fillRRect(c, x + 1f, y0 + 1f, x + 2.2f, y0 + th - 1f, 0.6f, 0x99E8C477);
@@ -1252,7 +1926,7 @@ public class GameView extends View {
         if (nWin > 0) {
             x += 3f;
             drawTile(c, winTile, x, y0, tw, th, false);
-            strokeTile(c, x, y0, tw, th, C_GOLD, 1.3f);
+            markWinningTile(c, x, y0, tw, th);
         }
         if (hidden) {
             text(8.4f, C_MUTED, false, false);
@@ -1337,15 +2011,21 @@ public class GameView extends View {
             drawTextC(c, "下一局庄家：" + ndName, 200, bottom - 124);
         }
 
-        // 进入结算详情页（可返回）
-        float dw = 190, dh = 32;
-        float dx0 = 200 - dw / 2f;
+        // 结算详情 / 终局牌桌（两个并列入口）
+        float dw = 142, dh = 32, dgap = 14;
+        float dx0 = 200 - (dw * 2 + dgap) / 2f;
+        float dx1 = dx0 + dw + dgap;
         float dy0 = bottom - 110;
         fillRRect(c, dx0, dy0, dx0 + dw, dy0 + dh, 16, 0x99204435);
         strokeRRect(c, dx0, dy0, dx0 + dw, dy0 + dh, 16, 0x99E8C477, 1.3f);
         text(12.5f, C_GOLD, true, false);
-        drawTextC(c, "查看结算详情 ›", 200, dy0 + dh / 2);
+        drawTextC(c, "结算详情 ›", dx0 + dw / 2, dy0 + dh / 2);
         hits.add(new Hit(H_SETTLE_DETAIL, new RectF(dx0, dy0, dx0 + dw, dy0 + dh)));
+        fillRRect(c, dx1, dy0, dx1 + dw, dy0 + dh, 16, 0x99204435);
+        strokeRRect(c, dx1, dy0, dx1 + dw, dy0 + dh, 16, 0x99E8C477, 1.3f);
+        text(12.5f, C_GOLD, true, false);
+        drawTextC(c, "终局牌桌 ›", dx1 + dw / 2, dy0 + dh / 2);
+        hits.add(new Hit(H_SETTLE_TABLE, new RectF(dx1, dy0, dx1 + dw, dy0 + dh)));
 
         float bw = 142, bh = 42, gap = 14;
         float x0 = 200 - (bw * 2 + gap) / 2f;
@@ -1367,6 +2047,18 @@ public class GameView extends View {
         drawTextC(c, "返回大厅", x1 + bw / 2, by + bh / 2);
         h = new Hit(H_SETTLE_HOME, new RectF(x1, by, x1 + bw, by + bh));
         hits.add(h);
+    }
+
+    /** 结算时切回终局牌桌：只保留完整牌桌和「返回结算」入口，禁止出牌/操作。 */
+    private void drawSettleTableView(Canvas c) {
+        float bw = 120f, bh = 30f;
+        float x = 200f - bw / 2f;
+        float y = DH - 72f;
+        fillRRect(c, x, y, x + bw, y + bh, bh / 2f, 0xCC123526);
+        strokeRRect(c, x, y, x + bw, y + bh, bh / 2f, 0xCCE8C477, 1.3f);
+        text(12f, C_GOLD, true, false);
+        drawTextC(c, "返回结算", 200, y + bh / 2f);
+        hits.add(new Hit(H_SETTLE_RETURN, new RectF(x, y, x + bw, y + bh)));
     }
 
     // ------------------------------------------------------------ 结算详情（得分明细）
@@ -1395,6 +2087,10 @@ public class GameView extends View {
         text(11f, C_GOLD, true, false);
         drawTextC(c, "‹ 返回", 51, top + 20.5f);
         hits.add(new Hit(H_SETTLE_BACK, new RectF(22, top + 9, 80, top + 32)));
+        pill(c, 306, top + 9, 378, top + 32, 0x99204435, 0x66E8C477);
+        text(11f, C_GOLD, true, false);
+        drawTextC(c, "终局牌桌", 342, top + 20.5f);
+        hits.add(new Hit(H_SETTLE_TABLE, new RectF(306, top + 9, 378, top + 32)));
 
         JSONArray rowsArr = settle.optJSONArray("rows");
         List<JSONObject> rows = new ArrayList<>();
@@ -1501,7 +2197,7 @@ public class GameView extends View {
         if (!busy) return;
         String s = busyText != null ? busyText : (managed ? "托管中…" : "思考中…");
         text(11f, C_GOLD, true, false);
-        float w = px(textP.measureText(s)) / U + 28;
+        float w = textP.measureText(s) / U + 28;
         pill(c, 200 - w / 2, 42, 200 + w / 2, 64, 0xCC071F17, 0x88E8C477);
         drawTextC(c, s, 200, 53);
     }
@@ -1512,7 +2208,7 @@ public class GameView extends View {
         if (now > flashUntil) { flashMsg = null; return; }
         text(11f, 0xFFFFFFFF, false, false);
         String s = fitText(flashMsg, 320);
-        float w = px(textP.measureText(s)) / U + 28;
+        float w = textP.measureText(s) / U + 28;
         pill(c, 200 - w / 2, 72, 200 + w / 2, 96, 0xEE8A2921, 0xFFE8C477);
         drawTextC(c, s, 200, 84);
         postInvalidateDelayed(350);
@@ -1739,11 +2435,19 @@ public class GameView extends View {
                 0x66E8C477, H_LEVEL, C_GOLD);
 
         sy += 44;
+        drawHomePill(c, 130, sy, 270, sy + 36,
+                "换三张：" + (exchangeThree ? "开" : "关"),
+                exchangeThree ? C_GOLD : C_MUTED,
+                exchangeThree ? 0x99204435 : 0x8820332A,
+                exchangeThree ? C_GOLD : 0x66E8C477,
+                H_EXCHANGE, exchangeThree ? C_GOLD : C_MUTED);
+
+        sy += 44;
         drawHomePill(c, 130, sy, 270, sy + 36, "玩法说明", C_GOLD, 0x99204435,
                 0x66E8C477, H_RULES, C_GOLD);
 
         text(9f, 0x99CFE0D4, false, false);
-        drawTextC(c, "v0.6.2-android · 牌面与界面均为自绘素材", 200, DH - 18);
+        drawTextC(c, "v0.6.2-android · 牌面素材 v1 / 界面自绘", 200, DH - 18);
         text(9f, 0x99CFE0D4, false, false);
         drawTextC(c, "一桌三人不变 · 下一局按胡牌顺序轮庄", 200, DH - 36);
     }
@@ -1768,7 +2472,8 @@ public class GameView extends View {
                 float tx = ev.getX() / U, ty = ev.getY() / U;
                 for (int i = hits.size() - 1; i >= 0; i--) {
                     Hit h = hits.get(i);
-                    if (h.type == H_SETTLE_BACK && h.r.contains(tx, ty)) {
+                    if ((h.type == H_SETTLE_BACK || h.type == H_SETTLE_TABLE)
+                            && h.r.contains(tx, ty)) {
                         onHit(h);
                         return true;
                     }
@@ -1788,6 +2493,19 @@ public class GameView extends View {
                 return true;
             }
         }
+        if (settleShown && settleTableView) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                float tx = ev.getX() / U, ty = ev.getY() / U;
+                for (int i = hits.size() - 1; i >= 0; i--) {
+                    Hit h = hits.get(i);
+                    if (h.type == H_SETTLE_RETURN && h.r.contains(tx, ty)) {
+                        onHit(h);
+                        return true;
+                    }
+                }
+            }
+            return true;
+        }
         if (ev.getAction() != MotionEvent.ACTION_DOWN) return true;
         if (busy) return true;
         float x = ev.getX() / U;
@@ -1804,7 +2522,9 @@ public class GameView extends View {
 
     private void onHit(Hit h) {
         if (listener == null) return;
-        if ((missOverlay || kongChooser) && h.type != H_MISS && h.type != H_KONG
+        if ((missOverlay || exchangeOverlay || kongChooser)
+                && h.type != H_MISS && h.type != H_HAND && h.type != H_EXCHANGE_OK
+                && h.type != H_KONG
                 && h.type != H_ONLINE_LEAVE) return;
         switch (h.type) {
             case H_START:
@@ -1812,6 +2532,9 @@ public class GameView extends View {
                 break;
             case H_LEVEL:
                 listener.onPickLevel();
+                break;
+            case H_EXCHANGE:
+                listener.onToggleExchangeThree();
                 break;
             case H_RULES:
                 listener.onShowRules();
@@ -1842,6 +2565,10 @@ public class GameView extends View {
                 }
                 break;
             case H_HAND:
+                if (exchangeOverlay) {
+                    toggleExchangePick(h.index, h.tile);
+                    break;
+                }
                 if (managed || settleShown || missOverlay || kongChooser) break;
                 if (!actionsList().contains("discard")) break;
                 if (selected == h.index) {
@@ -1856,6 +2583,9 @@ public class GameView extends View {
             case H_MISS:
                 listener.onAction("miss", -1, h.suit);
                 break;
+            case H_EXCHANGE_OK:
+                if (exchangeOverlay) submitExchange();
+                break;
             case H_KONG:
                 kongChooser = false;
                 listener.onAction(h.kind, h.tile, -1);
@@ -1869,7 +2599,22 @@ public class GameView extends View {
             case H_SETTLE_DETAIL:
                 if (settleShown) {
                     settleDetail = true;
+                    settleTableView = false;
                     settleScroll = 0f;
+                    invalidate();
+                }
+                break;
+            case H_SETTLE_TABLE:
+                if (settleShown) {
+                    settleTableView = true;
+                    settleDetail = false;
+                    settleScroll = 0f;
+                    invalidate();
+                }
+                break;
+            case H_SETTLE_RETURN:
+                if (settleShown) {
+                    settleTableView = false;
                     invalidate();
                 }
                 break;

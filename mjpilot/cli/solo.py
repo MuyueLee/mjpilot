@@ -5,7 +5,7 @@ from ..core.rules import DEFAULT_RULES
 from ..core.errors import Err
 from ..core.tiles import tname, tcode
 from .render import render, rel_label, settle_board
-from .input import parse, prompt
+from .input import parse, parse_exchange, prompt
 from .screen_reader import speak_view, speak_prompt
 
 class Screen:
@@ -206,6 +206,8 @@ def describe_events(seat: int, evs: list[dict]) -> str:
             parts.append(f'{who} {MELD_CN.get(ev["kind"], "杠")} {tcode(ev["tile"])}')
         elif e == 'claim':
             parts.append(f'{who} {MELD_CN.get(ev["kind"], "碰")} {tcode(ev["tile"])}')
+        elif e == 'exchange_done':
+            parts.append('换三张完成')
         elif e == 'win':
             how = '自摸' if ev.get('selfdraw') else '点炮'
             parts.append(f'{who} 胡！{tcode(ev["tile"])} {how} {" ".join(ev.get("types") or [])} {ev.get("capped")} 番')
@@ -340,6 +342,27 @@ def run_solo(args, rules=DEFAULT_RULES):
             if seat is None:
                 break
             opts = game.actions(seat)
+            if game.phase == 'exchange' and seat == me:
+                show()
+                out.write('请换三张（选3张同花色牌的位置，如 1 2 3）')
+                while True:
+                    try:
+                        raw = input('> ').strip()
+                    except EOFError:
+                        out.write('\n[输入结束] 未换牌，本局中止')
+                        out.close()
+                        return 0
+                    hand_ids = [t for t in range(27)
+                                for _ in range(game.players[me].hand[t])]
+                    try:
+                        act = parse_exchange(raw, hand_ids)
+                    except Err as e:
+                        out.write(f'! {e.msg}')
+                        continue
+                    evs = game.apply(me, act)
+                    out.write('  ' + describe_events(me, evs))
+                    break
+                continue
             if game.phase == 'miss' and seat == me:
                 show()
                 out.write('请定缺（看上面这手牌）: t=条 g=筒 w=万')

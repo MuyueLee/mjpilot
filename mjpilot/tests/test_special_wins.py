@@ -169,6 +169,69 @@ class TestKongRon(unittest.TestCase):
             g.apply(s, {'kind': 'pass'})
         self.assertFalse(g.kong_log[0]['transfer'])
 
+    def test_transfer_records_only_ron_winner(self):
+        """杠上炮只属于这张弃牌的胡牌者，不能把后来自摸的人也列为收款人。"""
+        g = fresh(0)
+        g.players[0].hand = H((1, range(1, 10)), (2, [9, 9, 9, 9]), (2, [8]))
+        g.players[1].hand = H((1, range(1, 10)), (2, [6, 7]), (2, [1, 1]))
+        g.players[2].hand = H((1, range(1, 10)), (2, [6, 7]), (2, [1, 1]))
+        g.turn, g.drawn = 0, tid(2, 9)
+        # 暗杠补牌从尾取 1 条，之后轮到座位 2 从头摸 8 万（自摸）
+        g.wall = [tid(2, 8), tid(0, 1), tid(0, 1), tid(0, 1)]
+        g.apply(0, {'kind': 'kong_an', 'tile': tid(2, 9)})
+        g.apply(0, {'kind': 'discard', 'tile': tid(2, 8)})
+        for s in list(g.pending):
+            g.apply(s, {'kind': 'win'} if s == 1 else {'kind': 'pass'})
+        self.assertEqual(g.kong_log[0]['transfer'], True)
+        self.assertEqual(g.kong_log[0]['to'], [1])
+        self.assertIn('win', g.actions(2), '座位 2 应能自摸')
+        g.apply(2, {'kind': 'win'})
+        delta = g.settle()
+        trans = [it for it in g.settle_ledger if it['kind'] == 'kong_transfer']
+        self.assertEqual({it['to'] for it in trans}, {1})
+        self.assertEqual(sum(it['points'] for it in trans), 6)
+        self.assertNotIn(2, {it['to'] for it in trans} | {it['from'] for it in trans})
+        self.assertEqual(sum(delta.values()), 0)
+
+    def test_transfer_multi_ron_records_both_winners(self):
+        """一炮双响（杠上炮）时该杠收入只在两位胡家之间平分。"""
+        g = fresh(0)
+        g.players[0].hand = H((1, range(1, 10)), (2, [9, 9, 9, 9]), (2, [8]))
+        g.players[1].hand = H((1, range(1, 10)), (2, [6, 7]), (2, [1, 1]))
+        g.players[2].hand = H((1, range(1, 10)), (2, [6, 7]), (2, [1, 1]))
+        g.turn, g.drawn = 0, tid(2, 9)
+        g.wall = [tid(0, 1)] * 4
+        g.apply(0, {'kind': 'kong_an', 'tile': tid(2, 9)})
+        g.apply(0, {'kind': 'discard', 'tile': tid(2, 8)})
+        self.assertEqual(sorted(g.pending), [1, 2])
+        for s in list(g.pending):
+            g.apply(s, {'kind': 'win'})
+        self.assertEqual(g.kong_log[0]['to'], [1, 2])
+        g.settle()
+        trans = [it for it in g.settle_ledger if it['kind'] == 'kong_transfer']
+        self.assertEqual(sorted(it['to'] for it in trans), [1, 2])
+        self.assertEqual(sum(it['points'] for it in trans), 6)
+
+    def test_pung_on_kong_discard_closes_transfer_window(self):
+        """杠后弃牌被碰走，这张的杠上炮窗口关闭；该家下一次普通弃牌被胡不再转移。"""
+        g = fresh(0)
+        g.players[0].hand = H((1, range(1, 10)), (2, [9, 9, 9, 9]), (2, [8]))
+        g.players[1].hand = H((1, [1, 2, 3, 4, 5, 6, 7]), (2, [8, 8]))
+        g.turn, g.drawn = 0, tid(2, 9)
+        g.wall = [tid(2, 8), tid(0, 1), tid(0, 1), tid(0, 1)]
+        g.apply(0, {'kind': 'kong_an', 'tile': tid(2, 9)})
+        g.apply(0, {'kind': 'discard', 'tile': tid(2, 8)})
+        g.apply(1, {'kind': 'pung'})
+        self.assertNotIn(0, g._pending_kong)
+        g.players[2].hand = H((1, range(1, 10)), (2, [6, 7]), (2, [1, 1]))
+        g.players[0].hand[tid(2, 5)] += 1
+        g.turn, g.drawn = 0, tid(2, 5)
+        g.apply(0, {'kind': 'discard', 'tile': tid(2, 5)})
+        self.assertIn('win', g.actions(2))
+        g.apply(2, {'kind': 'win'})
+        self.assertFalse(g.kong_log[0]['transfer'])
+        self.assertNotIn('to', g.kong_log[0])
+
 
 class TestFlagSurfaced(unittest.TestCase):
     """加番项必须出现在 types 里，否则结算屏看不到。"""

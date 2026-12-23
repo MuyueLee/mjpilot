@@ -156,6 +156,14 @@ class KongTransferTest(unittest.TestCase):
         log = [{'kind': 'kong_add', 'actor': 0, 'payers': {1: 1}}]
         self.assertEqual(transfer_kong(log, 2, [], DEFAULT_RULES), {0: -1, 2: 1})
 
+    def test_explicit_recipients_only(self):
+        """整局有多家胡牌时，杠上炮只转给这张弃牌的胡牌者。"""
+        log = [{'kind': 'kong_direct', 'actor': 0, 'payers': {2: 2},
+                'transfer': True, 'to': [2]}]
+        delta = transfer_kong(log, 1, [1, 2, 3], DEFAULT_RULES)
+        self.assertEqual(delta, {0: -2, 2: 2})
+        assert_zero(self, delta)
+
 
 class SettleTest(unittest.TestCase):
     def test_settle_zero_sum(self):

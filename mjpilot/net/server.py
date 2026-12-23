@@ -20,7 +20,7 @@ import random
 import secrets
 import time
 import traceback
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 from ..core.errors import Err
@@ -175,6 +175,7 @@ class Room:
         self.game_id = ''
         self.created = 0.0
         self.task: asyncio.Task | None = None
+        self.rules = None            # 房间级规则覆盖；None 时用服务端默认规则
 
     def players(self) -> list[Seat]:
         return [s for s in self.seats if s is not None]
@@ -329,7 +330,7 @@ class Server:
 
     # ------------------------------------------------------------ 房间 API
 
-    def create_room(self, owner_nick: str) -> str:
+    def create_room(self, owner_nick: str, exchange_three: bool | None = None) -> str:
         """建房并返回 4 位房间号；房主坐 0 号位。
 
         房间数达到上限时登记排队并抛 ``QueueFull(position)``。
@@ -342,6 +343,8 @@ class Server:
             raise QueueFull(len(self.queue), limit=self.max_rooms)
         room_id = self._new_room_id()
         room = Room(room_id, owner_nick)
+        room.rules = (self.rules if exchange_three is None
+                      else replace(self.rules, exchange_three=bool(exchange_three)))
         room.created = self.clock()
         room.seats[0] = self._make_seat(room, 0, owner_nick)
         self.rooms[room_id] = room
@@ -720,7 +723,9 @@ class Server:
                 if session.seat is not None:
                     raise Err('E_BAD_STATE', '已在房间中，先离开再建房')
                 nick = session.nick or '玩家'
-                room_id = self.create_room(nick)
+                flag = payload.get('exchange_three')
+                room_id = self.create_room(
+                    nick, exchange_three=(None if flag is None else bool(flag)))
                 room = self.rooms[room_id]
                 seat = room.seats[0]
                 self._bind(session, seat)
@@ -1131,10 +1136,11 @@ class Server:
 
     def _make_game(self, seed: int, room: 'Room | None' = None):
         try:
+            rules = room.rules if room is not None and room.rules is not None else self.rules
             try:
-                return self._game_factory(seed, self.rules, room)
+                return self._game_factory(seed, rules, room)
             except TypeError:
-                return self._game_factory(seed, self.rules)
+                return self._game_factory(seed, rules)
         except ImportError as exc:
             raise Err('E_NO_CORE', f'缺少 core.state.Game: {exc}') from None
 

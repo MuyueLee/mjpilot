@@ -22,6 +22,23 @@ def resolve_kind(kind: str, options) -> str | None:
 MISS_KEYS = {'t': 0, 'g': 1, 'w': 2, '条': 0, '筒': 1, '万': 2}
 
 
+def parse_exchange(line: str, hand_ids: list[int]) -> dict:
+    """换三张：输入 3 个位置（如 ``1 2 3``），换算成三张同花色牌 id。"""
+    text = line.strip().replace(',', ' ').replace('，', ' ')
+    parts = text.split()
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        raise Err('E_BAD_EXCHANGE', '请输入恰好 3 个牌位置，如 1 2 3')
+    idx = [int(p) for p in parts]
+    if any(i < 1 or i > len(hand_ids) for i in idx):
+        raise Err('E_BAD_TILE', f'换三张位置须在 1-{len(hand_ids)}')
+    if len(set(idx)) != 3:
+        raise Err('E_BAD_EXCHANGE', '三个位置必须不同')
+    tiles = [hand_ids[i - 1] for i in idx]
+    if len({t // 9 for t in tiles}) != 1:
+        raise Err('E_BAD_EXCHANGE', '换三张的三张牌必须同一花色')
+    return {'kind': 'exchange', 'tiles': tiles}
+
+
 def parse(line: str, hand_len: int, options: list[str]) -> dict:
     """options 是该座位合法动作列表；非法抛 Err。"""
     s = line.strip()
@@ -47,6 +64,8 @@ KONG_OPTS = ('kong', 'kong_direct', 'kong_an', 'kong_add')
 
 def prompt(options: list[str], hand_len: int) -> str:
     """把合法动作渲染成一行按键提示。"""
+    if options == ['exchange']:
+        return '换三张: 输入3个同花色牌的位置（如 1 2 3）'
     if options == ['miss']:
         return '定缺: t=条 g=筒 w=万'
     opts = set(options)
@@ -66,5 +85,4 @@ def prompt(options: list[str], hand_len: int) -> str:
     if 'pass' in opts:
         keys.append('空格 过')
     return '  '.join(keys)
-
 

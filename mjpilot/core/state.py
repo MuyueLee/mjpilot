@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import random
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .errors import Err
@@ -46,6 +47,7 @@ class Player:
     draws: int = 0          # 本局摸牌次数，用于天胡/地胡判定
     kong_draw: bool = False     # 手里的这张是杠后补牌
     last_draw_was_end: bool = False   # 最近一次摸的是牌墙最后一张
+    exchange_tiles: list[int] | None = None   # 换三张已选的三张牌 id
 
     @property
     def hand_count(self) -> int:
@@ -109,7 +111,8 @@ class Game:
         self.delta: dict[int, int] = {}
         self._build_wall()
         self._deal()
-        self.phase = 'miss'
+        # 换三张在定缺之前；关闭时保持 v7 口径，直接进入定缺。
+        self.phase = 'exchange' if self.rules.exchange_three else 'miss'
         self._emit({'e': 'deal', 'dealer': self.dealer})
 
     # ---------------------------------------------------------------- 发牌
@@ -172,6 +175,8 @@ class Game:
         p = self.players[seat]
         if p.out or p.won:
             return []
+        if self.phase == 'exchange':
+            return ['exchange'] if p.exchange_tiles is None else []
         if self.phase == 'miss':
             return ['miss'] if p.missing is None else []
         if self.phase == 'window':
@@ -222,13 +227,64 @@ class Game:
         if kind not in opts:
             raise Err('E_ILLEGAL', f'不能{"、".join(ACTION_CN.get(k, k) for k in opts)}')
         before = len(self.events)
-        if self.phase == 'miss':
+        if self.phase == 'exchange':
+            self._do_exchange(seat, action)
+        elif self.phase == 'miss':
             self._do_miss(seat, action)
         elif self.phase == 'window':
             self._do_respond(seat, action)
         else:
             self._do_turn(seat, action)
         return self.events[before:]
+
+    # ---------------------------------------------------------------- 换三张
+    def _do_exchange(self, seat: int, action: dict) -> None:
+        """收下一家的三张同花色牌；四家都选定后一次性按逆时针下家交换。
+
+        规则口径：
+        - 每人恰好 3 张，花色完全相同（不能混花色）；
+        - 选定期间不公开牌面（事件只报座位）；
+        - seat -> seat+1（东→南→西→北→东），与摸牌方向一致；
+        - 交换完成才进入定缺，定缺时可按换到的新手牌重新决策。
+        """
+        p = self.players[seat]
+        tiles = action.get('tiles')
+        if tiles is None:
+            tiles = action.get('hand_tiles')
+        if not isinstance(tiles, (list, tuple)) or len(tiles) != 3:
+            raise Err('E_BAD_EXCHANGE', '换三张必须恰好选择 3 张牌')
+        picked: list[int] = []
+        for t in tiles:
+            if isinstance(t, bool) or not isinstance(t, int) or not 0 <= t < TILE_TYPES:
+                raise Err('E_BAD_TILE', f'{t!r} 不是合法牌')
+            picked.append(t)
+        if len({t // 9 for t in picked}) != 1:
+            raise Err('E_BAD_EXCHANGE', '换三张的三张牌必须同一花色')
+        need = Counter(picked)
+        for t, n in need.items():
+            if p.hand[t] < n:
+                raise Err('E_BAD_TILE', f'{tname(t)} 张数不足')
+        p.exchange_tiles = picked
+        self._emit({'e': 'exchange_set', 'seat': seat})
+        if all(q.exchange_tiles is not None for q in self.players):
+            self._resolve_exchange()
+
+    def _resolve_exchange(self) -> None:
+        """四家同时交付：先逐家扣除，再按 seat+1 发给下家。"""
+        offers = [list(p.exchange_tiles or []) for p in self.players]
+        for p, tiles in zip(self.players, offers):
+            for t in tiles:
+                p.hand[t] -= 1
+        n = self.rules.seat_count
+        for seat, tiles in enumerate(offers):
+            receiver = (seat + 1) % n
+            for t in tiles:
+                self.players[receiver].hand[t] += 1
+        for p in self.players:
+            p.exchange_tiles = None
+        self.phase = 'miss'
+        self.turn = self.dealer
+        self._emit({'e': 'exchange_done', 'direction': 'next', 'seats': n})
 
     # ---------------------------------------------------------------- 定缺
     def _do_miss(self, seat: int, action: dict) -> None:
@@ -398,6 +454,9 @@ class Game:
                                            'tile': tile, 'winners': list(winners)})
             for w in winners:
                 self._declare_win(w, tile, from_seat=from_seat, selfdraw=False)
+            # 杠上炮：只有**这张弃牌**的胡牌者拿该杠收入（一炮多响时平分）；
+            # 不能按「本局所有胡牌者」分，后者会把后来自摸的人也算进去。
+            self._mark_kong_transfer(from_seat, tile, winners)
             self.phase = 'play'
             if not self.over:
                 # v7 §2.3.4：摸牌权交给胡牌者逆时针下家（不是放炮者的下家）
@@ -413,6 +472,10 @@ class Game:
             p.melds.append(Meld(kind, tile, from_seat))
             self._take_from_river(tile, '碰' if kind == 'pung' else '杠', s)
             self._emit({'e': 'claim', 'seat': s, 'kind': kind, 'tile': tile, 'from': from_seat})
+            # 杠后打出的这张被碰/杠走，它已经是过去时：清掉开杠者的
+            # 待转移标记，避免同一家下一次普通弃牌被误判成杠上炮。
+            self._pending_kong.pop(from_seat, None)
+            self._discard_from_kong = None
             if kind == 'kong_direct':
                 self._kong_score(s, 'kong_direct', tile, from_seat)
                 self._supplement(s)
@@ -423,6 +486,21 @@ class Game:
             return
         self.phase = 'play'
         self._next_turn(from_seat)
+
+    def _mark_kong_transfer(self, from_seat: int, tile: int | None,
+                            winners: list[int]) -> None:
+        """记录「杠后打出的这张牌被谁胡了」；仅这些座位接收该杠收入。"""
+        if not winners or self._discard_from_kong != from_seat:
+            return
+        idx = self._pending_kong.pop(from_seat, None)
+        if idx is None or not 0 <= idx < len(self.kong_log):
+            return
+        record = self.kong_log[idx]
+        record['transfer'] = True
+        record['to'] = [int(w) for w in winners]
+        for w in winners:
+            self._emit({'e': 'kong_transfer', 'seat': from_seat,
+                        'to': int(w), 'tile': tile})
 
     def current_round(self) -> int:
         """当前巡数：只看仍在行牌的人，已胡者的计数会冻住。"""
@@ -582,13 +660,6 @@ class Game:
                 pass                                    # 抢杠胡：这张来自贴杠，不在牌河里
             else:
                 self._take_from_river(tile, '胡', seat)   # 点炮：从牌河收走，巡行标注「胡→赢家」
-                # 杠上炮：这一张是「杠后打的」，该杠收入转给胡牌者
-                if self._discard_from_kong == from_seat and from_seat in self._pending_kong:
-                    idx = self._pending_kong.pop(from_seat)
-                    if 0 <= idx < len(self.kong_log):
-                        self.kong_log[idx]['transfer'] = True
-                        self._emit({'e': 'kong_transfer', 'seat': from_seat,
-                                    'to': seat, 'tile': tile})
         rec = {'seat': seat, 'tile': tile, 'from': from_seat, 'selfdraw': selfdraw,
                'fan': r.capped, 'capped': r.capped, 'types': list(r.types), 'roots': r.roots,
                'payers': payers}
@@ -671,6 +742,7 @@ class Game:
                 'meld_count': me.meld_count,
                 'missing': me.missing,
                 'residue': me.residue(),
+                'exchange_selected': list(me.exchange_tiles or []),
                 'melds': [{'kind': m.kind, 'kind_cn': MELD_CN[m.kind], 'tile': m.tile}
                           for m in me.melds],
             },
@@ -788,4 +860,3 @@ def _trim_forms(hand: list[int], extra: int, limit: int = 64) -> list[list[int]]
             cur[t] += 1
     walk(0, extra, list(hand))
     return forms or [list(hand)]
-

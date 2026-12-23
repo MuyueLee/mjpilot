@@ -74,9 +74,9 @@ class Client:
         if ack.get('token'):
             self.token = ack['token']
 
-    async def create(self) -> str:
-        """建房（房主坐 0 号位），返回房间号。"""
-        ack = await self.request('create')
+    async def create(self, **payload) -> str:
+        """建房（房主坐 0 号位），可带房间规则（如 exchange_three），返回房间号。"""
+        ack = await self.request('create', **payload)
         self.room = ack.get('room') or self.room
         if ack.get('seat') is not None:
             self.seat = ack['seat']

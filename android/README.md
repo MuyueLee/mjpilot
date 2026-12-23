@@ -3,15 +3,23 @@
 以 [mjpilot](../README.md) 的规则内核为基础做的安卓版：**血战到底**、单机人机与**联网对战**
 （对接 `python3 -m mjpilot serve` 服务端）、定缺、碰/杠/胡/过、托管、累计记分、下一局轮庄。界面参照腾讯麻将式的牌桌布局——
 绿呢桌面、四家头像与分数、中央牌河与牌墙、底部大号手牌、浮层式定缺/结算面板——
-但**所有牌面与图标都是本仓库自绘素材**（`tools/gen_assets.py`），不含任何第三方美术资源。
+牌面使用 `mjpilot-tiles-v1` 素材包（实物牌俯拍矢量化重绘，见 [docs/tiles-v1-README.md](docs/tiles-v1-README.md)），其余界面与图标为自绘；不含第三方品牌素材。
 
-| 首页 | 定缺 | 牌桌 |
-|---|---|---|
-| ![home](docs/screenshots/01-home.png) | ![miss](docs/screenshots/02-miss.png) | ![table](docs/screenshots/03-table.png) |
+| 首页 | 换三张 | 定缺 | 牌桌 |
+|---|---|---|---|
+| ![home](docs/screenshots/01-home.png) | ![exchange](docs/screenshots/02-exchange.png) | ![miss](docs/screenshots/02-miss.png) | ![table](docs/screenshots/03-table.png) |
 
 | 响应窗口（碰/杠/胡/过） | 本局结算 | 结算详情（分-原因-谁给谁） | 下一局（轮庄） |
 |---|---|---|---|
 | ![window](docs/screenshots/04-window.png) | ![settle](docs/screenshots/05-settle.png) | ![settle-detail](docs/screenshots/11-settle-detail.png) | ![round2](docs/screenshots/06-round2.png) |
+
+| 杠型展示（暗杠 / 补杠 / 打杠） |
+|---|
+| ![kongs](docs/screenshots/12-kongs.png) |
+
+| 结算回看（终局牌桌） |
+|---|
+| ![settle-review](docs/screenshots/13-settle-review.png) |
 
 | 联网大厅 | 房间 | 联网对局 | 联网结算 |
 |---|---|---|---|
@@ -46,9 +54,9 @@ android/
   Java 侧每 420ms 轮询 `online_state()` 刷新界面。
 - **Java 侧** 不碰规则：收到 JSON 后画出来，点击再回传动作字符串。
   这样 CLI 与 Android 共用同一套规则与 AI，行为一致。
-- **牌面素材**：`android/tools/gen_assets.py` 以 3 倍超采样自绘 27 张牌面（条子为传统竹节造型：
-  1 条幺鸡、5/7/9 条带红竹、8 条 W/M 连笔；万子数字为柔和白芯 + 深棕描边）与牌背、图标，
-  输出到 `app/src/main/res/drawable-nodpi/`。
+- **牌面素材**：当前为 `mjpilot-tiles-v1`（实物牌俯拍矢量化重绘，来源见
+  `docs/tiles-v1-README.md`）：`tiles.png` 1620×720（9×3，单格 180×240）、`tile_back.png` 180×240；
+  `android/tools/gen_assets.py` 仍用于生成其它界面图标。
 
 ## 2 功能
 
@@ -57,8 +65,13 @@ android/
 | 单机对局 | 你（东家/座位 0）对三家电脑；电脑从 12 人档案池抽取，昵称/风格/档位跟档案走 |
 | 联网对战 | 首页「联网对战」→ 填服务器地址/端口/昵称 → 大厅（创建/加入/房间列表）→ 房间（准备/开始/离开）→ 牌桌（复用同一 GameView）→ 结算（再来一局/返回大厅） |
 | 难度 | 首页可切 简单/普通/困难（影响算力，风格仍跟档案） |
-| 定缺 | 开局浮层选择条/筒/万，显示各花色张数；缺门牌不能碰杠 |
+| 换三张 | 主页「换三张：开/关」开关（默认关）；开启后每局发牌完先选3张同花色牌，四家按逆时针同时交换给下家，再进入定缺；选择期间不公开牌面，已选牌上浮高亮 |
+| 定缺 | 开局浮层选择条/筒/万，显示各花色张数；底部手牌放大为两行、不被遮罩压暗；缺门牌不能碰杠 |
 | 出牌 | 点一张牌选中（上浮高亮），再点一次打出；新摸的牌在右侧留缝并描边 |
+| 牌面信息 | 四家定缺/已胡徽章统一 14 号并贴近头像；其他三家手牌与副露用 25×33.33 牌张、按本家视角沿屏幕边排列（左右家旋转 90°）；自己视角的手牌与副露放大为 27.2×36.27（手牌仍单行、间距 0.8）；已胡玩家的胡牌张用金框 +“胡”角标；当前弃牌在毛毡左上角放大显示（无文字），打出该牌的玩家头像加金色光晕、名字变金；暗杠三背一明、补杠前三张为刻子、第四张正面居中叠在第二、三张接缝上（不透明牌底 + 实色深棕/金双描边，不做透底/半透明效果）、打杠四张正面且按来源横放一张（上家最左、对家中间、下家最右） |
+| 结算回看 | 结算摘要的「终局牌桌」和结算详情右上角的「终局牌桌」可切回终局牌桌；牌桌底部「返回结算」/系统返回键回到结算，回看期间不触发出牌等操作 |
+| 调试日志 | 应用专属外部目录 logs/mjpilot-game.log；每天首次打开/恢复或跨天首条日志时整体覆盖，当天追加；不显示界面入口，详见 docs/debug-game-log.md |
+| 牌面素材 | mjpilot-tiles-v1：27 张象牙白数牌（条/筒/万各 1–9）+ 深绿金纹牌背；1620×720 图集 / 180×240 单格；实拍矢量化重绘，来源说明见 docs/tiles-v1-README.md |
 | 响应窗口 | 别人打出可碰/杠/胡的牌时弹出「胡 / 碰 / 杠 / 过」按钮，8 秒倒计时，超时自动过 |
 | 自摸/杠 | 自己回合出现「胡」「杠」按钮；多种杠时弹出选牌面板 |
 | 托管 | 右上角开关；开启后由内置代理自动帮你打，关闭恢复手动 |
@@ -82,7 +95,7 @@ android/
 
 ```bash
 cd android
-./build.sh release        # 产物：dist/mjpilot-android-0.6.2-android.8-release.apk
+./build.sh release        # 产物：dist/mjpilot-android-0.6.2-android.18-release.apk
 ./build.sh                # debug 包
 ```
 
@@ -138,9 +151,17 @@ python3 -m unittest discover -s mjpilot/tests -t .
 - **联网模式没有托管按钮**：服务端没有客户端主动托管的指令，断线 15 秒后由服务端自动托管。
 - **联网结算不显示下一局庄家**：联网每局由服务端新建对局（默认东家起手），不按单机的
   轮庄规则；累计分是客户端会话内自己累加的。
-- **没有音效/语音**，也没有换三张（`exchange_three` 未实现）。
+- **没有音效/语音**。
 - **无动画过渡**：出牌/结算都是直接重绘。
 - **牌桌为竖屏**，未做横屏与平板适配。
 - 状态栏高度按系统处理，极小屏（<400dp 宽）可能显得拥挤。
 - 托管与人类用同一套 AI（`RuleAI`），不会比对手更强。
 - 开发预览接口 `debug_preview` 仅 debug 构建可用（`BuildConfig.DEBUG`），不影响 release。
+
+## 7 调试牌局日志
+
+调试用，无界面入口。文件位于应用专属外部目录
+`Android/data/com.mjpilot.android/files/logs/mjpilot-game.log`
+（外部目录不可用时回退到内部 `files/logs/mjpilot-game.log`），当天内追加，
+每天首次打开/恢复或跨天后的第一条日志会把旧日志整体覆盖，只保留当前日期的内容。
+行格式、TAG 与拉取命令见 [docs/debug-game-log.md](docs/debug-game-log.md)。

@@ -1,0 +1,34 @@
+== IPA ==
+/tmp/jb2-check/ipa/Payload/MJPilot.app: valid on disk
+/tmp/jb2-check/ipa/Payload/MJPilot.app: satisfies its Designated Requirement
+Identifier=com.mjpilot.ios
+Signature=adhoc
+TeamIdentifier=not set
+embedded.mobileprovision count=0
+0.7.0 2 0.7.0-ios.2 16.0 
+== rootless deb ==
+ar: debian-binary control.tar.gz data.tar.gz 
+Package: com.mjpilot.ios;Name: 川麻血战;Version: 0.7.0-ios.2;Architecture: iphoneos-arm64;Depends: firmware (>= 16.0);Installed-Size: 20437;
+app=/tmp/jb2-check/rootless/data/var/jb/Applications/MJPilot.app
+/tmp/jb2-check/rootless/data/var/jb/Applications/MJPilot.app: satisfies its Designated Requirement
+Identifier=com.mjpilot.ios
+Signature=adhoc
+TeamIdentifier=not set
+profile_count=0
+md5sums checked=628 bad=0
+binary identical to IPA
+== rootful deb ==
+ar: debian-binary control.tar.gz data.tar.gz 
+Package: com.mjpilot.ios;Name: 川麻血战;Version: 0.7.0-ios.2;Architecture: iphoneos-arm;Depends: firmware (>= 16.0);Installed-Size: 20437;
+app=/tmp/jb2-check/rootful/data/Applications/MJPilot.app
+/tmp/jb2-check/rootful/data/Applications/MJPilot.app: satisfies its Designated Requirement
+Identifier=com.mjpilot.ios
+Signature=adhoc
+TeamIdentifier=not set
+profile_count=0
+md5sums checked=628 bad=0
+binary identical to IPA
+== SHA256SUMS ==
+9b9d82f239446f7ad7b15650d9b5fe50d62df380478957a95e5601838115deab  mjpilot-ios-0.7.0-ios.2-jailbreak.ipa
+c1a6eb83d5162a4fb2edf2915a9b508d41eafdd9ea87bc9c5e49324c7cf81a8a  mjpilot-ios_0.7.0-ios.2_iphoneos-arm64_rootless.deb
+9a7a7337f8c437b647250e0001425970ae46fc0993905855702c99069f53cd9e  mjpilot-ios_0.7.0-ios.2_iphoneos-arm_rootful.deb

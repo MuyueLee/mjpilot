@@ -1,0 +1,138 @@
+{
+ "ok": true,
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "version": "0.7.0",
+ "round": 1,
+ "dealer": 0,
+ "wall_left": 53,
+ "phase": "window",
+ "turn": 1,
+ "over": false,
+ "settled": false,
+ "ai_only": false,
+ "totals": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "players": [
+  {
+   "seat": 0,
+   "nick": "你",
+   "hand_count": 13,
+   "missing": 0,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 1,
+   "nick": "老周",
+   "hand_count": 13,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 2,
+   "nick": "小马",
+   "hand_count": 13,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 3,
+   "nick": "大刘",
+   "hand_count": 10,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 1,
+     "from": 0
+    }
+   ],
+   "score": 0
+  }
+ ],
+ "me": {
+  "seat": 0,
+  "nick": "你",
+  "hand_count": 13,
+  "missing": 0,
+  "residue": 2,
+  "melds": [],
+  "suit_counts": [
+   2,
+   6,
+   5
+  ]
+ },
+ "hand": [
+  4,
+  5,
+  9,
+  9,
+  11,
+  13,
+  14,
+  15,
+  19,
+  19,
+  19,
+  24,
+  25
+ ],
+ "drawn": -1,
+ "actions": [
+  "pung",
+  "kong_direct",
+  "pass"
+ ],
+ "window": {
+  "tile": 19,
+  "from": 1,
+  "left": 8
+ },
+ "kongs": [],
+ "river": [
+  [
+   3
+  ],
+  [
+   19
+  ],
+  [],
+  [
+   21
+  ]
+ ],
+ "last_discard": {
+  "seat": 1,
+  "tile": 19
+ },
+ "message": "老周 打出 2万",
+ "messages": [
+  "你 打出 2条",
+  "大刘 碰 2条",
+  "大刘 打出 4万",
+  "你摸到 7万",
+  "你 打出 4条",
+  "老周 打出 2万"
+ ]
+}

@@ -1,0 +1,6 @@
+## SHA256SUMS verification of handoff originals (run from handoff root)
+$ shasum -a 256 -c SHA256SUMS
+exit=0; OK lines=360; FAILED lines=0
+tools/release.py: OK
+tools/replay_report.py: OK
+note: only NEW files were added (ios/spike/**, docs/ios/gate-spike.md, .toolchain/**); 360/360 listed originals unchanged.

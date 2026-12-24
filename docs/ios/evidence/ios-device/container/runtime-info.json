@@ -1,0 +1,26 @@
+{
+  "executable" : "\/private\/var\/containers\/Bundle\/Application\/B81D8154-B305-4DA2-ADCA-773BF407213E\/MJPilot.app\/MJPilot",
+  "extension_modules" : [
+    "_bisect",
+    "_bz2",
+    "_json",
+    "_lzma",
+    "_opcode",
+    "_random",
+    "_sha2",
+    "math",
+    "zlib"
+  ],
+  "filesystem_encoding" : "utf-8",
+  "mjpilot_version" : "0.7.0",
+  "path" : [
+    "\/private\/var\/containers\/Bundle\/Application\/B81D8154-B305-4DA2-ADCA-773BF407213E\/MJPilot.app\/python\/lib\/python3.12",
+    "\/private\/var\/containers\/Bundle\/Application\/B81D8154-B305-4DA2-ADCA-773BF407213E\/MJPilot.app\/python\/lib\/python3.12\/lib-dynload",
+    "\/private\/var\/containers\/Bundle\/Application\/B81D8154-B305-4DA2-ADCA-773BF407213E\/MJPilot.app\/app"
+  ],
+  "prefix" : "\/private\/var\/containers\/Bundle\/Application\/B81D8154-B305-4DA2-ADCA-773BF407213E\/MJPilot.app\/python",
+  "python_implementation" : "cpython",
+  "python_version" : "3.12.16",
+  "tmpdir" : "\/private\/var\/mobile\/Containers\/Data\/Application\/CE0FC65D-C88F-402D-B9FB-2AD6D3729DB5\/tmp",
+  "utf8_mode" : true
+}

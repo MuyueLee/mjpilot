@@ -1,0 +1,167 @@
+{
+ "ok": true,
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "version": "0.7.0",
+ "round": 1,
+ "dealer": 0,
+ "wall_left": 37,
+ "phase": "play",
+ "turn": 0,
+ "over": false,
+ "settled": false,
+ "ai_only": false,
+ "totals": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "players": [
+  {
+   "seat": 0,
+   "nick": "你",
+   "hand_count": 8,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "kong_add",
+     "kind_cn": "贴杠",
+     "tile": 7,
+     "from": 2
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 4,
+     "from": 2
+    }
+   ],
+   "score": 0
+  },
+  {
+   "seat": 1,
+   "nick": "王婶",
+   "hand_count": 13,
+   "missing": 0,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 2,
+   "nick": "小陈",
+   "hand_count": 13,
+   "missing": 0,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 3,
+   "nick": "老周",
+   "hand_count": 10,
+   "missing": 1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 0,
+     "from": 0
+    }
+   ],
+   "score": 0
+  }
+ ],
+ "me": {
+  "seat": 0,
+  "nick": "你",
+  "hand_count": 8,
+  "missing": 2,
+  "residue": 0,
+  "melds": [
+   {
+    "kind": "kong_add",
+    "kind_cn": "贴杠",
+    "tile": 7,
+    "from": 2
+   },
+   {
+    "kind": "pung",
+    "kind_cn": "碰",
+    "tile": 4,
+    "from": 2
+   }
+  ],
+  "suit_counts": [
+   1,
+   7,
+   0
+  ]
+ },
+ "hand": [
+  2,
+  9,
+  14,
+  14,
+  17,
+  17,
+  17
+ ],
+ "drawn": 15,
+ "actions": [
+  "discard"
+ ],
+ "window": null,
+ "kongs": [],
+ "river": [
+  [
+   24,
+   25,
+   24,
+   1,
+   22
+  ],
+  [
+   6,
+   6,
+   6,
+   1,
+   3
+  ],
+  [
+   8,
+   5,
+   5
+  ],
+  [
+   10,
+   16,
+   13,
+   13
+  ]
+ ],
+ "last_discard": {
+  "seat": 3,
+  "tile": 13
+ },
+ "message": "你摸到 7筒",
+ "messages": [
+  "王婶 打出 4条",
+  "小陈 打出 6条",
+  "老周 打出 5筒",
+  "你摸到 8条",
+  "你 贴杠 8条",
+  "你摸到 7筒"
+ ]
+}

@@ -1,0 +1,371 @@
+{
+ "schema": "mjpilot.ios.trace/v1",
+ "kind": "trace",
+ "trace": "multi_ron_visibility",
+ "description": "seed=193 passive：一炮双响在 act(\"win\") 的一次返回里完成。states[0]=响应窗口（你胡 8筒；window={tile:16,from:2,left:8}）；states[1]=你点胡后的返回：你与阿强都已 won、win_tile=16、win_from=2，messages 依次出现两条「胡 8筒 点炮 平胡」，last_discard=null（8筒被胡走），ai_only=true、settled=false。注意此时 turn=2（放炮的幺鸡）且其 hand_count=11=14-3（轮到其摸牌，因摸牌权交给胡牌者下家）。",
+ "seed": 193,
+ "level": "normal",
+ "exchange_three": false,
+ "policy": "passive",
+ "states": [
+  {
+   "step": 0,
+   "method": "响应窗口状态（before act:win）",
+   "state": {
+    "ok": true,
+    "contract_version": "mobile-view/v1",
+    "core_version": "0.7.0",
+    "version": "0.7.0",
+    "round": 1,
+    "dealer": 0,
+    "wall_left": 16,
+    "phase": "window",
+    "turn": 2,
+    "over": false,
+    "settled": false,
+    "ai_only": false,
+    "totals": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "players": [
+     {
+      "seat": 0,
+      "nick": "你",
+      "hand_count": 13,
+      "missing": 2,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [],
+      "score": 0
+     },
+     {
+      "seat": 1,
+      "nick": "阿强",
+      "hand_count": 10,
+      "missing": 0,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "kong_direct",
+        "kind_cn": "杠",
+        "tile": 25,
+        "from": 0
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 2,
+      "nick": "幺鸡",
+      "hand_count": 10,
+      "missing": 1,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 0,
+        "from": 3
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 3,
+      "nick": "张姐",
+      "hand_count": 13,
+      "missing": 0,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [],
+      "score": 0
+     }
+    ],
+    "me": {
+     "seat": 0,
+     "nick": "你",
+     "hand_count": 13,
+     "missing": 2,
+     "residue": 0,
+     "melds": [],
+     "suit_counts": [
+      6,
+      7,
+      0
+     ]
+    },
+    "hand": [
+     5,
+     5,
+     5,
+     6,
+     6,
+     6,
+     13,
+     13,
+     14,
+     15,
+     15,
+     16,
+     17
+    ],
+    "drawn": -1,
+    "actions": [
+     "win",
+     "pass"
+    ],
+    "window": {
+     "tile": 16,
+     "from": 2,
+     "left": 8
+    },
+    "kongs": [],
+    "river": [
+     [
+      24,
+      1,
+      2,
+      4,
+      8,
+      10,
+      11,
+      1,
+      26
+     ],
+     [
+      8,
+      8,
+      26,
+      3,
+      3,
+      10,
+      9,
+      12,
+      18,
+      2
+     ],
+     [
+      11,
+      9,
+      17,
+      12,
+      10,
+      1,
+      26,
+      24,
+      23,
+      2,
+      16
+     ],
+     [
+      2,
+      12,
+      8,
+      5,
+      4,
+      3,
+      4,
+      9,
+      15
+     ]
+    ],
+    "last_discard": {
+     "seat": 2,
+     "tile": 16
+    },
+    "message": "幺鸡 打出 8筒",
+    "messages": [
+     "幺鸡 打出 3条",
+     "张姐 打出 7筒",
+     "你摸到 9万",
+     "你 打出 9万",
+     "阿强 打出 3条",
+     "幺鸡 打出 8筒"
+    ]
+   }
+  },
+  {
+   "step": 1,
+   "method": "act:win 的返回（一炮双响后）",
+   "state": {
+    "ok": true,
+    "contract_version": "mobile-view/v1",
+    "core_version": "0.7.0",
+    "version": "0.7.0",
+    "round": 1,
+    "dealer": 0,
+    "wall_left": 15,
+    "phase": "play",
+    "turn": 2,
+    "over": false,
+    "settled": false,
+    "ai_only": true,
+    "totals": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "players": [
+     {
+      "seat": 0,
+      "nick": "你",
+      "hand_count": 13,
+      "missing": 2,
+      "won": true,
+      "win_tile": 16,
+      "win_from": 2,
+      "melds": [],
+      "score": 0
+     },
+     {
+      "seat": 1,
+      "nick": "阿强",
+      "hand_count": 10,
+      "missing": 0,
+      "won": true,
+      "win_tile": 16,
+      "win_from": 2,
+      "melds": [
+       {
+        "kind": "kong_direct",
+        "kind_cn": "杠",
+        "tile": 25,
+        "from": 0
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 2,
+      "nick": "幺鸡",
+      "hand_count": 11,
+      "missing": 1,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 0,
+        "from": 3
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 3,
+      "nick": "张姐",
+      "hand_count": 13,
+      "missing": 0,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [],
+      "score": 0
+     }
+    ],
+    "me": {
+     "seat": 0,
+     "nick": "你",
+     "hand_count": 13,
+     "missing": 2,
+     "residue": 0,
+     "melds": [],
+     "suit_counts": [
+      6,
+      7,
+      0
+     ]
+    },
+    "hand": [
+     5,
+     5,
+     5,
+     6,
+     6,
+     6,
+     13,
+     13,
+     14,
+     15,
+     15,
+     16,
+     17
+    ],
+    "drawn": -1,
+    "actions": [],
+    "window": null,
+    "kongs": [],
+    "river": [
+     [
+      24,
+      1,
+      2,
+      4,
+      8,
+      10,
+      11,
+      1,
+      26
+     ],
+     [
+      8,
+      8,
+      26,
+      3,
+      3,
+      10,
+      9,
+      12,
+      18,
+      2
+     ],
+     [
+      11,
+      9,
+      17,
+      12,
+      10,
+      1,
+      26,
+      24,
+      23,
+      2
+     ],
+     [
+      2,
+      12,
+      8,
+      5,
+      4,
+      3,
+      4,
+      9,
+      15
+     ]
+    ],
+    "last_discard": null,
+    "message": "阿强 胡 8筒 点炮 平胡",
+    "messages": [
+     "你摸到 9万",
+     "你 打出 9万",
+     "阿强 打出 3条",
+     "幺鸡 打出 8筒",
+     "你 胡 8筒 点炮 平胡",
+     "阿强 胡 8筒 点炮 平胡"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+# 可由脚本重新生成的构建产物（不要提交）
+Build/
+MJPilot.xcodeproj/xcuserdata/
+MJPilot.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcuserstate
+
+# Python 运行时缓存
+__pycache__/
+*.pyc

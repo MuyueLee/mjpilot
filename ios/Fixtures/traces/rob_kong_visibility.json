@@ -1,0 +1,381 @@
+{
+ "schema": "mjpilot.ios.trace/v1",
+ "kind": "trace",
+ "trace": "rob_kong_visibility",
+ "description": "seed=71 aggressive：抢杠胡发生在一次 act(\"discard\") 返回前的 AI 连打中（_advance）。states[0]=你打出 2筒前；states[1]=同一次 act 返回后：大刘已 won、win_tile=11、win_from=1，消息列表出现「大刘 胡 3筒 点炮 平胡 抢杠胡」；但 message 已被后续「你摸到 6筒」覆盖，抢杠胡的 types 只有到 settle.wins[].types 才完整。UI 实时提示应扫描 messages 或对比 players[].won/win_from。",
+ "seed": 71,
+ "level": "normal",
+ "exchange_three": false,
+ "policy": "aggressive",
+ "states": [
+  {
+   "step": 0,
+   "method": "act:discard(上一手)",
+   "state": {
+    "ok": true,
+    "contract_version": "mobile-view/v1",
+    "core_version": "0.7.0",
+    "version": "0.7.0",
+    "round": 1,
+    "dealer": 0,
+    "wall_left": 35,
+    "phase": "play",
+    "turn": 0,
+    "over": false,
+    "settled": false,
+    "ai_only": false,
+    "totals": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "players": [
+     {
+      "seat": 0,
+      "nick": "你",
+      "hand_count": 11,
+      "missing": 0,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 25,
+        "from": 1
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 1,
+      "nick": "三妹",
+      "hand_count": 4,
+      "missing": 2,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 0,
+        "from": 0
+       },
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 11,
+        "from": 2
+       },
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 4,
+        "from": 3
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 2,
+      "nick": "小马",
+      "hand_count": 10,
+      "missing": 1,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 1,
+        "from": 3
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 3,
+      "nick": "大刘",
+      "hand_count": 13,
+      "missing": 0,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [],
+      "score": 0
+     }
+    ],
+    "me": {
+     "seat": 0,
+     "nick": "你",
+     "hand_count": 11,
+     "missing": 0,
+     "residue": 0,
+     "melds": [
+      {
+       "kind": "pung",
+       "kind_cn": "碰",
+       "tile": 25,
+       "from": 1
+      }
+     ],
+     "suit_counts": [
+      0,
+      5,
+      6
+     ]
+    },
+    "hand": [
+     10,
+     13,
+     16,
+     16,
+     16,
+     19,
+     22,
+     22,
+     23,
+     26
+    ],
+    "drawn": 23,
+    "actions": [
+     "discard"
+    ],
+    "window": null,
+    "kongs": [],
+    "river": [
+     [
+      3,
+      5,
+      8,
+      2
+     ],
+     [
+      24,
+      17,
+      8,
+      3,
+      17,
+      8
+     ],
+     [
+      15,
+      17,
+      26,
+      26,
+      18,
+      15
+     ],
+     [
+      6,
+      17,
+      18,
+      10
+     ]
+    ],
+    "last_discard": {
+     "seat": 3,
+     "tile": 10
+    },
+    "message": "你摸到 6万",
+    "messages": [
+     "你摸到 3条",
+     "你 打出 3条",
+     "三妹 打出 9条",
+     "小马 打出 7筒",
+     "大刘 打出 2筒",
+     "你摸到 6万"
+    ]
+   }
+  },
+  {
+   "step": 1,
+   "method": "act:discard(触发抢杠胡后返回)",
+   "state": {
+    "ok": true,
+    "contract_version": "mobile-view/v1",
+    "core_version": "0.7.0",
+    "version": "0.7.0",
+    "round": 1,
+    "dealer": 0,
+    "wall_left": 33,
+    "phase": "play",
+    "turn": 0,
+    "over": false,
+    "settled": false,
+    "ai_only": false,
+    "totals": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "players": [
+     {
+      "seat": 0,
+      "nick": "你",
+      "hand_count": 11,
+      "missing": 0,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 25,
+        "from": 1
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 1,
+      "nick": "三妹",
+      "hand_count": 4,
+      "missing": 2,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 0,
+        "from": 0
+       },
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 11,
+        "from": 2
+       },
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 4,
+        "from": 3
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 2,
+      "nick": "小马",
+      "hand_count": 10,
+      "missing": 1,
+      "won": false,
+      "win_tile": -1,
+      "win_from": -1,
+      "melds": [
+       {
+        "kind": "pung",
+        "kind_cn": "碰",
+        "tile": 1,
+        "from": 3
+       }
+      ],
+      "score": 0
+     },
+     {
+      "seat": 3,
+      "nick": "大刘",
+      "hand_count": 13,
+      "missing": 0,
+      "won": true,
+      "win_tile": 11,
+      "win_from": 1,
+      "melds": [],
+      "score": 0
+     }
+    ],
+    "me": {
+     "seat": 0,
+     "nick": "你",
+     "hand_count": 11,
+     "missing": 0,
+     "residue": 0,
+     "melds": [
+      {
+       "kind": "pung",
+       "kind_cn": "碰",
+       "tile": 25,
+       "from": 1
+      }
+     ],
+     "suit_counts": [
+      0,
+      5,
+      6
+     ]
+    },
+    "hand": [
+     13,
+     16,
+     16,
+     16,
+     19,
+     22,
+     22,
+     23,
+     23,
+     26
+    ],
+    "drawn": 14,
+    "actions": [
+     "discard"
+    ],
+    "window": null,
+    "kongs": [],
+    "river": [
+     [
+      3,
+      5,
+      8,
+      2,
+      10
+     ],
+     [
+      24,
+      17,
+      8,
+      3,
+      17,
+      8
+     ],
+     [
+      15,
+      17,
+      26,
+      26,
+      18,
+      15
+     ],
+     [
+      6,
+      17,
+      18,
+      10
+     ]
+    ],
+    "last_discard": {
+     "seat": 0,
+     "tile": 10
+    },
+    "message": "你摸到 6筒",
+    "messages": [
+     "小马 打出 7筒",
+     "大刘 打出 2筒",
+     "你摸到 6万",
+     "你 打出 2筒",
+     "大刘 胡 3筒 点炮 平胡 抢杠胡",
+     "你摸到 6筒"
+    ]
+   }
+  }
+ ]
+}

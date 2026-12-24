@@ -1,0 +1,131 @@
+{
+  "actions" : [
+    "miss"
+  ],
+  "ai_only" : false,
+  "contract_version" : "mobile-view/v1",
+  "core_version" : "0.7.0",
+  "dealer" : 1,
+  "drawn" : -1,
+  "hand" : [
+    0,
+    0,
+    1,
+    1,
+    6,
+    8,
+    11,
+    13,
+    14,
+    18,
+    20,
+    21,
+    25
+  ],
+  "kongs" : [
+
+  ],
+  "last_discard" : null,
+  "me" : {
+    "hand_count" : 13,
+    "melds" : [
+
+    ],
+    "missing" : -1,
+    "nick" : "你",
+    "residue" : 0,
+    "seat" : 0,
+    "suit_counts" : [
+      6,
+      3,
+      4
+    ]
+  },
+  "message" : "第 2 局开始",
+  "messages" : [
+    "第 2 局开始"
+  ],
+  "ok" : true,
+  "over" : false,
+  "phase" : "miss",
+  "players" : [
+    {
+      "hand_count" : 13,
+      "melds" : [
+
+      ],
+      "missing" : -1,
+      "nick" : "你",
+      "score" : -1,
+      "seat" : 0,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    },
+    {
+      "hand_count" : 14,
+      "melds" : [
+
+      ],
+      "missing" : -1,
+      "nick" : "阿强",
+      "score" : 1,
+      "seat" : 1,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    },
+    {
+      "hand_count" : 13,
+      "melds" : [
+
+      ],
+      "missing" : -1,
+      "nick" : "老周",
+      "score" : 4,
+      "seat" : 2,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    },
+    {
+      "hand_count" : 13,
+      "melds" : [
+
+      ],
+      "missing" : -1,
+      "nick" : "小马",
+      "score" : -4,
+      "seat" : 3,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    }
+  ],
+  "river" : [
+    [
+
+    ],
+    [
+
+    ],
+    [
+
+    ],
+    [
+
+    ]
+  ],
+  "round" : 2,
+  "settled" : false,
+  "totals" : [
+    -1,
+    1,
+    4,
+    -4
+  ],
+  "turn" : 1,
+  "version" : "0.7.0",
+  "wall_left" : 55,
+  "window" : null
+}

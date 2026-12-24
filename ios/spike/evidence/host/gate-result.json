@@ -1,0 +1,673 @@
+{
+  "bridge" : {
+    "after_miss" : {
+      "actions" : [
+        "discard"
+      ],
+      "ai_only" : false,
+      "dealer" : 0,
+      "hand_count" : 14,
+      "last_discard" : null,
+      "me_missing" : 2,
+      "me_suit_counts" : [
+        6,
+        5,
+        3
+      ],
+      "ok" : true,
+      "over" : false,
+      "phase" : "play",
+      "round" : 1,
+      "settled" : false,
+      "totals" : [
+        0,
+        0,
+        0,
+        0
+      ],
+      "turn" : 0,
+      "wall_left" : 55
+    },
+    "auto_steps_before_save" : 5,
+    "auto_steps_to_settle" : 15,
+    "create" : {
+      "actions" : [
+        "miss"
+      ],
+      "ai_only" : false,
+      "dealer" : 0,
+      "hand_count" : 14,
+      "last_discard" : null,
+      "me_missing" : -1,
+      "me_suit_counts" : [
+        6,
+        5,
+        3
+      ],
+      "ok" : true,
+      "over" : false,
+      "phase" : "miss",
+      "round" : 1,
+      "settled" : false,
+      "totals" : [
+        0,
+        0,
+        0,
+        0
+      ],
+      "turn" : 0,
+      "wall_left" : 55
+    },
+    "load_session_state_semantic_equal" : true,
+    "load_session_state_string_equal" : true,
+    "miss_suit" : 2,
+    "next_round" : {
+      "actions" : [
+        "miss"
+      ],
+      "ai_only" : false,
+      "dealer" : 1,
+      "hand_count" : 13,
+      "last_discard" : null,
+      "me_missing" : -1,
+      "me_suit_counts" : [
+        6,
+        3,
+        4
+      ],
+      "ok" : true,
+      "over" : false,
+      "phase" : "miss",
+      "round" : 2,
+      "settled" : false,
+      "totals" : [
+        -1,
+        1,
+        4,
+        -4
+      ],
+      "turn" : 1,
+      "wall_left" : 55
+    },
+    "save_session_length" : 34168,
+    "save_session_top_keys" : [
+      "agents",
+      "auto_agent",
+      "data_dir",
+      "dealer",
+      "exchange_three",
+      "game",
+      "last_delta",
+      "level",
+      "msgs",
+      "next_dealer",
+      "nicks",
+      "pool",
+      "profile_path",
+      "profiles",
+      "round_no",
+      "seats_pid",
+      "seed_base",
+      "session_version",
+      "settled",
+      "totals"
+    ],
+    "settle_summary" : {
+      "callers" : {
+
+      },
+      "delta" : {
+        "0" : -1,
+        "1" : 1,
+        "2" : 4,
+        "3" : -4
+      },
+      "ledger" : [
+        {
+          "from" : 3,
+          "kind" : "kong",
+          "points" : 2,
+          "reason" : "点杠",
+          "to" : 0
+        },
+        {
+          "from" : 0,
+          "kind" : "kong",
+          "points" : 2,
+          "reason" : "点杠",
+          "to" : 3
+        },
+        {
+          "from" : 0,
+          "kind" : "win",
+          "points" : 1,
+          "reason" : "点炮 · 平胡 0番",
+          "to" : 1
+        },
+        {
+          "from" : 0,
+          "kind" : "win",
+          "points" : 2,
+          "reason" : "自摸 · 平胡 0番",
+          "to" : 2
+        },
+        {
+          "from" : 3,
+          "kind" : "win",
+          "points" : 2,
+          "reason" : "自摸 · 平胡 0番",
+          "to" : 2
+        },
+        {
+          "from" : 3,
+          "kind" : "win",
+          "points" : 2,
+          "reason" : "点炮 · 平胡 1番",
+          "to" : 0
+        }
+      ],
+      "liuju" : false,
+      "next_dealer" : 1,
+      "no_call" : [
+
+      ],
+      "pigs" : [
+
+      ],
+      "rows" : [
+        {
+          "delta" : -1,
+          "desc" : "平胡 1番 点炮",
+          "hand" : [
+            1,
+            2,
+            3,
+            5,
+            6,
+            7,
+            10,
+            10,
+            12,
+            12
+          ],
+          "hand_count" : 10,
+          "melds" : [
+            {
+              "from" : 3,
+              "kind" : "kong_direct",
+              "kind_cn" : "杠",
+              "tile" : 14
+            }
+          ],
+          "missing" : 2,
+          "nick" : "你",
+          "seat" : 0,
+          "won" : true
+        },
+        {
+          "delta" : 1,
+          "desc" : "平胡 0番 点炮",
+          "hand" : [
+            0,
+            0,
+            0,
+            1,
+            2,
+            6,
+            7,
+            8,
+            19,
+            20,
+            22,
+            23,
+            24
+          ],
+          "hand_count" : 13,
+          "melds" : [
+
+          ],
+          "missing" : 1,
+          "nick" : "阿强",
+          "seat" : 1,
+          "won" : true
+        },
+        {
+          "delta" : 4,
+          "desc" : "平胡 0番 自摸",
+          "hand" : [
+            10,
+            11,
+            12,
+            15,
+            16,
+            17,
+            19,
+            19,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "hand_count" : 13,
+          "melds" : [
+
+          ],
+          "missing" : 0,
+          "nick" : "老周",
+          "seat" : 2,
+          "won" : true
+        },
+        {
+          "delta" : -4,
+          "desc" : "未胡",
+          "hand" : [
+            0,
+            1,
+            5,
+            8
+          ],
+          "hand_count" : 4,
+          "melds" : [
+            {
+              "from" : 1,
+              "kind" : "pung",
+              "kind_cn" : "碰",
+              "tile" : 4
+            },
+            {
+              "from" : 0,
+              "kind" : "kong_direct",
+              "kind_cn" : "杠",
+              "tile" : 13
+            },
+            {
+              "from" : 0,
+              "kind" : "pung",
+              "kind_cn" : "碰",
+              "tile" : 9
+            }
+          ],
+          "missing" : 2,
+          "nick" : "小马",
+          "seat" : 3,
+          "won" : false
+        }
+      ],
+      "totals" : [
+        -1,
+        1,
+        4,
+        -4
+      ],
+      "wins" : [
+        {
+          "fan" : 0,
+          "from" : 0,
+          "seat" : 1,
+          "selfdraw" : false,
+          "tile" : 21,
+          "types" : [
+            "平胡"
+          ]
+        },
+        {
+          "fan" : 0,
+          "from" : -1,
+          "seat" : 2,
+          "selfdraw" : true,
+          "tile" : 18,
+          "types" : [
+            "平胡"
+          ]
+        },
+        {
+          "fan" : 1,
+          "from" : 3,
+          "seat" : 0,
+          "selfdraw" : false,
+          "tile" : 10,
+          "types" : [
+            "平胡"
+          ]
+        }
+      ]
+    },
+    "settled" : {
+      "actions" : [
+
+      ],
+      "ai_only" : false,
+      "dealer" : 0,
+      "hand_count" : 10,
+      "last_discard" : null,
+      "me_missing" : 2,
+      "me_suit_counts" : [
+        6,
+        4,
+        0
+      ],
+      "ok" : true,
+      "over" : true,
+      "phase" : "settled",
+      "round" : 1,
+      "settle_present" : true,
+      "settled" : true,
+      "totals" : [
+        -1,
+        1,
+        4,
+        -4
+      ],
+      "turn" : 3,
+      "wall_left" : 1
+    },
+    "state_before_save" : {
+      "actions" : [
+        "discard"
+      ],
+      "ai_only" : false,
+      "dealer" : 0,
+      "hand_count" : 13,
+      "last_discard" : {
+        "seat" : 3,
+        "tile" : 18
+      },
+      "me_missing" : 2,
+      "me_suit_counts" : [
+        7,
+        6,
+        1
+      ],
+      "ok" : true,
+      "over" : false,
+      "phase" : "play",
+      "round" : 1,
+      "settled" : false,
+      "totals" : [
+        0,
+        0,
+        0,
+        0
+      ],
+      "turn" : 0,
+      "wall_left" : 35
+    },
+    "steps_before_save" : [
+      {
+        "actions" : [
+          "discard"
+        ],
+        "ai_only" : false,
+        "dealer" : 0,
+        "hand_count" : 13,
+        "last_discard" : {
+          "seat" : 3,
+          "tile" : 26
+        },
+        "me_missing" : 2,
+        "me_suit_counts" : [
+          6,
+          5,
+          3
+        ],
+        "ok" : true,
+        "over" : false,
+        "phase" : "play",
+        "round" : 1,
+        "settled" : false,
+        "step" : 1,
+        "totals" : [
+          0,
+          0,
+          0,
+          0
+        ],
+        "turn" : 0,
+        "wall_left" : 51
+      },
+      {
+        "actions" : [
+          "discard"
+        ],
+        "ai_only" : false,
+        "dealer" : 0,
+        "hand_count" : 13,
+        "last_discard" : {
+          "seat" : 3,
+          "tile" : 25
+        },
+        "me_missing" : 2,
+        "me_suit_counts" : [
+          6,
+          5,
+          3
+        ],
+        "ok" : true,
+        "over" : false,
+        "phase" : "play",
+        "round" : 1,
+        "settled" : false,
+        "step" : 2,
+        "totals" : [
+          0,
+          0,
+          0,
+          0
+        ],
+        "turn" : 0,
+        "wall_left" : 47
+      },
+      {
+        "actions" : [
+          "discard"
+        ],
+        "ai_only" : false,
+        "dealer" : 0,
+        "hand_count" : 13,
+        "last_discard" : {
+          "seat" : 3,
+          "tile" : 25
+        },
+        "me_missing" : 2,
+        "me_suit_counts" : [
+          6,
+          5,
+          3
+        ],
+        "ok" : true,
+        "over" : false,
+        "phase" : "play",
+        "round" : 1,
+        "settled" : false,
+        "step" : 3,
+        "totals" : [
+          0,
+          0,
+          0,
+          0
+        ],
+        "turn" : 0,
+        "wall_left" : 43
+      },
+      {
+        "actions" : [
+          "discard"
+        ],
+        "ai_only" : false,
+        "dealer" : 0,
+        "hand_count" : 13,
+        "last_discard" : {
+          "seat" : 3,
+          "tile" : 21
+        },
+        "me_missing" : 2,
+        "me_suit_counts" : [
+          6,
+          6,
+          2
+        ],
+        "ok" : true,
+        "over" : false,
+        "phase" : "play",
+        "round" : 1,
+        "settled" : false,
+        "step" : 4,
+        "totals" : [
+          0,
+          0,
+          0,
+          0
+        ],
+        "turn" : 0,
+        "wall_left" : 39
+      },
+      {
+        "actions" : [
+          "discard"
+        ],
+        "ai_only" : false,
+        "dealer" : 0,
+        "hand_count" : 13,
+        "last_discard" : {
+          "seat" : 3,
+          "tile" : 18
+        },
+        "me_missing" : 2,
+        "me_suit_counts" : [
+          7,
+          6,
+          1
+        ],
+        "ok" : true,
+        "over" : false,
+        "phase" : "play",
+        "round" : 1,
+        "settled" : false,
+        "step" : 5,
+        "totals" : [
+          0,
+          0,
+          0,
+          0
+        ],
+        "turn" : 0,
+        "wall_left" : 35
+      }
+    ],
+    "trusted_save_written_to_run_dir_only" : true
+  },
+  "data_dir" : "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/run/data",
+  "expected_vectors" : 53,
+  "finished_at" : "2026-12-24T05:19:16Z",
+  "gate" : "mjpilot-ios-cpython-embed",
+  "mjpilot_version" : "0.7.0",
+  "negative_tests" : {
+    "bad_save_error" : "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\nTraceback (most recent call last):\n  File \"/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/resources/app/mjpilot_embed_runtime.py\", line 162, in dispatch\n    result = _dispat",
+    "bad_vectors_selftest_error" : "vectors dir not found: /nonexistent/mjpilot-vectors-1ECAB18A-3F2E-45E6-9BA7-F2F1893929CB",
+    "bad_vectors_selftest_ok" : false,
+    "dispatch_act_bogus_error" : "ValueError: 当前不能做「bogus_action」；可做：['discard']\nTraceback (most recent call last):\n  File \"/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/resources/app/mjpilot_embed_runtime.py\", line 162, in dispatch\n    result = _dispatch(str(method), args)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/buil",
+    "dispatch_unknown_method_error" : "ValueError: 未知方法: 'no_such_method'\nTraceback (most recent call last):\n  File \"/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/resources/app/mjpilot_embed_runtime.py\", line 162, in dispatch\n    result = _dispatch(str(method), args)\n             ^^^^^^^^^^^^^^^^^^^^^^^",
+    "state_still_ok_after_errors" : true,
+    "typed_act_bogus_error" : "ValueError: 当前不能做「bogus_action」；可做：['discard']\nTraceback (most recent call last):\n  File \"/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/resources/app/mjpilot_embed_runtime.py\", line 85, in act\n    return _bridge().act(kind, tile=int(tile), suit=int(suit), tiles=tiles)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/lixia"
+  },
+  "ok" : true,
+  "runtime" : {
+    "executable" : "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/MjpilotHost",
+    "extension_modules" : [
+      "_bisect",
+      "_bz2",
+      "_json",
+      "_lzma",
+      "_opcode",
+      "_random",
+      "_sha2",
+      "math",
+      "zlib"
+    ],
+    "filesystem_encoding" : "utf-8",
+    "mjpilot_version" : "0.7.0",
+    "path" : [
+      "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/dist/macos/Python.xcframework/macos-arm64_x86_64/Python.framework/Versions/3.12/lib/python3.12",
+      "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/dist/macos/Python.xcframework/macos-arm64_x86_64/Python.framework/Versions/3.12/lib/python3.12/lib-dynload",
+      "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/resources/app"
+    ],
+    "prefix" : "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/dist/macos/Python.xcframework/macos-arm64_x86_64/Python.framework/Versions/3.12",
+    "python_implementation" : "cpython",
+    "python_version" : "3.12.10",
+    "tmpdir" : "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/run/tmp",
+    "utf8_mode" : true
+  },
+  "seed" : 20261224,
+  "selftest_default" : {
+    "bridge" : {
+      "ok" : true
+    },
+    "failed" : 0,
+    "failures" : [
+
+    ],
+    "ok" : true,
+    "passed" : 53
+  },
+  "selftest_explicit" : {
+    "bridge" : {
+      "ok" : true
+    },
+    "failed" : 0,
+    "failures" : [
+
+    ],
+    "ok" : true,
+    "passed" : 53
+  },
+  "started_at" : "2026-12-24T05:19:15Z",
+  "threading" : {
+    "background_auto_step_calls" : 8,
+    "background_phases" : [
+      "play",
+      "play",
+      "play",
+      "play",
+      "window",
+      "play",
+      "play",
+      "play"
+    ],
+    "gil_wait_seconds" : 30,
+    "main_thread_state_calls" : 8,
+    "ok" : true,
+    "state_after_threads" : {
+      "actions" : [
+        "discard"
+      ],
+      "ai_only" : false,
+      "dealer" : 1,
+      "hand_count" : 10,
+      "last_discard" : {
+        "seat" : 3,
+        "tile" : 4
+      },
+      "me_missing" : 1,
+      "me_suit_counts" : [
+        5,
+        1,
+        5
+      ],
+      "ok" : true,
+      "over" : false,
+      "phase" : "play",
+      "round" : 2,
+      "settled" : false,
+      "totals" : [
+        -1,
+        1,
+        4,
+        -4
+      ],
+      "turn" : 0,
+      "wall_left" : 30
+    }
+  },
+  "tmp_dir" : "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/host/run/tmp"
+}

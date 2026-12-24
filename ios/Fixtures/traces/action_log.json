@@ -1,0 +1,1790 @@
+{
+ "schema": "mjpilot.ios.trace/v1",
+ "kind": "trace",
+ "trace": "action_log",
+ "description": "每个会话的完整调用序列（method/args/返回 state 的 message），用于人工复现或排查：从 create_table(seed, level=\"normal\", exchange_three) 起，对每一步按 args 调用 Table.act / ai_step / next_round。策略驱动的简化写法见本脚本 choose_action()。",
+ "sessions": {
+  "hujia_143": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 143,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 1
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 4筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 3万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "老李 打出 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "王婶 打出 2万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 13
+    },
+    "message": "你摸到 4筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "你摸到 9筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 17
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 0
+    },
+    "message": "王婶 打出 2万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 5万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 7万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 5
+    },
+    "message": "你摸到 4万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 8
+    },
+    "message": "你摸到 8万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 20
+    },
+    "message": "小马 打出 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 14
+    },
+    "message": "老李 打出 8万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 5万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 21
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 24
+    },
+    "message": "老李 打出 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "win"
+    },
+    "message": "你 胡 2条 点炮 龙七对"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "小马 胡 9条 自摸 平胡"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "老李 打出 9条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "王婶 打出 8筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "老李 打出 1筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "王婶 打出 7筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "老李 胡 7筒 点炮 平胡 海底炮"
+   }
+  ],
+  "selfdraw_95": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 95,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 0
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 2筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 8
+    },
+    "message": "你摸到 5万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 6
+    },
+    "message": "你摸到 1万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 17
+    },
+    "message": "你摸到 2筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 22
+    },
+    "message": "二娃 打出 2万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 8万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 23
+    },
+    "message": "你摸到 5条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 4
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "小陈 打出 1万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "二娃 打出 1万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "你摸到 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 14
+    },
+    "message": "你摸到 2筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 25
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "win"
+    },
+    "message": "你 胡 8筒 自摸 龙七对"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "小陈 打出 1筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "老李 打出 5万"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "小陈 打出 3条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "老李 打出 2条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "小陈 打出 4万"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "老李 打出 9筒"
+   }
+  ],
+  "kong_transfer_11": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 11,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 2
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 24
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 25
+    },
+    "message": "小陈 打出 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pung"
+    },
+    "message": "你 碰 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 0
+    },
+    "message": "你摸到 7万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 24
+    },
+    "message": "小陈 打出 5条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pung"
+    },
+    "message": "你 碰 5条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 5万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 22
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "kong_add",
+     "tile": 7
+    },
+    "message": "你摸到 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 2
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 6
+    },
+    "message": "你摸到 9万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 26
+    },
+    "message": "你摸到 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 23
+    },
+    "message": "你摸到 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 15
+    },
+    "message": "王婶 胡 7筒 点炮 平胡"
+   }
+  ],
+  "kong_direct_79": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 79,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 0
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 7万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "老周 打出 2万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "kong_direct"
+    },
+    "message": "你摸到 6万"
+   }
+  ],
+  "rob_kong_71": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 71,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 0
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 0
+    },
+    "message": "三妹 打出 8万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pung"
+    },
+    "message": "你 碰 8万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 5万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 5
+    },
+    "message": "你摸到 9条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 8
+    },
+    "message": "你摸到 3条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 2
+    },
+    "message": "你摸到 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 13
+    },
+    "message": "小马 打出 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pung"
+    },
+    "message": "你 碰 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 14
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 6
+    },
+    "message": "你摸到 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 5
+    },
+    "message": "你摸到 3万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 19
+    },
+    "message": "你摸到 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 15
+    },
+    "message": "你摸到 4筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "你摸到 4万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 20
+    },
+    "message": "你摸到 1万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 18
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "kong_an",
+     "tile": 16
+    },
+    "message": "你摸到 4条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 5筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 13
+    },
+    "message": "你摸到 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 14
+    },
+    "message": "你摸到 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "你摸到 3条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 2
+    },
+    "message": "小马 胡 5万 自摸 平胡"
+   }
+  ],
+  "multi_ron_193": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 193,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 2
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 24
+    },
+    "message": "你摸到 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 5筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 2
+    },
+    "message": "你摸到 9条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 4
+    },
+    "message": "张姐 打出 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 8
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 11
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 8万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 25
+    },
+    "message": "张姐 打出 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 9万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 26
+    },
+    "message": "幺鸡 打出 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "win"
+    },
+    "message": "阿强 胡 8筒 点炮 平胡"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 7条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 打出 2条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 1筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 打出 9筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 7万"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 打出 1条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 5筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 打出 3筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 8条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 打出 8条"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 9筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 打出 1万"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 1万"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 打出 9万"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "幺鸡 打出 6万"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "张姐 胡 5万 自摸 平胡 海底捞月"
+   }
+  ],
+  "settle_detail_27": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 27,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 2
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 2
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 7万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 4
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 8
+    },
+    "message": "你摸到 2万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "张姐 打出 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 5筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "你摸到 3筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 11
+    },
+    "message": "你摸到 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 5
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 6
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 6
+    },
+    "message": "你摸到 1条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 0
+    },
+    "message": "你摸到 4条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "张姐 打出 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 3筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 11
+    },
+    "message": "你摸到 5万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 13
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 3万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 15
+    },
+    "message": "你摸到 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 15
+    },
+    "message": "你摸到 5筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 13
+    },
+    "message": "张姐 打出 4万"
+   }
+  ],
+  "liuju_95": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 95,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 0
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 15
+    },
+    "message": "你摸到 3筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 11
+    },
+    "message": "你摸到 4筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "你摸到 3万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 17
+    },
+    "message": "你摸到 9条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 18
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 20
+    },
+    "message": "你摸到 5万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 22
+    },
+    "message": "你摸到 3条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 23
+    },
+    "message": "你摸到 4万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 21
+    },
+    "message": "你摸到 4筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "kong_an",
+     "tile": 16
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 19
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 19
+    },
+    "message": "二娃 打出 9筒"
+   }
+  ],
+  "next_round_3": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 3,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 1
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 17
+    },
+    "message": "你摸到 2筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 0
+    },
+    "message": "你摸到 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 14
+    },
+    "message": "你摸到 4筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 9万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 4
+    },
+    "message": "你摸到 4条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 9筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 17
+    },
+    "message": "你摸到 8万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 5
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 16
+    },
+    "message": "你摸到 4条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 18
+    },
+    "message": "你 打出 1万"
+   },
+   {
+    "method": "next_round",
+    "args": {},
+    "message": "第 2 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 2
+    },
+    "message": "你摸到 5筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 19
+    },
+    "message": "你摸到 7条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 23
+    },
+    "message": "你摸到 9筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 1条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 0
+    },
+    "message": "你摸到 4万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 21
+    },
+    "message": "你摸到 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 1万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 18
+    },
+    "message": "你摸到 6条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 6
+    },
+    "message": "何叔 打出 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "小马 打出 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 9万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 26
+    },
+    "message": "你摸到 2筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "二娃 打出 3筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "你摸到 2条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 6筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 23
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 13
+    },
+    "message": "二娃 打出 4万"
+   }
+  ],
+  "exchange_7": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 7,
+     "level": "normal",
+     "exchange_three": true
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "exchange",
+     "tiles": "10,12,13"
+    },
+    "message": "换三张完成，进入定缺"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 1
+    },
+    "message": "换三张完成，进入定缺"
+   }
+  ],
+  "ai_only_window_20": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 20,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 0
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 1
+    },
+    "message": "你摸到 4万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 2
+    },
+    "message": "你摸到 8筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 3
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 4
+    },
+    "message": "你摸到 8条"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "你摸到 1筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 7
+    },
+    "message": "你摸到 7筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 9筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 2万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "小陈 打出 2万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "win"
+    },
+    "message": "你 胡 2万 点炮 平胡"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "小陈 打出 6筒"
+   },
+   {
+    "method": "ai_step",
+    "args": {},
+    "message": "老李 胡 6筒 点炮 平胡"
+   }
+  ],
+  "window_timeout_143": [
+   {
+    "method": "create_table",
+    "args": {
+     "seed": 143,
+     "level": "normal",
+     "exchange_three": false
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "miss",
+     "suit": 1
+    },
+    "message": "第 1 局开始"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 9
+    },
+    "message": "你摸到 4筒"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 10
+    },
+    "message": "你摸到 3万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "discard",
+     "tile": 12
+    },
+    "message": "老李 打出 6万"
+   },
+   {
+    "method": "act",
+    "args": {
+     "kind": "pass"
+    },
+    "message": "王婶 打出 2万"
+   }
+  ]
+ }
+}

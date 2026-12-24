@@ -1,6 +1,6 @@
 # mjpilot
 
-> 当前版本 **v0.7.0**（Android 构建 `0.7.0-android.1`；`v0.6.2` 已封板）。历史版本存档见 [releases/](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)。
+> 当前版本 **v0.7.0**（Android 构建 `0.7.0-android.1`；iOS 构建 `0.7.0-ios.2`；`v0.6.2` 已封板）。历史版本存档见 [releases/](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 命令行四川麻将（血战到底），单机对 AI，也支持联网对局。规则口径见 `rules_v7.md`，设计与接口见 `design/`。
 
@@ -31,8 +31,9 @@
 | 终局结算广播 / 再来一局 | 完成 |
 | 部署 `deploy/`（Docker + install.sh） | 完成 |
 | 安卓客户端 `android/` | 完成（自绘牌桌 / Chaquopy Python 内核 / 单机+联网对战+持续游戏，见 [android/README.md](android/README.md)） |
+| iOS 客户端 `ios/` | 完成（SwiftUI + CPython 3.12 嵌入 / 单机完整流程 / 断点恢复 / 越狱侧载包（越狱包未实机验证），见 [ios/README.md](ios/README.md)；发布说明 [RELEASE-NOTES-0.7.0-ios.2.md](RELEASE-NOTES-0.7.0-ios.2.md)） |
 
-合计 652 个测试，`python3 -m mjpilot.tests.run_all`。完整验收见 [docs/acceptance-report.md](docs/acceptance-report.md)。
+Python 侧合计 838 个测试（当前构建环境），`python3 -m unittest discover -s mjpilot/tests -t .`。完整验收见 [docs/acceptance-report.md](docs/acceptance-report.md)。
 
 ## 快速开始
 
@@ -205,8 +206,10 @@ Android 客户端在项目版本后追加独立构建号；`v0.6.2` 的最终封
 Python 三包与牌面素材包）。基础 Python/CLI 版本 `v0.6.2` 的历史归档保留在
 `releases/v0.6.2/`，不覆盖。封板标签：`v0.6.2-android.18`。
 `v0.7.0` 是 Android/CLI 可靠性版本：时钟/RNG/档案 I/O 边界、移动 bridge 契约、
-53 条跨平台向量与 1000 局随机不变量；归档在 `releases/v0.7.0/`，标签 `v0.7.0`；
-iOS/鸿蒙运行时验证另行推进。
+53 条跨平台向量与 1000 局随机不变量；归档在 `releases/v0.7.0/`，标签 `v0.7.0`。
+iOS 0.7.0-ios.2 已发布（SwiftUI + CPython 3.12 嵌入单机版；归档在
+`releases/v0.7.0-ios.2/`，标签 `v0.7.0-ios.2`；见 [ios/README.md](ios/README.md)）。
+鸿蒙运行时验证另行推进。
 
 `v0.1.0` / `v0.2.0` 的源码早于 git 仓库建立，只能从 `releases/` 里的存档追溯；
 `v0.2.1` 起历史由 git tag 记录。

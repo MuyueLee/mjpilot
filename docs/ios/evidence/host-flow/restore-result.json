@@ -1,0 +1,44 @@
+{
+  "actions" : [
+    "discard"
+  ],
+  "afterContinue" : {
+    "actions" : [
+      "discard"
+    ],
+    "handCount" : 13,
+    "phase" : "play",
+    "round" : 2,
+    "settled" : false
+  },
+  "continued" : "discard:8",
+  "dealer" : 2,
+  "drawn" : 8,
+  "hand" : [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    9,
+    14,
+    15,
+    17,
+    20,
+    22,
+    26
+  ],
+  "logFile" : "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/host-flow/data/logs/mjpilot-game.log",
+  "matchedSaved" : true,
+  "ok" : true,
+  "phase" : "play",
+  "restoredScreen" : "game",
+  "round" : 2,
+  "totals" : [
+    16,
+    -3,
+    -1,
+    -12
+  ]
+}

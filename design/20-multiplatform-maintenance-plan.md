@@ -1,9 +1,9 @@
 # 20 多端维护与 Android/CLI 可靠性计划（0.6.2 → 0.7.0）
 
-> 状态：Phase 0 + Phase 1 已完成，0.7.0（Android 0.7.0-android.1）已归档；Phase 2 待 macOS/DevEco 构建环境。
-> 基线是已封板的 `v0.6.2-android.18`（提交 `c39c8e0`）；执行分支 `feat/core-reliability`（未提交）。
+> 状态：Phase 0 + Phase 1 已完成；Phase 2 iOS 已完成（0.7.0-ios.2，已归档）；鸿蒙待 DevEco/HarmonyOS 构建环境。
+> 基线是已封板的 `v0.6.2-android.18`（提交 `c39c8e0`）；0.7.0 已在 main 发布（提交 `842e4f8`，标签 `v0.7.0`）；iOS 0.7.0-ios.2 已在 main 归档（标签 `v0.7.0-ios.2`）。
 > 本文件不改 0.6.2 的封板标签；下一次正式发版从 `0.7.0` 开始。
-> 当前优先级：**先保证 Android 与 CLI 的算法一致性和发布可靠性，再启动 iOS/鸿蒙的运行时验证。**
+> 当前优先级：**Android/CLI 已可靠；iOS 已完成并验证；鸿蒙仍需 DevEco/HarmonyOS 构建环境。**
 
 ## 0 结论
 
@@ -179,13 +179,14 @@ docs/            # 契约、ADR、清单
 
 ### Phase 2：iOS / 鸿蒙运行时验证（Phase 1 通过后）
 
-#### iOS
+#### iOS（已完成，0.7.0-ios.2）
 
-- [ ] 在 macOS/Xcode 构建环境验证 CPython 静态嵌入（Python-Apple-support/BeeWare 路线或等价方案）。
-- [ ] Swift/Objective-C++ 调用 `mjpilot.bridge`，跑同一批向量和一局固定 seed 的牌局。
-- [ ] 测量冷启动、包体、内存；验证后台/前台切换、文件沙盒、网络权限。
-- [ ] 通过后再写完整 Swift 薄壳 UI；UI 不写规则。
-- **验收**：iOS 测试目标运行向量全部通过；模拟器/真机可完成一局。
+- [x] 在 macOS/Xcode 构建环境验证 CPython 嵌入；实际采用 Python-Apple-support 3.12-b15 的 **动态 `Python.framework` + 12 个扩展 dylib**（设备 arm64 + 模拟器通用），不是静态库。
+- [x] Swift/Objective-C++ 调用 `mjpilot.bridge`；53 条向量、bridge smoke、固定 seed 对局、冷恢复均通过。
+- [x] 测量冷启动、包体、内存；验证文件沙盒/进程终止后的冷恢复；**系统级锁屏/后台挂起/网络切换仍未测**。
+- [x] SwiftUI 完整单机 UI；规则/番型/计分/状态机/AI 仍全部在 Python。
+- **验收**：模拟器（iPhone 18 Pro / iOS 27.3）与真机（iPhone SE 2 / iOS 26.6.1）启动、53/53、真实触摸多局、结算/回看、冷恢复通过；详见 `docs/ios/` 与 `RELEASE-NOTES-0.7.0-ios.2.md`。
+- **发布**：`0.7.0-ios.2`，标签 `v0.7.0-ios.2`，归档 `releases/v0.7.0-ios.2/`（APK 不适用；含 IPA、两个 deb、源码交接包、校验）。
 
 #### 鸿蒙
 
@@ -286,7 +287,8 @@ tests/vectors/
 - [x] R6：`tools/fuzz_games.py --count 1000 --seed 9000` 通过；小规模 smoke 进入测试。
 - [x] R7：工作区最终 **838 tests OK（1 skipped）**；129（Python 3.10.12）**838 tests OK（13 skipped）**；53 向量通过；CLI 本机与 129 干净安装后默认向量通过；Android debug 自检 53/53 + bridge smoke；0.7.0 已发布。
 - [x] 额外发现并修复：CLI/Windows 启动器 `--auto-log` 吃掉子命令的问题（`--auto-log=` 修复）；debug 预览倒计时不再发送无效 pass。
-- [ ] Phase 2：iOS/鸿蒙 CPython 嵌入验证（需要 macOS/Xcode 与 DevEco/HarmonyOS 真机/模拟器，当前 Linux 工作区不具备）。
+- [x] Phase 2 iOS：CPython 嵌入、模拟器/真机完整流程、发布包已完成（0.7.0-ios.2；见 `docs/ios/`）。
+- [ ] Phase 2 鸿蒙：CPython/ArkTS 路线、HAP、NAPI 与真机验证（需要 DevEco/HarmonyOS 环境；Linux/129 不能替代）。
 - [x] Table 会话存档（`save_session`/`load_session`）已补；`0.7.0` 版本号、changelog、归档、提交与 tag `v0.7.0` 完成。
 
 本轮验证命令：
@@ -306,4 +308,14 @@ Python 3.10.12 下 838 tests / 53 vectors 全过；CLI 0.7.0 干净安装后默�
 - 项目版本：`0.7.0`；Android：`0.7.0-android.1`（versionCode 19）；标签：`v0.7.0`。
 - 最终归档：`releases/v0.7.0/`（APK、源码快照、Python 三包、素材包、MANIFEST、SHA256SUMS、RELEASE_NOTES）。
 - 本机：838 tests OK（1 skipped）；129：838 tests OK（13 skipped）；53 向量；1000 局 fuzz；Android debug selftest 53/53 + bridge smoke。
-- 后续：Phase 2 的 iOS/鸿蒙 CPython 嵌入 Gate 需要 macOS/Xcode 与 DevEco/HarmonyOS 构建环境；本机与 129 不能完成该验证。
+- 后续：iOS Phase 2 已完成（见第 12 节）；鸿蒙 Phase 2 仍需 DevEco/HarmonyOS 构建与真机环境。
+
+
+## 12 iOS 0.7.0-ios.2 集成记录（2026-12-24）
+
+- 来源：Mac mini 的 dsh desktop 交付；工作区根为 `mjpilot-ios-handoff-v0.7.0`；完整工作区归档为 `releases/v0.7.0-ios.2/mjpilot-ios-handoff-v0.7.0-ios.2.zip`。
+- 集成：原样保留 `ios/`、`docs/ios/`、`design/21-ios-ux-spec.md`；不修改任何 Python 核心/Android/iOS 代码。新增根级发布说明与 iOS 归档，更新 README/RELEASES/本计划。
+- 核心/契约：`0.7.0` / `842e4f8` / `v0.7.0`，`mobile-view/v1`；原始交接包 `SHA256SUMS` 仍为 360/360（设计文件名在 Mac zip 中为 MacRoman 编码，合并时保留仓库原有中文设计文件名）。
+- 发布：`0.7.0-ios.2`（bundle `com.mjpilot.ios`，build 2，arm64，iOS ≥ 16.0）；归档 `releases/v0.7.0-ios.2/`；标签 `v0.7.0-ios.2`。
+- 验证摘要：本机 Python 侧 838 tests / 53 vectors / 1000 fuzz；Mac：模拟器全量 UI 3 tests / 0 failures / 153.456s；真机 `.1` 3 场景 0 failures + 53/53 + 冷恢复；`.2` Release 真机构建成功、静态 36/36、越狱包签名/格式/md5 校验通过；`.2` 真机复跑、越狱实机、TestFlight/App Store、联网对战未做。
+- 文档：`ios/README.md`、`ios/CHANGELOG.md`、`docs/ios/HANDOFF-REPORT.md`、`docs/ios/RELEASE-VERIFICATION.md`、`RELEASE-NOTES-0.7.0-ios.2.md`。

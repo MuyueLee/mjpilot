@@ -1,0 +1,193 @@
+{
+  "slice": "simulator",
+  "app": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app",
+  "ok": true,
+  "passed": 36,
+  "failed": 0,
+  "total": 36,
+  "bundle_size_bytes": 29085725,
+  "bundle_files": 628,
+  "checks": [
+    {
+      "name": "app_dir_exists",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app"
+    },
+    {
+      "name": "executable_is_arm64_macho",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/MJPilot: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/MJPilot (for architecture x86_64):\tMach-O 64-bit executable x86_64\n/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/MJPilot (for architecture arm64):\tMach-O 64-bit executable arm64"
+    },
+    {
+      "name": "lc_build_version_platform",
+      "ok": true,
+      "detail": "platform=7 minos=16.0"
+    },
+    {
+      "name": "lc_build_version_minos",
+      "ok": true,
+      "detail": "minos=16.0 (expected 16.0)"
+    },
+    {
+      "name": "links_python_framework",
+      "ok": true,
+      "detail": "@rpath/Python.framework/Python (compatibility version 3.12.0, current version 3.12.0)"
+    },
+    {
+      "name": "no_non_system_or_absolute_deps",
+      "ok": true,
+      "detail": "only system frameworks + @rpath Python"
+    },
+    {
+      "name": "rpath_executable_path_frameworks",
+      "ok": true,
+      "detail": "['/usr/lib/swift', '@executable_path/Frameworks', '/usr/lib/swift', '@executable_path/Frameworks']"
+    },
+    {
+      "name": "rpath_no_absolute_build_path",
+      "ok": true,
+      "detail": "['/usr/lib/swift', '@executable_path/Frameworks', '/usr/lib/swift', '@executable_path/Frameworks']"
+    },
+    {
+      "name": "python_framework_present",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/Frameworks/Python.framework/Python"
+    },
+    {
+      "name": "python_framework_arm64",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/Frameworks/Python.framework/Python: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit dynamically linked shared library x86_64] [arm64]"
+    },
+    {
+      "name": "python_framework_bundle_id",
+      "ok": true,
+      "detail": "org.python.python"
+    },
+    {
+      "name": "python_framework_version_3_12_10",
+      "ok": true,
+      "detail": "3.12.10"
+    },
+    {
+      "name": "_Py_symbols_all_resolved_by_bundled_framework",
+      "ok": true,
+      "detail": "30 undefined _Py* symbols; missing=[]"
+    },
+    {
+      "name": "embed_c_api_defined",
+      "ok": true,
+      "detail": "defined=15 undefined=[]"
+    },
+    {
+      "name": "extension_framework_count",
+      "ok": true,
+      "detail": "12 frameworks: ['_bisect.framework', '_bz2.framework', '_datetime.framework', '_json.framework', '_lzma.framework', '_opcode.framework', '_random.framework', '_sha2.framework', '_sqlite3.framework', '_uuid.framework', 'math.framework', 'zlib.framework']"
+    },
+    {
+      "name": "extension_frameworks_and_fwork_origin_consistent",
+      "ok": true,
+      "detail": "12/12"
+    },
+    {
+      "name": "no_raw_so_left_in_dynload",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no_pycache_or_pyc",
+      "ok": true,
+      "detail": "pycache=0 pyc=0"
+    },
+    {
+      "name": "stdlib_present_os_json_encodings",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/python/lib/python3.12"
+    },
+    {
+      "name": "stdlib_no_test_tkinter",
+      "ok": true,
+      "detail": "trimmed non-runtime dirs absent"
+    },
+    {
+      "name": "app_mjpilot_package",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/app"
+    },
+    {
+      "name": "embed_dispatch_present",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app/app/mjpilot_embed_runtime.py"
+    },
+    {
+      "name": "vectors_53_bundled",
+      "ok": true,
+      "detail": "53 vector JSON files"
+    },
+    {
+      "name": "tiles_28_bundled",
+      "ok": true,
+      "detail": "28 PNGs"
+    },
+    {
+      "name": "core_sources_identical_to_handoff",
+      "ok": true,
+      "detail": "11 core files + vector schema byte-identical"
+    },
+    {
+      "name": "plist_executable_MJPilot",
+      "ok": true,
+      "detail": "MJPilot"
+    },
+    {
+      "name": "plist_bundle_id",
+      "ok": true,
+      "detail": "com.mjpilot.ios"
+    },
+    {
+      "name": "plist_versions",
+      "ok": true,
+      "detail": "0.7.0 (2)"
+    },
+    {
+      "name": "plist_build_label",
+      "ok": true,
+      "detail": "0.7.0-ios.2"
+    },
+    {
+      "name": "plist_min_os_16",
+      "ok": true,
+      "detail": "16.0"
+    },
+    {
+      "name": "plist_supported_platform",
+      "ok": true,
+      "detail": "['iPhoneSimulator']"
+    },
+    {
+      "name": "plist_orientation_portrait",
+      "ok": true,
+      "detail": "['UIInterfaceOrientationPortrait']"
+    },
+    {
+      "name": "plist_dark_ui",
+      "ok": true,
+      "detail": "Dark"
+    },
+    {
+      "name": "codesign_verify_deep_strict",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphonesimulator/MJPilot.app: satisfies its Designated Requirement"
+    },
+    {
+      "name": "codesign_is_adhoc_only_not_distribution",
+      "ok": true,
+      "detail": "ad-hoc; 真机/TestFlight/App Store 需用 Apple 证书重签全部嵌套 framework 与 App"
+    },
+    {
+      "name": "bundle_file_count",
+      "ok": true,
+      "detail": "628 files, 29.09 MB"
+    }
+  ],
+  "note": "静态核验通过不代表已在 iOS 运行时启动；本机无 CoreSimulator runtime/签名身份/真机。"
+}

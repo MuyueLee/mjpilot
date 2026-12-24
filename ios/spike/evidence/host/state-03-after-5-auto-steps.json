@@ -1,0 +1,155 @@
+{
+  "actions" : [
+    "discard"
+  ],
+  "ai_only" : false,
+  "contract_version" : "mobile-view/v1",
+  "core_version" : "0.7.0",
+  "dealer" : 0,
+  "drawn" : 5,
+  "hand" : [
+    1,
+    2,
+    3,
+    6,
+    6,
+    7,
+    9,
+    10,
+    12,
+    14,
+    15,
+    17,
+    21
+  ],
+  "kongs" : [
+
+  ],
+  "last_discard" : {
+    "seat" : 3,
+    "tile" : 18
+  },
+  "me" : {
+    "hand_count" : 14,
+    "melds" : [
+
+    ],
+    "missing" : 2,
+    "nick" : "你",
+    "residue" : 1,
+    "seat" : 0,
+    "suit_counts" : [
+      7,
+      6,
+      1
+    ]
+  },
+  "message" : "你摸到 6条",
+  "messages" : [
+    "你摸到 2筒",
+    "你 打出 7万",
+    "阿强 打出 8筒",
+    "老周 打出 9条",
+    "小马 打出 1万",
+    "你摸到 6条"
+  ],
+  "ok" : true,
+  "over" : false,
+  "phase" : "play",
+  "players" : [
+    {
+      "hand_count" : 14,
+      "melds" : [
+
+      ],
+      "missing" : 2,
+      "nick" : "你",
+      "score" : 0,
+      "seat" : 0,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    },
+    {
+      "hand_count" : 13,
+      "melds" : [
+
+      ],
+      "missing" : 1,
+      "nick" : "阿强",
+      "score" : 0,
+      "seat" : 1,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    },
+    {
+      "hand_count" : 13,
+      "melds" : [
+
+      ],
+      "missing" : 0,
+      "nick" : "老周",
+      "score" : 0,
+      "seat" : 2,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    },
+    {
+      "hand_count" : 13,
+      "melds" : [
+
+      ],
+      "missing" : 2,
+      "nick" : "小马",
+      "score" : 0,
+      "seat" : 3,
+      "win_from" : -1,
+      "win_tile" : -1,
+      "won" : false
+    }
+  ],
+  "river" : [
+    [
+      24,
+      20,
+      24,
+      18,
+      24
+    ],
+    [
+      17,
+      9,
+      11,
+      11,
+      16
+    ],
+    [
+      2,
+      1,
+      4,
+      5,
+      8
+    ],
+    [
+      26,
+      25,
+      25,
+      21,
+      18
+    ]
+  ],
+  "round" : 1,
+  "settled" : false,
+  "totals" : [
+    0,
+    0,
+    0,
+    0
+  ],
+  "turn" : 0,
+  "version" : "0.7.0",
+  "wall_left" : 35,
+  "window" : null
+}

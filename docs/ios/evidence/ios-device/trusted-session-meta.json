@@ -1,0 +1,15 @@
+{
+  "session_version": 1,
+  "round_no": 2,
+  "settled": false,
+  "dealer": 0,
+  "totals": [
+    7,
+    3,
+    -7,
+    -3
+  ],
+  "data_dir_redacted": "<App Sandbox>/Library/Application Support/MJPilot",
+  "profile_path_redacted": "<App Sandbox>/Library/Application Support/MJPilot/ai_profiles.json",
+  "note": "仅保留非敏感元数据；完整受信存档（含隐藏手牌/AI RNG）只保存在设备沙盒，不复制到证据目录。"
+}

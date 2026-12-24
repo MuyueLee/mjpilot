@@ -1,0 +1,55 @@
+{
+  "actions" : [
+    "discard"
+  ],
+  "dealer" : 0,
+  "drawn" : 3,
+  "hand" : [
+    7,
+    8,
+    9,
+    12,
+    14,
+    15,
+    16,
+    16,
+    16,
+    17,
+    21,
+    23,
+    24
+  ],
+  "message" : "你摸到 4条",
+  "phase" : "play",
+  "players" : [
+    {
+      "nick" : "你",
+      "score" : -2,
+      "seat" : 0
+    },
+    {
+      "nick" : "王婶",
+      "score" : 0,
+      "seat" : 1
+    },
+    {
+      "nick" : "小陈",
+      "score" : 1,
+      "seat" : 2
+    },
+    {
+      "nick" : "老周",
+      "score" : 1,
+      "seat" : 3
+    }
+  ],
+  "round" : 2,
+  "savedAt" : "2026-12-24T10:07:44Z",
+  "totals" : [
+    -2,
+    0,
+    1,
+    1
+  ],
+  "window" : null
+}

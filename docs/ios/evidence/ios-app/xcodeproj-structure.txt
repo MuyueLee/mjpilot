@@ -1,0 +1,14 @@
+project=ios/MJPilot.xcodeproj
+target=MJPilot type=com.apple.product-type.application product=MJPilot.app
+  deployment=16.0 swift=5.0 bundle_id=com.mjpilot.ios
+  sources=17 all_exist=true missing=[]
+  resource=ios/MJPilot/Resources/Assets.xcassets exists=true
+  framework=ios/Build/Python.xcframework exists=true
+  embed=Python.xcframework attrs={"ATTRIBUTES"=>["CodeSignOnCopy", "RemoveHeadersOnCopy"]} dstSubfolderSpec=10
+  phases=Sources -> Frameworks -> Resources -> Embed Frameworks -> Process Python runtime
+  script_after_embed=true executable=true
+target=MJPilotUITests type=com.apple.product-type.bundle.ui-testing product=MJPilotUITests.xctest
+  test_target=MJPilot sources=1 deps=MJPilot
+app_icon=ios/MJPilot/Resources/Assets.xcassets/AppIcon.appiconset/Icon-1024.png exists=true
+scheme=true
+XCODEBUILD_VERIFIED=2026-12-24 15:13-15:36 Debug/Release BUILD SUCCEEDED; UI Test passed; see docs/ios/RUNTIME-VERIFICATION.md

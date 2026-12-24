@@ -1,0 +1,505 @@
+{
+ "schema": "mjpilot.ios.checks/v1",
+ "kind": "checks",
+ "check": "settlement_and_review",
+ "description": "对每个 settled fixture 自动核对：① ledger 逐笔按座位汇总 == settle.delta == rows[].delta，零和；② 终局回看牌数：hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count（自摸/点炮/抢杠胡的胡牌张都不在 rows[].hand 里，必须用 wins[].tile 追加；非胡者无胡牌张；每杠 +1 张实体牌）；③ pigs/callers/no_call/wins 四划分互斥且并集={0,1,2,3}；④ rows[].desc 与 wins/pigs/callers/no_call 规则一致；⑤ liuju == (wins<3)；⑥ next_dealer 规则（一炮多响→点炮者；否则最先胡牌者；无胡→原庄）。全部断言通过（issues 均为空）才会写出本文件。",
+ "passed": true,
+ "settled_fixtures": [
+  {
+   "fixture": "settled_hujia",
+   "liuju": false,
+   "wins": 3,
+   "multi_ron": false,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 0,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": true,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": 1,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": true,
+     "hand_len": 7,
+     "meld_tiles": 6,
+     "kong_count": 0,
+     "win_tile": 8,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": true,
+     "hand_len": 7,
+     "meld_tiles": 6,
+     "kong_count": 0,
+     "win_tile": 15,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": false,
+     "hand_len": 10,
+     "meld_tiles": 4,
+     "kong_count": 1,
+     "win_tile": null,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  },
+  {
+   "fixture": "settled_selfdraw",
+   "liuju": true,
+   "wins": 2,
+   "multi_ron": false,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 2,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": true,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": 16,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": false,
+     "hand_len": 7,
+     "meld_tiles": 8,
+     "kong_count": 2,
+     "win_tile": null,
+     "review_total": 15,
+     "expected": 15,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": true,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": 22,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": false,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  },
+  {
+   "fixture": "settled_kong_transfer",
+   "liuju": false,
+   "wins": 3,
+   "multi_ron": false,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 2,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": false,
+     "hand_len": 7,
+     "meld_tiles": 7,
+     "kong_count": 1,
+     "win_tile": null,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": true,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": 15,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": true,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": 11,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": true,
+     "hand_len": 10,
+     "meld_tiles": 4,
+     "kong_count": 1,
+     "win_tile": 8,
+     "review_total": 15,
+     "expected": 15,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  },
+  {
+   "fixture": "settled_rob_kong",
+   "liuju": false,
+   "wins": 3,
+   "multi_ron": false,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 3,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": false,
+     "hand_len": 4,
+     "meld_tiles": 10,
+     "kong_count": 1,
+     "win_tile": null,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": true,
+     "hand_len": 1,
+     "meld_tiles": 13,
+     "kong_count": 1,
+     "win_tile": 7,
+     "review_total": 15,
+     "expected": 15,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": true,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": 22,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": true,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": 11,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  },
+  {
+   "fixture": "settled_multi_ron",
+   "liuju": false,
+   "wins": 3,
+   "multi_ron": true,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 2,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": true,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": 16,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": true,
+     "hand_len": 10,
+     "meld_tiles": 4,
+     "kong_count": 1,
+     "win_tile": 16,
+     "review_total": 15,
+     "expected": 15,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": false,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": true,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": 22,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  },
+  {
+   "fixture": "settle_detail",
+   "liuju": true,
+   "wins": 1,
+   "multi_ron": false,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 3,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": false,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": false,
+     "hand_len": 7,
+     "meld_tiles": 7,
+     "kong_count": 1,
+     "win_tile": null,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": false,
+     "hand_len": 1,
+     "meld_tiles": 12,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": true,
+     "hand_len": 4,
+     "meld_tiles": 10,
+     "kong_count": 1,
+     "win_tile": 5,
+     "review_total": 15,
+     "expected": 15,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  },
+  {
+   "fixture": "settled_liuju",
+   "liuju": true,
+   "wins": 0,
+   "multi_ron": false,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 0,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": false,
+     "hand_len": 10,
+     "meld_tiles": 4,
+     "kong_count": 1,
+     "win_tile": null,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": false,
+     "hand_len": 7,
+     "meld_tiles": 7,
+     "kong_count": 1,
+     "win_tile": null,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": false,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": false,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  },
+  {
+   "fixture": "round2_settled",
+   "liuju": true,
+   "wins": 2,
+   "multi_ron": false,
+   "zero_sum": true,
+   "ledger_matches_delta": true,
+   "rows_match_delta": true,
+   "partition_ok": true,
+   "desc_rules_ok": true,
+   "next_dealer_rule_ok": true,
+   "next_dealer": 3,
+   "review_rule": "hand_len + meld_tiles + (1 if won else 0) == (14 if won else 13) + kong_count",
+   "review": [
+    {
+     "seat": 0,
+     "won": false,
+     "hand_len": 13,
+     "meld_tiles": 0,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    },
+    {
+     "seat": 1,
+     "won": true,
+     "hand_len": 10,
+     "meld_tiles": 4,
+     "kong_count": 1,
+     "win_tile": 6,
+     "review_total": 15,
+     "expected": 15,
+     "ok": true
+    },
+    {
+     "seat": 2,
+     "won": false,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": null,
+     "review_total": 13,
+     "expected": 13,
+     "ok": true
+    },
+    {
+     "seat": 3,
+     "won": true,
+     "hand_len": 10,
+     "meld_tiles": 3,
+     "kong_count": 0,
+     "win_tile": 4,
+     "review_total": 14,
+     "expected": 14,
+     "ok": true
+    }
+   ],
+   "all_review_ok": true,
+   "issues": []
+  }
+ ]
+}

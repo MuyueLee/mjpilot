@@ -1,0 +1,148 @@
+{
+  "checks" : [
+    {
+      "actual" : "hand(13,12)",
+      "expected" : "hand(13,12)",
+      "name" : "discard_turn.tap_drawn",
+      "ok" : true
+    },
+    {
+      "actual" : "hand(13,12)",
+      "expected" : "hand(13,12)",
+      "name" : "discard_turn.tap_selected_drawn",
+      "ok" : true
+    },
+    {
+      "actual" : "home",
+      "expected" : "home",
+      "name" : "header.home",
+      "ok" : true
+    },
+    {
+      "actual" : "manage",
+      "expected" : "manage",
+      "name" : "header.manage",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "table.blank",
+      "ok" : true
+    },
+    {
+      "actual" : "action(win)",
+      "expected" : "action(win)",
+      "name" : "window.action.win",
+      "ok" : true
+    },
+    {
+      "actual" : "action(kong_direct)",
+      "expected" : "action(kong_direct)",
+      "name" : "window.action.kong_direct",
+      "ok" : true
+    },
+    {
+      "actual" : "action(pung)",
+      "expected" : "action(pung)",
+      "name" : "window.action.pung",
+      "ok" : true
+    },
+    {
+      "actual" : "action(pass)",
+      "expected" : "action(pass)",
+      "name" : "window.action.pass",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "window.hand_not_discardable",
+      "ok" : true
+    },
+    {
+      "actual" : "miss(0)",
+      "expected" : "miss(0)",
+      "name" : "miss.suit.0",
+      "ok" : true
+    },
+    {
+      "actual" : "miss(1)",
+      "expected" : "miss(1)",
+      "name" : "miss.suit.1",
+      "ok" : true
+    },
+    {
+      "actual" : "miss(2)",
+      "expected" : "miss(2)",
+      "name" : "miss.suit.2",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "miss.hand_not_tappable",
+      "ok" : true
+    },
+    {
+      "actual" : "hand(1,2)",
+      "expected" : "hand(1,2)",
+      "name" : "exchange.pick_second",
+      "ok" : true
+    },
+    {
+      "actual" : "exchangeConfirm",
+      "expected" : "exchangeConfirm",
+      "name" : "exchange.confirm_ready",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "exchange.confirm_not_ready",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "exchange.header_blocked",
+      "ok" : true
+    },
+    {
+      "actual" : "kong(kong_an,10)",
+      "expected" : "kong(kong_an,10)",
+      "name" : "kong.option.10",
+      "ok" : true
+    },
+    {
+      "actual" : "kong(kong_an,16)",
+      "expected" : "kong(kong_an,16)",
+      "name" : "kong.option.16",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "kong.panel_blocks_hand",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "ai_only.hand_not_tappable",
+      "ok" : true
+    },
+    {
+      "actual" : "nil",
+      "expected" : "nil",
+      "name" : "ai_only.manage_disabled",
+      "ok" : true
+    }
+  ],
+  "dh" : 770.25641025641028,
+  "failed" : 0,
+  "ok" : true,
+  "passed" : 23,
+  "total" : 23,
+  "u" : 0.97499999999999998
+}

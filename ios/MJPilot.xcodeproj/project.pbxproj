@@ -1,0 +1,697 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		00FACF4629504A23FD55CE9B /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29DBE10762D075F4DE8C6AA7 /* AppModel.swift */; };
+		0594F204FB404AA29F16225C /* MJPilotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD8D07842A6ECF4B1BA73113 /* MJPilotUITests.swift */; };
+		09BD5741695B6D2B3C8098B1 /* GameTableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964B91D009CC4715AA0D560C /* GameTableView.swift */; };
+		16781D4B812F170E8D7A53B3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EC30824CE4C5BAA90D2667B /* Theme.swift */; };
+		23FFA31C57383FE8E7C255D3 /* SettlementViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C0B8BAA5B6E186CE9661140 /* SettlementViews.swift */; };
+		2BD35D19A97F51A8FA617FFE /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AA762EDD935C12DD88E3101 /* AppEnvironment.swift */; };
+		2BF7C7FE043E8221A6977169 /* MJPilotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BDCE3E8B0682B1A174594EF /* MJPilotApp.swift */; };
+		38C9C52AEE59C72F6CCE6BFD /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A204E5373252FFE4ADBF5523 /* Python.xcframework */; };
+		42F21E28889A99CD395DB6BD /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBBEFFE42F69FE3B7130DD9 /* GameModels.swift */; };
+		618372CCF55FAB683E6D1853 /* mjpilot_embed.c in Sources */ = {isa = PBXBuildFile; fileRef = BB87DFD33DDC52E4A2C5C4C1 /* mjpilot_embed.c */; };
+		67F73CB6E269DEC8DC18DA4A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B228CDD3FDC657040540829D /* Foundation.framework */; };
+		701F009D36904C44E263CD43 /* BridgeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 449E4F863442D463262249FE /* BridgeService.swift */; };
+		8259B2CF18D99D6196C7640C /* TableLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8218F02D06AE82F5812627D /* TableLayout.swift */; };
+		85B8AB84EBE5A4D36F04D973 /* TableRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F2E947368668067220DE70B /* TableRenderer.swift */; };
+		87627B4448D06A704C22F762 /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 178D57954D56AD9D0CEA7D97 /* RulesView.swift */; };
+		8FA00B9FB364172FECC7BF7B /* BackdropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2C43E7884C5CAB790C4FF8 /* BackdropView.swift */; };
+		949CD949D669C5FC1B73F298 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A204E5373252FFE4ADBF5523 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		C3C2ABD7734EA3E56373EEB4 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D421D89FBD425886DFB36F6 /* HomeView.swift */; };
+		CDA3B23B6C452A5346A33889 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 321CD5E05C797E754FFD1ADD /* Persistence.swift */; };
+		D07D64E0AD55A6258A95DBB5 /* MjpilotRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B0863B25FEB0CDE37993F8A /* MjpilotRuntime.swift */; };
+		D2E555A5EC17B38742988F66 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 76B5DE0ADCE7FAFC2F9598A4 /* Assets.xcassets */; };
+		E3880118E39B20375BBA06FE /* TileArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A8702A33DCC19E62905DF3 /* TileArt.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		309CD15CE926484D4029AD3A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF98187B6A157D9B9E7A66E3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1999FBE07BBCC7FEB507D4DD;
+			remoteInfo = MJPilot;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		6D8C89E78FA93E0DC2F1B46C /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				949CD949D669C5FC1B73F298 /* Python.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		07A8702A33DCC19E62905DF3 /* TileArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TileArt.swift; path = Views/TileArt.swift; sourceTree = "<group>"; };
+		0F2E947368668067220DE70B /* TableRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TableRenderer.swift; path = Views/TableRenderer.swift; sourceTree = "<group>"; };
+		0FA7B4062B3970BFCD651262 /* MJPilot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = MJPilot.app; path = MJPilot.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		178D57954D56AD9D0CEA7D97 /* RulesView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RulesView.swift; path = Views/RulesView.swift; sourceTree = "<group>"; };
+		29DBE10762D075F4DE8C6AA7 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppModel.swift; path = App/AppModel.swift; sourceTree = "<group>"; };
+		2A2C43E7884C5CAB790C4FF8 /* BackdropView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackdropView.swift; path = Views/BackdropView.swift; sourceTree = "<group>"; };
+		2BDCE3E8B0682B1A174594EF /* MJPilotApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MJPilotApp.swift; path = App/MJPilotApp.swift; sourceTree = "<group>"; };
+		321CD5E05C797E754FFD1ADD /* Persistence.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Persistence.swift; path = Bridge/Persistence.swift; sourceTree = "<group>"; };
+		3C0B8BAA5B6E186CE9661140 /* SettlementViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettlementViews.swift; path = Views/SettlementViews.swift; sourceTree = "<group>"; };
+		3EC30824CE4C5BAA90D2667B /* Theme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = Theme/Theme.swift; sourceTree = "<group>"; };
+		449E4F863442D463262249FE /* BridgeService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BridgeService.swift; path = Bridge/BridgeService.swift; sourceTree = "<group>"; };
+		5AA762EDD935C12DD88E3101 /* AppEnvironment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppEnvironment.swift; path = Bridge/AppEnvironment.swift; sourceTree = "<group>"; };
+		5D421D89FBD425886DFB36F6 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeView.swift; path = Views/HomeView.swift; sourceTree = "<group>"; };
+		76B5DE0ADCE7FAFC2F9598A4 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8B0863B25FEB0CDE37993F8A /* MjpilotRuntime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MjpilotRuntime.swift; path = Native/MjpilotRuntime.swift; sourceTree = "<group>"; };
+		8CBBEFFE42F69FE3B7130DD9 /* GameModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GameModels.swift; path = Models/GameModels.swift; sourceTree = "<group>"; };
+		91B441DFACC0832B4DF9B6FC /* build_ios_app.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = build_ios_app.sh; sourceTree = "<group>"; };
+		92B4E6436AB98FB8F0F2A793 /* MJPilotUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MJPilotUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		964B91D009CC4715AA0D560C /* GameTableView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GameTableView.swift; path = Views/GameTableView.swift; sourceTree = "<group>"; };
+		A204E5373252FFE4ADBF5523 /* Python.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; path = Python.xcframework; sourceTree = "<group>"; };
+		B228CDD3FDC657040540829D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		B8218F02D06AE82F5812627D /* TableLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TableLayout.swift; path = Views/TableLayout.swift; sourceTree = "<group>"; };
+		BB7527CA186BEA78A5DDC198 /* verify_ios_app.py */ = {isa = PBXFileReference; includeInIndex = 1; path = verify_ios_app.py; sourceTree = "<group>"; };
+		BB87DFD33DDC52E4A2C5C4C1 /* mjpilot_embed.c */ = {isa = PBXFileReference; includeInIndex = 1; name = mjpilot_embed.c; path = Native/mjpilot_embed.c; sourceTree = "<group>"; };
+		BBAD40BF0D3AC8A8EEB34108 /* xcode_process_python.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = xcode_process_python.sh; sourceTree = "<group>"; };
+		CD8D07842A6ECF4B1BA73113 /* MJPilotUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MJPilotUITests.swift; sourceTree = "<group>"; };
+		CDAF2FB5679962F645695F61 /* build_host_preview.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = build_host_preview.sh; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3C616AF3F3DB2B86BCBFABC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				67F73CB6E269DEC8DC18DA4A /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		982BE585296D6C30213C9A15 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				38C9C52AEE59C72F6CCE6BFD /* Python.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1DBF818AA89ECE4762D6B48E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				76B5DE0ADCE7FAFC2F9598A4 /* Assets.xcassets */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		3F3A78E23C63831E7B889F73 /* MJPilot */ = {
+			isa = PBXGroup;
+			children = (
+				29DBE10762D075F4DE8C6AA7 /* AppModel.swift */,
+				2BDCE3E8B0682B1A174594EF /* MJPilotApp.swift */,
+				5AA762EDD935C12DD88E3101 /* AppEnvironment.swift */,
+				449E4F863442D463262249FE /* BridgeService.swift */,
+				321CD5E05C797E754FFD1ADD /* Persistence.swift */,
+				8CBBEFFE42F69FE3B7130DD9 /* GameModels.swift */,
+				8B0863B25FEB0CDE37993F8A /* MjpilotRuntime.swift */,
+				3EC30824CE4C5BAA90D2667B /* Theme.swift */,
+				2A2C43E7884C5CAB790C4FF8 /* BackdropView.swift */,
+				964B91D009CC4715AA0D560C /* GameTableView.swift */,
+				5D421D89FBD425886DFB36F6 /* HomeView.swift */,
+				178D57954D56AD9D0CEA7D97 /* RulesView.swift */,
+				3C0B8BAA5B6E186CE9661140 /* SettlementViews.swift */,
+				B8218F02D06AE82F5812627D /* TableLayout.swift */,
+				0F2E947368668067220DE70B /* TableRenderer.swift */,
+				07A8702A33DCC19E62905DF3 /* TileArt.swift */,
+				BB87DFD33DDC52E4A2C5C4C1 /* mjpilot_embed.c */,
+				1DBF818AA89ECE4762D6B48E /* Resources */,
+			);
+			name = MJPilot;
+			path = MJPilot;
+			sourceTree = "<group>";
+		};
+		478DB78531DB38BF13981E98 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0FA7B4062B3970BFCD651262 /* MJPilot.app */,
+				92B4E6436AB98FB8F0F2A793 /* MJPilotUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4C707E93D8731375F7CC4B7D /* Build */ = {
+			isa = PBXGroup;
+			children = (
+				A204E5373252FFE4ADBF5523 /* Python.xcframework */,
+			);
+			name = Build;
+			path = Build;
+			sourceTree = "<group>";
+		};
+		86F2093B73D67EC067D17F38 /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+				BBAD40BF0D3AC8A8EEB34108 /* xcode_process_python.sh */,
+				91B441DFACC0832B4DF9B6FC /* build_ios_app.sh */,
+				CDAF2FB5679962F645695F61 /* build_host_preview.sh */,
+				BB7527CA186BEA78A5DDC198 /* verify_ios_app.py */,
+			);
+			name = scripts;
+			path = scripts;
+			sourceTree = "<group>";
+		};
+		AD1946E95150CF20991B93BF /* MJPilotUITests */ = {
+			isa = PBXGroup;
+			children = (
+				CD8D07842A6ECF4B1BA73113 /* MJPilotUITests.swift */,
+			);
+			name = MJPilotUITests;
+			path = MJPilotUITests;
+			sourceTree = "<group>";
+		};
+		CC08F72EAE80F95827C84BFD /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				D8F8413EB8D341E9659E0D51 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		D8F8413EB8D341E9659E0D51 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				B228CDD3FDC657040540829D /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		F7905E8BBC10B544B2559D36 = {
+			isa = PBXGroup;
+			children = (
+				478DB78531DB38BF13981E98 /* Products */,
+				CC08F72EAE80F95827C84BFD /* Frameworks */,
+				3F3A78E23C63831E7B889F73 /* MJPilot */,
+				4C707E93D8731375F7CC4B7D /* Build */,
+				86F2093B73D67EC067D17F38 /* scripts */,
+				AD1946E95150CF20991B93BF /* MJPilotUITests */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1999FBE07BBCC7FEB507D4DD /* MJPilot */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2F77E871457080B14E6A7C58 /* Build configuration list for PBXNativeTarget "MJPilot" */;
+			buildPhases = (
+				443C109A5A09424351A6A145 /* Sources */,
+				982BE585296D6C30213C9A15 /* Frameworks */,
+				53F8DB49DDE5E855B91694A7 /* Resources */,
+				6D8C89E78FA93E0DC2F1B46C /* Embed Frameworks */,
+				03FF587A99EEDCA8C10F7302 /* Process Python runtime */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MJPilot;
+			productName = MJPilot;
+			productReference = 0FA7B4062B3970BFCD651262 /* MJPilot.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F534C99285AD4C2927709DAF /* MJPilotUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AF673555EF04D75F6525577A /* Build configuration list for PBXNativeTarget "MJPilotUITests" */;
+			buildPhases = (
+				7E8347848032D2895F9F078B /* Sources */,
+				3C616AF3F3DB2B86BCBFABC0 /* Frameworks */,
+				AAFC6819D6B83BDF399DF238 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FCE24B23A11C423189620045 /* PBXTargetDependency */,
+			);
+			name = MJPilotUITests;
+			productName = MJPilotUITests;
+			productReference = 92B4E6436AB98FB8F0F2A793 /* MJPilotUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BF98187B6A157D9B9E7A66E3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = A2A983CC7A6D0F49BF1CFF92 /* Build configuration list for PBXProject "MJPilot" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F7905E8BBC10B544B2559D36;
+			minimizedProjectReferenceProxies = 0;
+			productRefGroup = 478DB78531DB38BF13981E98 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1999FBE07BBCC7FEB507D4DD /* MJPilot */,
+				F534C99285AD4C2927709DAF /* MJPilotUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		53F8DB49DDE5E855B91694A7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D2E555A5EC17B38742988F66 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAFC6819D6B83BDF399DF238 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		03FF587A99EEDCA8C10F7302 /* Process Python runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Process Python runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"${SRCROOT}/scripts/xcode_process_python.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		443C109A5A09424351A6A145 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00FACF4629504A23FD55CE9B /* AppModel.swift in Sources */,
+				2BF7C7FE043E8221A6977169 /* MJPilotApp.swift in Sources */,
+				2BD35D19A97F51A8FA617FFE /* AppEnvironment.swift in Sources */,
+				701F009D36904C44E263CD43 /* BridgeService.swift in Sources */,
+				CDA3B23B6C452A5346A33889 /* Persistence.swift in Sources */,
+				42F21E28889A99CD395DB6BD /* GameModels.swift in Sources */,
+				D07D64E0AD55A6258A95DBB5 /* MjpilotRuntime.swift in Sources */,
+				16781D4B812F170E8D7A53B3 /* Theme.swift in Sources */,
+				8FA00B9FB364172FECC7BF7B /* BackdropView.swift in Sources */,
+				09BD5741695B6D2B3C8098B1 /* GameTableView.swift in Sources */,
+				C3C2ABD7734EA3E56373EEB4 /* HomeView.swift in Sources */,
+				87627B4448D06A704C22F762 /* RulesView.swift in Sources */,
+				23FFA31C57383FE8E7C255D3 /* SettlementViews.swift in Sources */,
+				8259B2CF18D99D6196C7640C /* TableLayout.swift in Sources */,
+				85B8AB84EBE5A4D36F04D973 /* TableRenderer.swift in Sources */,
+				E3880118E39B20375BBA06FE /* TileArt.swift in Sources */,
+				618372CCF55FAB683E6D1853 /* mjpilot_embed.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E8347848032D2895F9F078B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0594F204FB404AA29F16225C /* MJPilotUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FCE24B23A11C423189620045 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = MJPilot;
+			target = 1999FBE07BBCC7FEB507D4DD /* MJPilot */;
+			targetProxy = 309CD15CE926484D4029AD3A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1B29EAD9EEA5754E06972609 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_C_LANGUAGE_STANDARD = gnu11;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 89AFM7927F;
+				ENABLE_BITCODE = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GENERATE_INFOPLIST_FILE = NO;
+				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64/Python.framework/Headers";
+				"HEADER_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64_x86_64-simulator/Python.framework/Headers";
+				INFOPLIST_FILE = MJPilot/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.7.0;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.mjpilot.ios;
+				PRODUCT_MODULE_NAME = MJPilot;
+				PRODUCT_NAME = MJPilot;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "MJPilot/Native/MJPilot-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		1C2F3BAFB2CCBF71A935D380 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_C_LANGUAGE_STANDARD = gnu11;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 89AFM7927F;
+				ENABLE_BITCODE = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64/Python.framework/Headers";
+				"HEADER_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64_x86_64-simulator/Python.framework/Headers";
+				INFOPLIST_FILE = MJPilot/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.7.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.mjpilot.ios;
+				PRODUCT_MODULE_NAME = MJPilot;
+				PRODUCT_NAME = MJPilot;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "MJPilot/Native/MJPilot-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		20521BB73BDF22DE7B23FC03 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 89AFM7927F;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mjpilot.ios.uitests;
+				PRODUCT_MODULE_NAME = MJPilotUITests;
+				PRODUCT_NAME = MJPilotUITests;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MJPilot;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		21F2FF60749AF32F81F21F10 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_C_LANGUAGE_STANDARD = gnu11;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 89AFM7927F;
+				ENABLE_BITCODE = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64/Python.framework/Headers";
+				"HEADER_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64_x86_64-simulator/Python.framework/Headers";
+				INFOPLIST_FILE = MJPilot/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.7.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.mjpilot.ios;
+				PRODUCT_MODULE_NAME = MJPilot;
+				PRODUCT_NAME = MJPilot;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "MJPilot/Native/MJPilot-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A41B3568C33108CACEFFC0CE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 89AFM7927F;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mjpilot.ios.uitests;
+				PRODUCT_MODULE_NAME = MJPilotUITests;
+				PRODUCT_NAME = MJPilotUITests;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MJPilot;
+			};
+			name = Debug;
+		};
+		B6D14F7BEB1CE5F1F629C7D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_C_LANGUAGE_STANDARD = gnu11;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 89AFM7927F;
+				ENABLE_BITCODE = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_OPTIMIZATION_LEVEL = s;
+				GENERATE_INFOPLIST_FILE = NO;
+				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64/Python.framework/Headers";
+				"HEADER_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(SRCROOT)/Build/Python.xcframework/ios-arm64_x86_64-simulator/Python.framework/Headers";
+				INFOPLIST_FILE = MJPilot/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.7.0;
+				ONLY_ACTIVE_ARCH = NO;
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.mjpilot.ios;
+				PRODUCT_MODULE_NAME = MJPilot;
+				PRODUCT_NAME = MJPilot;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "MJPilot/Native/MJPilot-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2F77E871457080B14E6A7C58 /* Build configuration list for PBXNativeTarget "MJPilot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B6D14F7BEB1CE5F1F629C7D9 /* Release */,
+				1B29EAD9EEA5754E06972609 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A2A983CC7A6D0F49BF1CFF92 /* Build configuration list for PBXProject "MJPilot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				21F2FF60749AF32F81F21F10 /* Debug */,
+				1C2F3BAFB2CCBF71A935D380 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AF673555EF04D75F6525577A /* Build configuration list for PBXNativeTarget "MJPilotUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				20521BB73BDF22DE7B23FC03 /* Release */,
+				A41B3568C33108CACEFFC0CE /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BF98187B6A157D9B9E7A66E3 /* Project object */;
+}

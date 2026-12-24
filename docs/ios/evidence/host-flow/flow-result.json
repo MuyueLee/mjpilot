@@ -1,0 +1,142 @@
+{
+  "actionTrace" : [
+    "miss:0",
+    "discard:1",
+    "discard:8",
+    "discard:9",
+    "discard:6",
+    "discard:17",
+    "discard:22",
+    "window:timeout->pass",
+    "discard:23",
+    "discard:4",
+    "discard:7",
+    "window:pass",
+    "window:pass",
+    "discard:7",
+    "discard:14",
+    "discard:25",
+    "self_win",
+    "ai_tick",
+    "ai_tick",
+    "ai_tick",
+    "ai_tick",
+    "ai_tick",
+    "ai_tick"
+  ],
+  "firstRound" : {
+    "aiTicks" : 6,
+    "deltaSum" : 0,
+    "kongs" : 0,
+    "ledgerSum" : 25,
+    "liuju" : true,
+    "round" : 1,
+    "rows" : 4,
+    "selfWins" : 1,
+    "settleRows" : [
+      {
+        "delta" : 16,
+        "desc" : "龙七对 3番 自摸",
+        "nick" : "你",
+        "seat" : 0
+      },
+      {
+        "delta" : -3,
+        "desc" : "未胡·听2番",
+        "nick" : "小陈",
+        "seat" : 1
+      },
+      {
+        "delta" : -1,
+        "desc" : "平胡 0番 点炮",
+        "nick" : "二娃",
+        "seat" : 2
+      },
+      {
+        "delta" : -12,
+        "desc" : "未胡·听0番",
+        "nick" : "老李",
+        "seat" : 3
+      }
+    ],
+    "steps" : 23,
+    "totals" : [
+      16,
+      -3,
+      -1,
+      -12
+    ],
+    "wallMax" : 55,
+    "wallMin" : 0,
+    "windowTimeouts" : 1
+  },
+  "logFile" : "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/host-flow/data/logs/mjpilot-game.log",
+  "ok" : true,
+  "secondRound" : {
+    "dealer" : 2,
+    "phase" : "play",
+    "round" : 2,
+    "savedState" : {
+      "actions" : [
+        "discard"
+      ],
+      "dealer" : 2,
+      "drawn" : 8,
+      "hand" : [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        9,
+        14,
+        15,
+        17,
+        20,
+        22,
+        26
+      ],
+      "message" : "你摸到 9条",
+      "phase" : "play",
+      "players" : [
+        {
+          "nick" : "你",
+          "score" : 16,
+          "seat" : 0
+        },
+        {
+          "nick" : "小陈",
+          "score" : -3,
+          "seat" : 1
+        },
+        {
+          "nick" : "二娃",
+          "score" : -1,
+          "seat" : 2
+        },
+        {
+          "nick" : "老李",
+          "score" : -12,
+          "seat" : 3
+        }
+      ],
+      "round" : 2,
+      "savedAt" : "2026-12-24T10:07:44Z",
+      "totals" : [
+        16,
+        -3,
+        -1,
+        -12
+      ],
+      "window" : null
+    },
+    "totalsPreserved" : true
+  },
+  "selftest" : {
+    "bridge" : true,
+    "failed" : 0,
+    "passed" : 53
+  },
+  "sessionFileBytes" : 27475
+}

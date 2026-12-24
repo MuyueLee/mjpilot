@@ -1,0 +1,135 @@
+{
+ "schema": "mjpilot.ios.checks/v1",
+ "kind": "checks",
+ "check": "save_session_load_session",
+ "description": "用 Table 对象接口实测 save_state()/Table.from_state()（与模块级 save_session()/load_session() 等价；另在下方 module_level 中直接验证模块级入口）。所有 *_equal 均为 JSON 对象深度相等。",
+ "raw_contains_hidden_data": true,
+ "notes": [
+  "save_session 返回的 JSON 字符串（或 Table.save_state() 的 dict）含：全部四家手牌、牌墙 wall、AI 的 rng_state、profile 池/战绩、data_dir/profile_path 绝对路径、整局 events。它是受信存档，只能写 App 沙盒，禁止进日志/普通 UI/网络。",
+  "load_session(raw) / Table.from_state(data) 后 state() 的 actions/ai_only/settled/settle 都由恢复后的 Game 重新计算，与存档前 state() 完全一致；settle 无需持久化即可回看。",
+  "窗口剩余时间：save_state 存 window_remaining（秒），恢复时 deadline = now + remaining → 倒计时从存档时的剩余继续，不因 App 被杀而流逝；实测见 traces/window_resume_observed.json。",
+  "profile_path 重绑：raw 里保存的是旧绝对路径；Table.from_state(raw, data_dir=new) 只改 data_dir，profile_path 仍指向旧路径（实测 override_keeps_old_profile_path=true）。iOS 应在受信侧改写 raw 的 data_dir 与 profile_path 为当前沙盒目录后再 load_session，否则战绩回写会写到旧容器路径（写失败则被 try_save 静默吞掉）。"
+ ],
+ "checks": {
+  "mid_play": {
+   "state_equal": true,
+   "mid_state_summary": {
+    "phase": "play",
+    "turn": 0,
+    "actions": [
+     "discard"
+    ],
+    "drawn": 12,
+    "wall_left": 52
+   },
+   "hand_len": 13,
+   "raw_top_level_keys": [
+    "session_version",
+    "data_dir",
+    "level",
+    "exchange_three",
+    "profile_path",
+    "profiles",
+    "pool",
+    "seats_pid",
+    "agents",
+    "auto_agent",
+    "nicks",
+    "totals",
+    "round_no",
+    "dealer",
+    "seed_base",
+    "settled",
+    "next_dealer",
+    "last_delta",
+    "msgs",
+    "game"
+   ],
+   "raw_json_is_nonempty_string": true,
+   "raw_has_wall": true,
+   "raw_wall_len": 52,
+   "raw_player_hand_counts": [
+    14,
+    13,
+    10,
+    13
+   ],
+   "raw_has_agent_rng_state": true,
+   "raw_has_auto_agent": false,
+   "raw_has_data_dir": true,
+   "raw_profile_path_is_absolute": true,
+   "continue_steps": 25,
+   "every_step_equal": true,
+   "final_totals": [
+    7,
+    3,
+    -7,
+    -3
+   ],
+   "final_settled": true,
+   "final_state_reload_equal": true,
+   "loaded_copy_finish_equals_original": true,
+   "loaded_copy_steps": 25
+  },
+  "ai_only": {
+   "state_equal": true,
+   "ai_step_calls": 6,
+   "every_output_equal": true,
+   "final_totals": [
+    7,
+    3,
+    -7,
+    -3
+   ],
+   "loaded_actions_during_ai_only": [],
+   "loaded_settled_false": true,
+   "loaded_has_settle": false,
+   "final_settle_derive_equal": true
+  },
+  "settled": {
+   "state_equal": true,
+   "settled": true,
+   "over": true,
+   "actions": [],
+   "has_settle": true,
+   "settle_rows_equal": true,
+   "settle_ledger_equal": true,
+   "next_round_equal": true,
+   "next_round": {
+    "round": 2,
+    "dealer": 0,
+    "totals": [
+     7,
+     3,
+     -7,
+     -3
+    ],
+    "phase": "miss",
+    "actions": [
+     "miss"
+    ]
+   }
+  },
+  "profile_rebase": {
+   "override_keeps_old_profile_path": true,
+   "new_dir_profile_written_after_override": false,
+   "rebased_raw_new_dir_profile_written": true,
+   "rebased_round2_totals": [
+    5,
+    9,
+    -9,
+    -5
+   ],
+   "recommendation": "iOS 恢复时在受信侧把 raw[\"data_dir\"]、raw[\"profile_path\"] 改写为当前沙盒目录，再 bridge.load_session(raw)；或接受旧容器路径写失败（try_save 静默返回 False、内存战绩仍更新）。"
+  },
+  "module_level": {
+   "create_table_phase": "miss",
+   "act_returns_same_as_state": true,
+   "save_session_returns_json_string": true,
+   "load_session_state_equal": true,
+   "load_session_accepts_data_dir": false,
+   "load_session_signature": "bridge.load_session(raw) -> str（无 data_dir 参数；重绑走 Table.from_state(raw, data_dir=...) 或改写 raw）",
+   "raw_string_contains_absolute_data_dir": true
+  }
+ }
+}

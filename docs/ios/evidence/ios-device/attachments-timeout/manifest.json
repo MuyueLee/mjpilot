@@ -1,0 +1,107 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "DD2624ED-C4DD-4633-B7D8-CEE38BC09137.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "13-round2-timeout_ai_only_0_3C808D7D-A9F4-4B87-810F-4A706D541590.png",
+        "timestamp" : 1798104122.071
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "9C04E207-CC15-42F6-9D52-2A1DBE0F6D2A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "12-review-timeout_ai_only_0_E98BAA08-D59D-40D4-A502-9183FF9C3287.png",
+        "timestamp" : 1798104119.399
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "86819C8A-E893-4E98-9ACD-1DE253CBAA61.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "11-detail-timeout_ai_only_0_238D2EEC-34FA-447A-B7E2-E9AC15933BD3.png",
+        "timestamp" : 1798104115.775
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "E21D10BB-0B27-4D3E-A8F9-475BA04433AD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "10-settlement-timeout_ai_only_0_D69C249A-5134-489A-A569-2B542B02CC74.png",
+        "timestamp" : 1798104109.832
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "C1740B26-4922-4F77-B4C0-E64FF7FD9D67.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "09-ai-only-timeout_ai_only_0_3CFD46CC-10D7-4747-BB42-3EE985F5A001.png",
+        "timestamp" : 1798104108.16
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "A9953C75-17FA-4D15-8C2F-0297BAF98B9A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "07-self-action-ready-timeout_ai_only_0_70F4F56E-D64A-4DED-94AC-E72E56DF77EC.png",
+        "timestamp" : 1798104106.632
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "22C828C9-6141-423A-BDDB-F0119D6C05D1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "07-window-auto-passed-timeout_ai_only_0_A00CEFC9-CB7E-4006-92B2-DA3A3D7C6891.png",
+        "timestamp" : 1798104089.431
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "7394C514-AB01-4158-8E0C-D8EFCFC2DEE4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "06-window-waiting-timeout_ai_only_0_61C8B6C4-D2F8-4F9C-AC35-9D862E653C6E.png",
+        "timestamp" : 1798104082.693
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "68C1F1E4-0569-439A-AA86-6699A61CBCA0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "05-table-timeout_ai_only_0_AC2D9A01-0021-45E6-8F06-2195A1612160.png",
+        "timestamp" : 1798104069.134
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "D8A07305-D6DF-4437-97A0-E7FA80A13151.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04-before-miss-timeout_ai_only_0_2A21CBC0-926C-44BB-9C9F-21A036D4ADD6.png",
+        "timestamp" : 1798104068.066
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "4701CBFE-17E0-4C08-B8A0-8CD2F6294BE9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01-home-timeout_ai_only_0_98488D93-9976-4E0A-9929-828D84B2EBDE.png",
+        "timestamp" : 1798104067.431
+      }
+    ],
+    "testIdentifier" : "MJPilotUITests/testWindowTimeoutAndAiOnly()",
+    "testIdentifierURL" : "test://com.apple.xcode/MJPilot/MJPilotUITests/MJPilotUITests/testWindowTimeoutAndAiOnly"
+  }
+]

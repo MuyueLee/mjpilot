@@ -1,0 +1,465 @@
+{
+ "ok": true,
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "version": "0.7.0",
+ "round": 1,
+ "dealer": 0,
+ "wall_left": 1,
+ "phase": "settled",
+ "turn": 2,
+ "over": true,
+ "settled": true,
+ "ai_only": false,
+ "totals": [
+  -10,
+  18,
+  -10,
+  2
+ ],
+ "players": [
+  {
+   "seat": 0,
+   "nick": "你",
+   "hand_count": 4,
+   "missing": 0,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 25,
+     "from": 1
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 23,
+     "from": 2
+    },
+    {
+     "kind": "kong_an",
+     "kind_cn": "暗杠",
+     "tile": 16,
+     "from": 0
+    }
+   ],
+   "score": -10
+  },
+  {
+   "seat": 1,
+   "nick": "三妹",
+   "hand_count": 1,
+   "missing": 2,
+   "won": true,
+   "win_tile": 7,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "kong_add",
+     "kind_cn": "贴杠",
+     "tile": 0,
+     "from": 0
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 11,
+     "from": 2
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 4,
+     "from": 3
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 14,
+     "from": 0
+    }
+   ],
+   "score": 18
+  },
+  {
+   "seat": 2,
+   "nick": "小马",
+   "hand_count": 10,
+   "missing": 1,
+   "won": true,
+   "win_tile": 22,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 1,
+     "from": 3
+    }
+   ],
+   "score": -10
+  },
+  {
+   "seat": 3,
+   "nick": "大刘",
+   "hand_count": 13,
+   "missing": 0,
+   "won": true,
+   "win_tile": 11,
+   "win_from": 1,
+   "melds": [],
+   "score": 2
+  }
+ ],
+ "me": {
+  "seat": 0,
+  "nick": "你",
+  "hand_count": 4,
+  "missing": 0,
+  "residue": 0,
+  "melds": [
+   {
+    "kind": "pung",
+    "kind_cn": "碰",
+    "tile": 25,
+    "from": 1
+   },
+   {
+    "kind": "pung",
+    "kind_cn": "碰",
+    "tile": 23,
+    "from": 2
+   },
+   {
+    "kind": "kong_an",
+    "kind_cn": "暗杠",
+    "tile": 16,
+    "from": 0
+   }
+  ],
+  "suit_counts": [
+   0,
+   0,
+   4
+  ]
+ },
+ "hand": [
+  21,
+  22,
+  22,
+  26
+ ],
+ "drawn": -1,
+ "actions": [],
+ "window": null,
+ "kongs": [],
+ "river": [
+  [
+   3,
+   5,
+   8,
+   2,
+   10,
+   13,
+   6,
+   5,
+   19,
+   15,
+   12,
+   20,
+   18,
+   3,
+   13,
+   14,
+   9,
+   7,
+   2
+  ],
+  [
+   24,
+   17,
+   8,
+   3,
+   17,
+   8,
+   1,
+   8
+  ],
+  [
+   15,
+   17,
+   26,
+   26,
+   18,
+   15,
+   12,
+   10,
+   18,
+   10,
+   2,
+   20,
+   5,
+   9,
+   20,
+   12,
+   15,
+   21,
+   6
+  ],
+  [
+   6,
+   17,
+   18,
+   10
+  ]
+ ],
+ "last_discard": {
+  "seat": 0,
+  "tile": 2
+ },
+ "message": "小马 胡 5万 自摸 平胡",
+ "messages": [
+  "你 打出 8条",
+  "小马 打出 7条",
+  "你摸到 3条",
+  "本局结束",
+  "你 打出 3条",
+  "小马 胡 5万 自摸 平胡"
+ ],
+ "settle": {
+  "delta": {
+   "0": -10,
+   "1": 18,
+   "2": -10,
+   "3": 2
+  },
+  "totals": [
+   -10,
+   18,
+   -10,
+   2
+  ],
+  "liuju": false,
+  "next_dealer": 3,
+  "pigs": [],
+  "callers": {},
+  "no_call": [],
+  "wins": [
+   {
+    "seat": 3,
+    "tile": 11,
+    "types": [
+     "平胡",
+     "抢杠胡"
+    ],
+    "fan": 1,
+    "selfdraw": false,
+    "from": 1
+   },
+   {
+    "seat": 1,
+    "tile": 7,
+    "types": [
+     "金钩钓",
+     "大对子"
+    ],
+    "fan": 3,
+    "selfdraw": true,
+    "from": -1
+   },
+   {
+    "seat": 2,
+    "tile": 22,
+    "types": [
+     "平胡"
+    ],
+    "fan": 0,
+    "selfdraw": true,
+    "from": -1
+   }
+  ],
+  "rows": [
+   {
+    "seat": 0,
+    "nick": "你",
+    "delta": -10,
+    "desc": "未胡",
+    "won": false,
+    "melds": [
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 25,
+      "from": 1
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 23,
+      "from": 2
+     },
+     {
+      "kind": "kong_an",
+      "kind_cn": "暗杠",
+      "tile": 16,
+      "from": 0
+     }
+    ],
+    "hand": [
+     21,
+     22,
+     22,
+     26
+    ],
+    "hand_count": 4,
+    "missing": 0
+   },
+   {
+    "seat": 1,
+    "nick": "三妹",
+    "delta": 18,
+    "desc": "金钩钓 大对子 3番 自摸",
+    "won": true,
+    "melds": [
+     {
+      "kind": "kong_add",
+      "kind_cn": "贴杠",
+      "tile": 0,
+      "from": 0
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 11,
+      "from": 2
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 4,
+      "from": 3
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 14,
+      "from": 0
+     }
+    ],
+    "hand": [
+     7
+    ],
+    "hand_count": 1,
+    "missing": 2
+   },
+   {
+    "seat": 2,
+    "nick": "小马",
+    "delta": -10,
+    "desc": "平胡 0番 自摸",
+    "won": true,
+    "melds": [
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 1,
+      "from": 3
+     }
+    ],
+    "hand": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     21,
+     23,
+     24,
+     24
+    ],
+    "hand_count": 10,
+    "missing": 1
+   },
+   {
+    "seat": 3,
+    "nick": "大刘",
+    "delta": 2,
+    "desc": "平胡 抢杠胡 1番 点炮",
+    "won": true,
+    "melds": [],
+    "hand": [
+     9,
+     9,
+     12,
+     13,
+     19,
+     19,
+     19,
+     20,
+     21,
+     22,
+     24,
+     25,
+     26
+    ],
+    "hand_count": 13,
+    "missing": 0
+   }
+  ],
+  "ledger": [
+   {
+    "from": 0,
+    "to": 1,
+    "points": 1,
+    "kind": "kong",
+    "reason": "贴杠"
+   },
+   {
+    "from": 2,
+    "to": 1,
+    "points": 1,
+    "kind": "kong",
+    "reason": "贴杠"
+   },
+   {
+    "from": 2,
+    "to": 0,
+    "points": 2,
+    "kind": "kong",
+    "reason": "暗杠"
+   },
+   {
+    "from": 1,
+    "to": 3,
+    "points": 2,
+    "kind": "win",
+    "reason": "点炮 · 平胡 抢杠胡 1番"
+   },
+   {
+    "from": 0,
+    "to": 1,
+    "points": 9,
+    "kind": "win",
+    "reason": "自摸 · 金钩钓 大对子 3番"
+   },
+   {
+    "from": 2,
+    "to": 1,
+    "points": 9,
+    "kind": "win",
+    "reason": "自摸 · 金钩钓 大对子 3番"
+   },
+   {
+    "from": 0,
+    "to": 2,
+    "points": 2,
+    "kind": "win",
+    "reason": "自摸 · 平胡 0番"
+   }
+  ]
+ }
+}

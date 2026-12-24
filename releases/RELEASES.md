@@ -2,6 +2,7 @@
 
 | 版本 | 日期 | 说明 | 目录 |
 |---|---|---|---|
+| **v0.7.0-ios.2** | 2026-12-24 | iOS 发布：SwiftUI + CPython 3.12 嵌入单机版；`.1` 真机验证、`.2` 复验与重打（`0.7.0-ios.2`）；越狱 rootless/rootful `.deb` + ad-hoc `.ipa`（未在越狱设备实测）；未做 App Store/联网 | [`v0.7.0-ios.2/`](v0.7.0-ios.2/) |
 | **v0.7.0** | 2026-12-23 | Android/CLI 可靠性版本：时钟/RNG/档案 I/O 边界、移动 bridge 契约、53 条测试向量、1000 局随机不变量；Android `0.7.0-android.1` | [`v0.7.0/`](v0.7.0/) |
 | **v0.6.2-android.18** | 2026-12-23 | **0.6.2 最终封板**：Android `0.6.2-android.18`（牌面素材 v1、结算回看终局牌桌、每日调试牌局日志）；含源码快照、Python 三包、素材包 | [`v0.6.2-android.18/`](v0.6.2-android.18/) |
 | **v0.2.3** | 2026-12-15 | 特效牌落地：杠上开花/海底捞月/海底炮/抢杠胡/杠上炮；`--seed` 真正可复现 | [`v0.2.3/`](v0.2.3/) |
@@ -14,7 +15,7 @@
 
 > 0.6.2 的最终封板以 `v0.6.2-android.18/` 为准；`releases/v0.6.2/` 是较早的
 > Python/CLI 基础发行存档，保留不改。封板标签：`v0.6.2-android.18`。
-> 0.7.0 为 Android/CLI 可靠性版本，标签 `v0.7.0`。
+> 0.7.0 为 Android/CLI 可靠性版本，标签 `v0.7.0`；iOS 平台发布 `v0.7.0-ios.2`。
 
 **自 v0.2.2 起**，版本历史由 git tag 记录（`git log --oneline --decorate`），
 新增变更用 `python3 tools/changelog.py add` 写入 `changelog.jsonl`，`CHANGELOG.md` 自动生成。

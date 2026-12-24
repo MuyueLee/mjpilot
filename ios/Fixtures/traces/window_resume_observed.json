@@ -1,0 +1,47 @@
+{
+ "schema": "mjpilot.ios.checks/v1",
+ "kind": "checks",
+ "check": "window_resume_observed",
+ "volatile": true,
+ "description": "真实等待观测（墙钟敏感，不参与 --check 严格比较）：响应窗口存档 → 原会话等 2.3s → 读档 → 立即读 left → 再等 1.2s 读 left → 两边各发 act(\"pass\") 继续。证明读到的是「剩余秒数续走」，不是重新给 8 秒、也不是归零。",
+ "observations": {
+  "save_raw_observed": {
+   "mid_play_raw_json_bytes": 25698,
+   "settled_raw_json_bytes": 35526,
+   "note": "含 data_dir/profile_path 绝对路径，字节数随本机临时目录长度略有差异；仅作「约 25–33KB、含隐藏手牌/牌墙/RNG」的量级证据。"
+  },
+  "saved_window": {
+   "tile": 23,
+   "from": 2,
+   "left": 8
+  },
+  "saved_window_remaining_seconds": 8.0,
+  "original_after_2_3s": {
+   "tile": 23,
+   "from": 2,
+   "left": 6
+  },
+  "loaded_immediately": {
+   "tile": 23,
+   "from": 2,
+   "left": 8
+  },
+  "loaded_after_1_2s": {
+   "tile": 23,
+   "from": 2,
+   "left": 7
+  },
+  "loaded_after_pass_next_window": {
+   "tile": 19,
+   "from": 3,
+   "left": 8
+  },
+  "original_after_pass_next_window": {
+   "tile": 19,
+   "from": 3,
+   "left": 8
+  },
+  "pass_results_equal": true,
+  "interpretation": "存档时 left=8 且 window_remaining≈8.00s；原会话等 2.3s 后 left=6；读档后立即读 left=8（从剩余秒数续走、未归零），再等 1.2s 后 left=7；两边发 pass 后进入的下一个窗口完全一致=True。"
+ }
+}

@@ -1,0 +1,140 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "C8FE07EC-4B2B-43FF-8C39-E45D022EEACF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "13-round2-exchange_kong_0_24F9A03B-DBFF-4929-AF4E-825B90853310.png",
+        "timestamp" : 1798104369.333
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "8178957C-E78D-4919-B2DB-C3765DEBB5F9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "10-settlement-exchange_kong_0_B2A24822-88CA-4F3E-A61C-A624F505E90A.png",
+        "timestamp" : 1798104368.79
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "AFB8C54B-FE5A-497A-B37C-0B41D961BD51.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "08-after-kong-exchange_kong_0_BE5E0A10-C5C3-46D6-BC67-0BF82F630A5D.png",
+        "timestamp" : 1798104359.067
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "6C66BB25-DB59-42E4-B306-D7E243325AE0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "07-kong-ready-exchange_kong_0_BB1D76CD-9AAC-4FC3-8D83-529CD23096AA.png",
+        "timestamp" : 1798104357.45
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "10764A4A-5AEB-4738-B1F6-77B6D6C4EB33.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "05-table-exchange_kong_0_2D562254-51F2-43A9-ACA1-EB218A6FF814.png",
+        "timestamp" : 1798104330.316
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "96FF6CC5-0706-4B3C-A346-366A51B6F0F1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04-before-miss-exchange_kong_0_BDFD2157-FB9D-4A39-A78E-87943EE6D972.png",
+        "timestamp" : 1798104329.244
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "4BDE8464-DDB0-4F13-B448-E2AC738043C2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03-exchange-selected-exchange_kong_0_51B35110-C134-468D-A8A9-648A6938DCA4.png",
+        "timestamp" : 1798104327.943
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "BFDD564F-5E95-4EA6-9D27-FC85F8D85506.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02-exchange-enabled-exchange_kong_0_A04922AF-0524-4E14-8491-B668AAF20C8D.png",
+        "timestamp" : 1798104325.381
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "28EA6D80-1CEB-4A17-9349-76D5AF906843.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01-home-exchange_kong_0_CFEC862C-8626-4AFF-9668-5282F1B0F98A.png",
+        "timestamp" : 1798104322.841
+      }
+    ],
+    "testIdentifier" : "MJPilotUITests/testExchangeAndSelfKong()",
+    "testIdentifierURL" : "test://com.apple.xcode/MJPilot/MJPilotUITests/MJPilotUITests/testExchangeAndSelfKong"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "EEA7AFD1-B38A-4DBB-B3D6-70F6EEB0C8AA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "13-round2-baseline_143_0_C9D3EC2A-37D3-4DB1-B3AF-0D85EB50FC00.png",
+        "timestamp" : 1798104423.881
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "0FB47C13-A1D4-4AF8-A661-7C126F431599.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "10-settlement-baseline_143_0_7475263C-C013-4C65-80E8-5C1C788E98DF.png",
+        "timestamp" : 1798104423.331
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "E55205E0-2794-4AFA-AE84-5DAC643D9ED9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "05-table-baseline_143_0_C42E4A0F-1039-46E0-A4EB-889B7FE9EAAE.png",
+        "timestamp" : 1798104380.552
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "5E97E275-5F9B-4481-BF92-880FABA95BD2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04-before-miss-baseline_143_0_12AE8C3F-93B1-414C-B856-24F26CF6CFD3.png",
+        "timestamp" : 1798104379.484
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008030-000429D60E83802E",
+        "deviceName" : "Xiaomi@L",
+        "exportedFileName" : "00DC873B-9AD7-4BD5-AF45-4D90BFAB1492.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01-home-baseline_143_0_64A5838C-861B-4E3E-BB31-D00589E76342.png",
+        "timestamp" : 1798104378.968
+      }
+    ],
+    "testIdentifier" : "MJPilotUITests/testHomeAndGameplay()",
+    "testIdentifierURL" : "test://com.apple.xcode/MJPilot/MJPilotUITests/MJPilotUITests/testHomeAndGameplay"
+  }
+]

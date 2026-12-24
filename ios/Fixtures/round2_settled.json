@@ -1,0 +1,406 @@
+{
+ "ok": true,
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "version": "0.7.0",
+ "round": 2,
+ "dealer": 1,
+ "wall_left": 0,
+ "phase": "settled",
+ "turn": 2,
+ "over": true,
+ "settled": true,
+ "ai_only": false,
+ "totals": [
+  -5,
+  43,
+  -25,
+  -13
+ ],
+ "players": [
+  {
+   "seat": 0,
+   "nick": "你",
+   "hand_count": 13,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": -5
+  },
+  {
+   "seat": 1,
+   "nick": "小马",
+   "hand_count": 10,
+   "missing": 2,
+   "won": true,
+   "win_tile": 6,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "kong_direct",
+     "kind_cn": "杠",
+     "tile": 13,
+     "from": 0
+    }
+   ],
+   "score": 43
+  },
+  {
+   "seat": 2,
+   "nick": "二娃",
+   "hand_count": 10,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 12,
+     "from": 3
+    }
+   ],
+   "score": -25
+  },
+  {
+   "seat": 3,
+   "nick": "何叔",
+   "hand_count": 10,
+   "missing": 1,
+   "won": true,
+   "win_tile": 4,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 0,
+     "from": 0
+    }
+   ],
+   "score": -13
+  }
+ ],
+ "me": {
+  "seat": 0,
+  "nick": "你",
+  "hand_count": 13,
+  "missing": 2,
+  "residue": 0,
+  "melds": [],
+  "suit_counts": [
+   2,
+   11,
+   0
+  ]
+ },
+ "hand": [
+  5,
+  5,
+  9,
+  9,
+  9,
+  11,
+  11,
+  14,
+  14,
+  14,
+  16,
+  16,
+  17
+ ],
+ "drawn": -1,
+ "actions": [],
+ "window": null,
+ "kongs": [],
+ "river": [
+  [
+   19,
+   23,
+   1,
+   21,
+   3,
+   18,
+   6,
+   1,
+   26,
+   7,
+   1,
+   10,
+   23
+  ],
+  [
+   25,
+   18,
+   20,
+   25,
+   25,
+   24,
+   23,
+   24,
+   9,
+   20,
+   8,
+   24,
+   1,
+   7
+  ],
+  [
+   26,
+   22,
+   22,
+   22,
+   23,
+   0,
+   21,
+   19,
+   10,
+   2,
+   20,
+   11,
+   4,
+   2,
+   4,
+   21
+  ],
+  [
+   17,
+   10,
+   16,
+   18,
+   2,
+   22,
+   26,
+   18,
+   14,
+   19
+  ]
+ ],
+ "last_discard": {
+  "seat": 2,
+  "tile": 21
+ },
+ "message": "二娃 打出 4万",
+ "messages": [
+  "你摸到 8筒",
+  "本局结束",
+  "你 打出 5筒",
+  "小马 杠 5筒",
+  "小马 胡 7条 自摸 平胡 杠上开花",
+  "二娃 打出 4万"
+ ],
+ "settle": {
+  "delta": {
+   "0": -10,
+   "1": 10,
+   "2": -6,
+   "3": 6
+  },
+  "totals": [
+   -5,
+   43,
+   -25,
+   -13
+  ],
+  "liuju": true,
+  "next_dealer": 3,
+  "pigs": [],
+  "callers": {
+   "2": 0
+  },
+  "no_call": [
+   0
+  ],
+  "wins": [
+   {
+    "seat": 3,
+    "tile": 4,
+    "types": [
+     "平胡"
+    ],
+    "fan": 0,
+    "selfdraw": true,
+    "from": -1
+   },
+   {
+    "seat": 1,
+    "tile": 6,
+    "types": [
+     "平胡",
+     "杠上开花"
+    ],
+    "fan": 2,
+    "selfdraw": true,
+    "from": -1
+   }
+  ],
+  "rows": [
+   {
+    "seat": 0,
+    "nick": "你",
+    "delta": -10,
+    "desc": "未胡·未听",
+    "won": false,
+    "melds": [],
+    "hand": [
+     5,
+     5,
+     9,
+     9,
+     9,
+     11,
+     11,
+     14,
+     14,
+     14,
+     16,
+     16,
+     17
+    ],
+    "hand_count": 13,
+    "missing": 2
+   },
+   {
+    "seat": 1,
+    "nick": "小马",
+    "delta": 10,
+    "desc": "平胡 杠上开花 2番 自摸",
+    "won": true,
+    "melds": [
+     {
+      "kind": "kong_direct",
+      "kind_cn": "杠",
+      "tile": 13,
+      "from": 0
+     }
+    ],
+    "hand": [
+     3,
+     3,
+     5,
+     7,
+     10,
+     11,
+     12,
+     15,
+     16,
+     17
+    ],
+    "hand_count": 10,
+    "missing": 2
+   },
+   {
+    "seat": 2,
+    "nick": "二娃",
+    "delta": -6,
+    "desc": "未胡·听0番",
+    "won": false,
+    "melds": [
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 12,
+      "from": 3
+     }
+    ],
+    "hand": [
+     2,
+     3,
+     4,
+     6,
+     7,
+     8,
+     15,
+     15,
+     15,
+     17
+    ],
+    "hand_count": 10,
+    "missing": 2
+   },
+   {
+    "seat": 3,
+    "nick": "何叔",
+    "delta": 6,
+    "desc": "平胡 0番 自摸",
+    "won": true,
+    "melds": [
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 0,
+      "from": 0
+     }
+    ],
+    "hand": [
+     5,
+     6,
+     8,
+     8,
+     19,
+     20,
+     21,
+     24,
+     25,
+     26
+    ],
+    "hand_count": 10,
+    "missing": 1
+   }
+  ],
+  "ledger": [
+   {
+    "from": 0,
+    "to": 1,
+    "points": 2,
+    "kind": "kong",
+    "reason": "点杠"
+   },
+   {
+    "from": 0,
+    "to": 3,
+    "points": 2,
+    "kind": "win",
+    "reason": "自摸 · 平胡 0番"
+   },
+   {
+    "from": 1,
+    "to": 3,
+    "points": 2,
+    "kind": "win",
+    "reason": "自摸 · 平胡 0番"
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "points": 2,
+    "kind": "win",
+    "reason": "自摸 · 平胡 0番"
+   },
+   {
+    "from": 0,
+    "to": 1,
+    "points": 5,
+    "kind": "win",
+    "reason": "自摸 · 平胡 杠上开花 2番"
+   },
+   {
+    "from": 2,
+    "to": 1,
+    "points": 5,
+    "kind": "win",
+    "reason": "自摸 · 平胡 杠上开花 2番"
+   },
+   {
+    "from": 0,
+    "to": 2,
+    "points": 1,
+    "kind": "call",
+    "reason": "查叫 · 听0番"
+   }
+  ]
+ }
+}

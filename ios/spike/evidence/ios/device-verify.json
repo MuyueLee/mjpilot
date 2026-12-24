@@ -1,0 +1,246 @@
+{
+  "kind": "device",
+  "ok": true,
+  "app": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/ios/MjpilotGate.app",
+  "checked_at_utc": "2026-12-24T05:20:39Z",
+  "checks_total": 44,
+  "checks_passed": 44,
+  "metrics": {
+    "app_total_bytes": 17655061,
+    "app_total_mb": 17.66,
+    "executable_bytes": 276512,
+    "python_framework_bytes": 6629514,
+    "python_framework_mb": 6.63,
+    "stdlib_bytes": 8187717,
+    "stdlib_mb": 8.19,
+    "stdlib_files": 439,
+    "extension_frameworks_bytes": 1548114,
+    "extension_frameworks_count": 12,
+    "app_code_bytes": 853178,
+    "app_code_mb": 0.85,
+    "codesign_state": "adhoc-or-signed",
+    "codesign_detail": "Executable=/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/ios/MjpilotGate.app/MjpilotGate"
+  },
+  "checks": [
+    {
+      "name": "app.executable.exists",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/ios/MjpilotGate.app/MjpilotGate"
+    },
+    {
+      "name": "app.executable.mach_o_arm64",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/ios/MjpilotGate.app/MjpilotGate: Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "app.links_Python_framework_by_rpath",
+      "ok": true,
+      "detail": "['@rpath/Python.framework/Python', '/System/Library/Frameworks/UIKit.framework/UIKit', '/System/Library/Frameworks/Foundation.framework/Foundation']"
+    },
+    {
+      "name": "app.all_deps_system_or_Python_framework",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "app.no_absolute_build_rpath",
+      "ok": true,
+      "detail": "checked below"
+    },
+    {
+      "name": "app.platform_is_iOS_device(2)",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "app.minos_13.0",
+      "ok": true,
+      "detail": "13.0"
+    },
+    {
+      "name": "app.rpath_has_executable_path_Frameworks",
+      "ok": true,
+      "detail": "['/usr/lib/swift', '@executable_path/Frameworks']"
+    },
+    {
+      "name": "app.no_absolute_rpath",
+      "ok": true,
+      "detail": "['/usr/lib/swift', '@executable_path/Frameworks']"
+    },
+    {
+      "name": "symbols.Py_undefined_count",
+      "ok": true,
+      "detail": "29 Py* imports from app"
+    },
+    {
+      "name": "symbols.all_app_Py_imports_exported_by_Python_framework",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "symbols.app_imports__Py_PreInitialize",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__Py_InitializeFromConfig",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyConfig_InitIsolatedConfig",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyConfig_Read",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyEval_SaveThread",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyEval_RestoreThread",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyGILState_Ensure",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyGILState_Release",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyImport_ImportModule",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyObject_CallMethod",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyUnicode_AsUTF8AndSize",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__PyErr_GetRaisedException",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_imports__Py_FinalizeEx",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "symbols.app_exports_embed_c_api",
+      "ok": true,
+      "detail": "16: ['_mjpilot_embed_act', '_mjpilot_embed_ai_step', '_mjpilot_embed_auto_step', '_mjpilot_embed_call', '_mjpilot_embed_create_table', '_mjpilot_embed_finalize']..."
+    },
+    {
+      "name": "python.framework.arm64_only",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/ios/MjpilotGate.app/Frameworks/Python.framework/Python: Mach-O universal binary with 1 architecture: [arm64:Mach-O 64-bit dynamically linked shared library arm64] | /Users/li"
+    },
+    {
+      "name": "python.framework.platform_2",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "python.framework.deps_system_only",
+      "ok": true,
+      "detail": "['@rpath/Python.framework/Python', '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation', '/usr/lib/libSystem.B.dylib']"
+    },
+    {
+      "name": "python.framework.exports_Py_InitializeFromConfig",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "python.framework.no_headers_needed_at_runtime",
+      "ok": true,
+      "detail": "Headers omitted from embedded framework"
+    },
+    {
+      "name": "python.framework.Info.plist_correct",
+      "ok": true,
+      "detail": "3.12.10"
+    },
+    {
+      "name": "ext.all_12_frameworks_valid",
+      "ok": true,
+      "detail": "12/12"
+    },
+    {
+      "name": "ext.all_fwork_origin_roundtrip",
+      "ok": true,
+      "detail": "12/12"
+    },
+    {
+      "name": "ext.no_raw_dot_so_in_bundle",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout.required_files_present",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout.vectors_53_in_package",
+      "ok": true,
+      "detail": "53 vector json files in app/mjpilot/vectors"
+    },
+    {
+      "name": "layout.mjpilot_tests_not_shipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "layout.no_pycache",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "layout.Info.plist_app_values",
+      "ok": true,
+      "detail": "{'CFBundleExecutable': 'MjpilotGate', 'CFBundleIdentifier': 'com.mjpilot.gate', 'MinimumOSVersion': '13.0'}"
+    },
+    {
+      "name": "layout.manifest_modules_count",
+      "ok": true,
+      "detail": "['_bisect', '_bz2', '_datetime', '_json', '_lzma', '_opcode', '_random', '_sha2', '_sqlite3', '_uuid', 'math', 'zlib']"
+    },
+    {
+      "name": "layout._sysconfigdata_present",
+      "ok": true,
+      "detail": "['_sysconfigdata__ios_arm64-iphoneos.py']"
+    },
+    {
+      "name": "metrics.app_total_under_30MB",
+      "ok": true,
+      "detail": "17.66 MB"
+    },
+    {
+      "name": "codesign.adhoc_bundle_verify_deep_strict",
+      "ok": true,
+      "detail": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/.toolchain/build/ios/MjpilotGate.app: satisfies its Designated Requirement"
+    },
+    {
+      "name": "codesign.is_adhoc_not_development_identity",
+      "ok": true,
+      "detail": "ad-hoc only; real device/App Store requires Apple Development team signing"
+    }
+  ]
+}

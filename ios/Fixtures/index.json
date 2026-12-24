@@ -1,0 +1,555 @@
+{
+ "schema": "mjpilot.ios.fixtures/v1",
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "generator": "ios/scripts/capture_fixtures.py",
+ "how_to_regenerate": "/Users/lixiaobai/AIWork/.venv-mjpilot/bin/python ios/scripts/capture_fixtures.py  # --check 只校验",
+ "notes": [
+  "每个顶层 <name>.json 都是 mjpilot.bridge.Table 返回的原始 state 对象（字段零增删零改写，仅 pretty-print）。",
+  "traces/*.json 外层是本脚本的包装（schema/description/states…）；其中 state 字段仍是 bridge 原始返回。",
+  "traces/settlement_checks.json 与 traces/session_roundtrip.json 是自动核对结论；traces/window_resume_observed.json 含墙钟观测，不参与 --check 严格对比。",
+  "全部对局在临时 data_dir 中运行，对手是默认本地虚拟档案（老李/小陈/阿强…），不含真实玩家数据；fixture 不含临时绝对路径。",
+  "未使用 auto_step 生成样例（托管代理未播种、结局不可复现）；auto_step 的行为见 docs/ios/state-matrix.md。",
+  "状态字段语义、动作参数、边界与 UI 规则见 docs/ios/state-matrix.md；样例场景与证据见该文档。"
+ ],
+ "policy": {
+  "note": "样例里的「人」由确定性策略代打（非 bridge 功能）；AI 对手均为 level=normal 的本地档案代理。",
+  "passive": {
+   "name": "passive",
+   "desc": "定缺选张数最少一门；响应窗口只胡不碰不杠（否则过）；有自摸必胡；不主动杠。",
+   "miss_mode": "min",
+   "claim": "pass",
+   "take_win": true,
+   "self_kong": false,
+   "keep_missing": false
+  },
+  "aggressive": {
+   "name": "aggressive",
+   "desc": "定缺选张数最少一门；响应窗口有胡必胡、否则优先杠/碰（能杠就杠）；有自摸必胡；自家回合有可杠选项就杠（按 kongs[] 顺序取第一个）。",
+   "miss_mode": "min",
+   "claim": "best",
+   "take_win": true,
+   "self_kong": true,
+   "keep_missing": false
+  },
+  "pig": {
+   "name": "pig",
+   "desc": "故意保留定缺花色牌、不胡不碰不杠，用于构造花猪/查叫流局（定缺仍选最少一门）。",
+   "miss_mode": "min",
+   "claim": "pass",
+   "take_win": false,
+   "self_kong": false,
+   "keep_missing": true
+  },
+  "pig_claim": {
+   "name": "pig_claim",
+   "desc": "同 pig，但响应窗口优先杠/碰、自家回合有可杠选项就杠；仍不胡且保留缺门牌。",
+   "miss_mode": "min",
+   "claim": "best",
+   "take_win": false,
+   "self_kong": true,
+   "keep_missing": true
+  }
+ },
+ "fixtures": [
+  {
+   "name": "initial_miss",
+   "file": "initial_miss.json",
+   "seed": 143,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "hujia_143",
+   "round": 1,
+   "phase": "miss",
+   "actions": [
+    "miss"
+   ],
+   "tags": [
+    "miss"
+   ],
+   "note": "create_table(seed=143, exchange_three=False) 的返回值：定缺阶段。phase=miss，actions=[\"miss\"]，missing 全为 -1，drawn=-1，手牌 14 张（庄家=你）。"
+  },
+  {
+   "name": "exchange_open",
+   "file": "exchange_open.json",
+   "seed": 7,
+   "level": "normal",
+   "exchange_three": true,
+   "policy": "passive",
+   "scenario": "exchange_7",
+   "round": 1,
+   "phase": "exchange",
+   "actions": [
+    "exchange"
+   ],
+   "tags": [
+    "exchange"
+   ],
+   "note": "换三张局（exchange_three=True）create_table 的返回值：phase=\"exchange\"、actions=[\"exchange\"]、四家 missing=-1、drawn=-1、wall_left=55；首局庄家=你 → hand 14 张全在 hand 数组；me.suit_counts=[4,3,7]（条/筒/万）。注意：非庄家（如 next_round 后换三张局）此处 hand 只有 13 张。AI 的换牌选择在此时尚未发生；你 act(\"exchange\") 后桥会替三家选牌并一次性结算交换。"
+  },
+  {
+   "name": "exchange_done_miss",
+   "file": "exchange_done_miss.json",
+   "seed": 7,
+   "level": "normal",
+   "exchange_three": true,
+   "policy": "passive",
+   "scenario": "exchange_7",
+   "round": 1,
+   "phase": "miss",
+   "actions": [
+    "miss"
+   ],
+   "tags": [
+    "miss"
+   ],
+   "note": "act('exchange', tiles='10,12,13') 的返回（三张都是筒 10/12/13，同 tile//9=1）：你换出 10,12,13（筒），收到上家小陈(3)换出的 1,3,6（条）；手牌变为 [1, 1, 2, 3, 4, 6, 7, 20, 20, 23, 24, 25, 25, 26]，me.suit_counts=[7, 0, 7]（换出整门筒后筒=0）。四家选完后才一起交换（seat→seat+1，东→南→西→北→东）；返回时 phase=\"miss\"、actions=[\"miss\"]、missing 仍全 -1、hand 仍 14 张 → 还需 act(\"miss\", suit=…) 才进 play。message/messages 出现「换三张完成，进入定缺」。"
+  },
+  {
+   "name": "discard_turn_opening",
+   "file": "discard_turn_opening.json",
+   "seed": 143,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "hujia_143",
+   "round": 1,
+   "phase": "play",
+   "actions": [
+    "discard"
+   ],
+   "tags": [
+    "discard_turn",
+    "drawn=-1"
+   ],
+   "note": "定缺后 return 的状态：庄家（你）起手 14 张直接打，drawn=-1、hand=14 张全在 hand 数组里；此时 last_discard=null、river 为空。"
+  },
+  {
+   "name": "discard_turn",
+   "file": "discard_turn.json",
+   "seed": 143,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "hujia_143",
+   "round": 1,
+   "phase": "play",
+   "actions": [
+    "discard"
+   ],
+   "tags": [
+    "discard_turn",
+    "drawn>=0"
+   ],
+   "note": "普通自己回合：自己刚摸到 4筒（drawn=12），hand 数组 13 张（已去掉这张）；last_discard={\"seat\":3,\"tile\":18} 是上家最后打出的仍在牌河里的牌，river 按座位分列。actions=[\"discard\"]；完整手牌=hand+[drawn]。"
+  },
+  {
+   "name": "window",
+   "file": "window.json",
+   "seed": 143,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "hujia_143",
+   "round": 1,
+   "phase": "window",
+   "actions": [
+    "win",
+    "pung",
+    "kong_direct",
+    "pass"
+   ],
+   "tags": [
+    "window",
+    "window:win",
+    "window:pung",
+    "window:kong_direct",
+    "window:pass"
+   ],
+   "note": "响应窗口（最全形态）：老李(2)打出 2条(tile=1)，你同时可 win/pung/kong_direct/pass；window.tile=1、from=2、left=8；turn=2 是打牌者(老李)而非「轮到你」；drawn=-1；last_discard={\"seat\":2,\"tile\":1} 指向这张 2条，river[2] 末尾也是 1。UI 必须用 window!=null 判定浮层，不要只看 phase==\"window\"（见 traces/ai_only_phase_window.json 的反例）。"
+  },
+  {
+   "name": "window_kong_direct",
+   "file": "window_kong_direct.json",
+   "seed": 79,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "aggressive",
+   "scenario": "kong_direct_79",
+   "round": 1,
+   "phase": "window",
+   "actions": [
+    "pung",
+    "kong_direct",
+    "pass"
+   ],
+   "tags": [
+    "window",
+    "window:pung",
+    "window:kong_direct",
+    "window:pass"
+   ],
+   "note": "响应窗口含直杠选项：老周(1)打出 2万(tile=19)，你手里有 3 张 2万 → actions=[\"pung\",\"kong_direct\",\"pass\"]；window={tile:19,from:1,left:8}、turn=1（打牌者）。直杠（点杠）只在窗口里出现，不在自家回合的 kongs/actions 里；牌墙空时不提供 kong_direct。"
+  },
+  {
+   "name": "after_kong_direct",
+   "file": "after_kong_direct.json",
+   "seed": 79,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "aggressive",
+   "scenario": "kong_direct_79",
+   "round": 1,
+   "phase": "play",
+   "actions": [
+    "discard"
+   ],
+   "tags": [
+    "discard_turn",
+    "drawn>=0"
+   ],
+   "note": "act(\"kong_direct\") 的返回：扣手里 3 张 2万 + 取走老周的弃牌 → melds=[{kind:\"kong_direct\",kind_cn:\"杠\",tile:19,from:1}]；收点杠分（老周付 2，终局 ledger 可见）；从牌墙尾补到 6万(drawn=23)；hand 10 张 + drawn 1 张，me.hand_count=11 = 14-3×1；kongs=[]、actions=[\"discard\"]。messages 末尾 [\"你 杠 2万\",\"你摸到 6万\"]；message 只显示最后一条「你摸到 6万」。未胡/未结束；此状态也是「带 1 个直杠副露」的进行中样例（players[].hand_count=[11,13,13,10]）。"
+  },
+  {
+   "name": "kongs_multi_an",
+   "file": "kongs_multi_an.json",
+   "seed": 95,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "selfdraw_95",
+   "round": 1,
+   "phase": "play",
+   "actions": [
+    "discard",
+    "kong_an",
+    "win"
+   ],
+   "tags": [
+    "discard_turn",
+    "drawn>=0",
+    "kongs",
+    "kongs:kong_an:10",
+    "kongs:kong_an:16"
+   ],
+   "note": "自家回合同时有两个暗杠可选：actions 只含一个 \"kong_an\"，kongs=[{kong_an,10},{kong_an,16}]。kongs 按「完整手牌（hand+drawn）」计数：16 在你的 hand 数组里只出现 3 次，加上 drawn=16 才成 4 张，所以第二个选项 tile=16 正是刚摸到的那张。actions 还含 win（自摸）——UI 的「杠」按钮应打开多选面板，不能把 win 当杠；点选后 act(\"kong_an\", tile=<kongs[].tile>)。"
+  },
+  {
+   "name": "kongs_kong_add",
+   "file": "kongs_kong_add.json",
+   "seed": 11,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "aggressive",
+   "scenario": "kong_transfer_11",
+   "round": 1,
+   "phase": "play",
+   "actions": [
+    "discard",
+    "kong_add"
+   ],
+   "tags": [
+    "discard_turn",
+    "drawn>=0",
+    "kongs",
+    "kongs:kong_add:7"
+   ],
+   "note": "自家回合可补杠（贴杠）：你已碰过 8条(tile=7)，刚摸到第 4 张 8条 → drawn=7；hand 数组只剩另外 7 张（里面没有 7，因为第 4 张就是 drawn 本身）+ 副露 pung(7)。actions=[\"discard\",\"kong_add\"]，kongs=[{\"kind\":\"kong_add\",\"tile\":7}]。kongs[].tile 是待杠的牌 id（此处 7=8条，即已碰的 pung）；补杠后从牌墙尾补一张。"
+  },
+  {
+   "name": "after_kong_add",
+   "file": "after_kong_add.json",
+   "seed": 11,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "aggressive",
+   "scenario": "kong_transfer_11",
+   "round": 1,
+   "phase": "play",
+   "actions": [
+    "discard"
+   ],
+   "tags": [
+    "discard_turn",
+    "drawn>=0"
+   ],
+   "note": "act(\"kong_add\", tile=7) 的返回：melds 里 pung(7) 变为 kong_add(7)，从牌墙尾补到 7筒(drawn=15)，hand=7 张 + drawn=1 张（共 8 张 = 14-3×2 副露）；kongs=[]；actions=[\"discard\"]；message=\"你摸到 7筒\"（杠后补牌没有单独字段/文案，只能从动作上下文或 melds 变化得知）。"
+  },
+  {
+   "name": "ai_only",
+   "file": "ai_only.json",
+   "seed": 143,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "hujia_143",
+   "round": 1,
+   "phase": "play",
+   "actions": [],
+   "tags": [
+    "ai_only",
+    "no_settle"
+   ],
+   "note": "你点炮胡（龙七对 3番）后：ai_only=true、settled=false、actions=[]、window=null、over=false，没有 settle 字段；只有你 won（[0]）；你胡的 2条 从牌河取走 → last_discard=null；players[].hand_count=[13,8,7,10]（小马刚摸牌 8 张 = 14-3×2 副露，turn=1）。此时 iOS 应以约 200ms 节奏循环调用 ai_step()，直到 settled=true。"
+  },
+  {
+   "name": "settled_hujia",
+   "file": "settled_hujia.json",
+   "seed": 143,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "hujia_143",
+   "round": 1,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "hujia",
+    "win:0:ron",
+    "win:1:selfdraw",
+    "win:2:ron",
+    "ledger:kong",
+    "ledger:win"
+   ],
+   "note": "胡牌局终局（3 家胡）：你点炮胡龙七对 3番（老李放炮，+8）；小马自摸平胡；老李点炮胡海底炮 2番（王婶放炮）；王婶未胡。settled=true、over=true、ai_only=false；settle.ledger 含 kong(贴杠 3 笔)+win(4 笔) 逐笔；已胡者的 rows[].hand 不含胡牌张（你 hand 13 张含三张 1条，wins[].tile=1 是第 4 张），回看需按 seat 追加 wins[].tile；王婶未胡但带 1 个贴杠：hand 10 + meld 4 = 14。totals=[7,3,-7,-3]。"
+  },
+  {
+   "name": "settled_selfdraw",
+   "file": "settled_selfdraw.json",
+   "seed": 95,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "selfdraw_95",
+   "round": 1,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "liuju",
+    "win:2:ron",
+    "win:0:selfdraw",
+    "callers:1=2,3=0",
+    "ledger:kong",
+    "ledger:win"
+   ],
+   "note": "自摸胡 + 流局（2 家胡后牌墙摸完）：你自摸龙七对 3番（+9×2=18，付方为小陈、老李）；此前二娃(2)点炮胡平胡（老李放炮，+1）；小陈(1)有两个贴杠（4条、9万，各收 3×1=3 分）但未胡。settled=true、settle.liuju=true（wins=2<3）、wins 顺序=[二娃点炮, 你自摸]；callers={1:2, 3:0}（小陈听2番、老李听0番）。你的 hand 13 张=[10×4,16×3,18×2,19×2,24×2]：手里已有三张 8筒(tile=16)，自摸胡的那一张 8筒单列在 wins[].tile=16（不在 hand 数组里）→ 回看追加后 16×4 才成龙七对；小陈 non-won 带 2 杠：hand 7 + 副露 8 = 15 = 13+2。next_dealer=2。totals=[16,-3,-1,-12]。"
+  },
+  {
+   "name": "settled_liuju",
+   "file": "settled_liuju.json",
+   "seed": 95,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "pig_claim",
+   "scenario": "liuju_95",
+   "round": 1,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "liuju",
+    "pigs:0",
+    "callers:1=1,2=0",
+    "no_call:3",
+    "ledger:call",
+    "ledger:kong",
+    "ledger:kong_refund",
+    "ledger:pig"
+   ],
+   "note": "纯流局（无人胡，牌墙摸完，settle.wins=[]）：你是花猪（缺门=条，残留 8 张）且中途暗杠了 8筒(tile=16)；小陈(1)听 1 番、二娃(2)听 0 番、老李(3)未听。ledger：你暗杠收 2×3=6，因花猪全退（kong_refund 3 笔各 2）；小陈一个贴杠（4条）收 3×1=3、未退（小陈听牌）；花猪赔付 8×3=24；老李向小陈/二娃付查叫 2/1 分。totals=[-25,13,8,4]；无胡 → next_dealer=0 原庄连庄。rows[].hand 为完整手牌：你 10 张 hand + kong_an(4) = 14 = 13+1 杠。"
+  },
+  {
+   "name": "settle_detail",
+   "file": "settle_detail.json",
+   "seed": 27,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "pig",
+   "scenario": "settle_detail_27",
+   "round": 1,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "liuju",
+    "win:3:ron",
+    "pigs:0",
+    "callers:2=2",
+    "no_call:1",
+    "ledger:call",
+    "ledger:kong",
+    "ledger:kong_refund",
+    "ledger:pig",
+    "ledger:win"
+   ],
+   "note": "结算明细最全的流局：你是花猪（缺门=万，终局仍留 9 张万；-29）；老周(3)点炮胡大对子 2番（你是放炮者）；张姐(1)未听、三妹(2)听 2 番；牌墙摸完时只有 1 家胡 → settle.liuju=true。ledger 同时含 kong(点杠/贴杠)、win、pig(花猪赔付 8×3)、call(查叫 听2番)、kong_refund(未听退杠分) 共 6 类；rows[].desc 四种形态齐全（花猪/未胡·未听/未胡·听2番/大对子 2番 点炮）。回看牌数：你 13 张(无副露)；张姐 7+点杠4+碰3=14=13+1 杠；三妹 1+4 个碰(12)=13；老周(已胡) 4 张 hand + 碰3+贴杠4+碰3=10 + 胡牌张 5万=1 → 15=14+1 杠。"
+  },
+  {
+   "name": "settled_multi_ron",
+   "file": "settled_multi_ron.json",
+   "seed": 193,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "multi_ron_193",
+   "round": 1,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "hujia",
+    "win:0:ron",
+    "win:1:ron",
+    "win:3:selfdraw",
+    "ledger:kong",
+    "ledger:win"
+   ],
+   "note": "一炮双响终局：幺鸡(2)打出 8筒(tile=16)，你和阿强(1)同时点炮胡（同 tile=16、from=2、selfdraw=false 各一条）；之后张姐(3)海底捞月自摸 → 3 家胡。settle.wins 按声明顺序 [你, 阿强, 张姐]；next_dealer=2（一炮多响 → 点炮者做庄，不是最先胡的你）。ledger 含阿强点杠 2 分 + 三条 win 逐笔；totals=[-1,4,-6,3]。"
+  },
+  {
+   "name": "settled_rob_kong",
+   "file": "settled_rob_kong.json",
+   "seed": 71,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "aggressive",
+   "scenario": "rob_kong_71",
+   "round": 1,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "hujia",
+    "win:3:ron",
+    "win:1:selfdraw",
+    "win:2:selfdraw",
+    "ledger:kong",
+    "ledger:win"
+   ],
+   "note": "抢杠胡终局：大刘(3)抢三妹(1)的贴杠 3筒(tile=11) 点炮胡 1番；三妹金钩钓+大对子自摸 3番；小马自摸平胡。settle.wins[0]={\"seat\":3,\"tile\":11,\"types\":[\"平胡\",\"抢杠胡\"],\"fan\":1,\"selfdraw\":false,\"from\":1}；ledger 的 win 行 reason=\"点炮 · 平胡 抢杠胡 1番\"；被抢的三妹 meld 仍是 pung，没有变成 kong_add，也没有 kong 计分。另：你(0)有 2 碰 + 1 暗杠，终局未胡，是「非胡玩家带杠」的回看样例（hand 4 张 + 副露 10 张 = 14）。"
+  },
+  {
+   "name": "settled_kong_transfer",
+   "file": "settled_kong_transfer.json",
+   "seed": 11,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "aggressive",
+   "scenario": "kong_transfer_11",
+   "round": 1,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "hujia",
+    "win:2:ron",
+    "win:3:selfdraw",
+    "win:1:ron",
+    "ledger:kong",
+    "ledger:kong_transfer",
+    "ledger:win"
+   ],
+   "note": "杠上炮转移实例：老周(3)贴杠 1条后打出 3筒，小陈(2)点炮胡；该贴杠收入 3 分（从你/王婶/小陈各收 1）由老周转给胡家小陈 → ledger 有 kind=\"kong_transfer\"（from=3,to=2,points=3,reason=\"杠上炮 · 转给胡家\"），同时保留原始 kong 逐笔（老周的三笔收入仍各记 +1，再由 transfer 记 -3）。终局 3 家胡：小陈点炮胡老周、老周自摸平胡、王婶点炮胡你的 7筒；你未胡且有 1 个贴杠+1 个碰 → hand 7+副露 7=14=13+1 杠；老周已胡且 1 贴杠 → 10+4+1(胡牌张)=15=14+1 杠。totals=[-2,-4,2,4]。"
+  },
+  {
+   "name": "next_round",
+   "file": "next_round.json",
+   "seed": 3,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "next_round_3",
+   "round": 2,
+   "phase": "miss",
+   "actions": [
+    "miss"
+   ],
+   "tags": [
+    "miss"
+   ],
+   "note": "第 1 局流局（只有小马(1)自摸杠上开花 1 家胡；有胡时按「最先胡牌者做庄」→ 下一局庄家=1 小马；无胡才连庄），totals [5,33,-19,-19] 保留。next_round() 的返回：round=2、dealer=1、round 从 1 重新计；你不再是庄：hand 只有 13 张、drawn=-1、me.hand_count=13；players[1]（小马）hand_count=14。★ 此时 turn=1 但 actions=[\"miss\"]：定缺阶段不看 turn，四家各自有 miss 动作；你仍必须先 act(\"miss\", suit=…)，之后桥才会让 AI 定缺并轮到庄家出牌。last_discard=null、river 四列全空、kongs=[]。"
+  },
+  {
+   "name": "round2_settled",
+   "file": "round2_settled.json",
+   "seed": 3,
+   "level": "normal",
+   "exchange_three": false,
+   "policy": "passive",
+   "scenario": "next_round_3",
+   "round": 2,
+   "phase": "settled",
+   "actions": [],
+   "tags": [
+    "over",
+    "settled",
+    "liuju",
+    "win:3:selfdraw",
+    "win:1:selfdraw",
+    "callers:2=0",
+    "no_call:0",
+    "ledger:call",
+    "ledger:kong",
+    "ledger:win"
+   ],
+   "note": "同一桌第 2 局终局（流局：张姐(3)自摸平胡 + 小马(1)自摸杠上开花 2 番；两家胡，牌墙摸完）。查叫：二娃(2)听 0 番（callers={\"2\":0}），你(0)未听（no_call=[0]）→ 你付二娃 1 分；张姐与二娃不付/不收查叫。settle.totals 是累计分：round1 [5,33,-19,-19] + round2 delta [-10,10,-6,6] = [-5,43,-25,-13]；settle.delta 只是本局；next_dealer=3（张姐最先胡）。用于验证「累计分/单局分」不要混。"
+  }
+ ],
+ "traces": [
+  {
+   "file": "traces/ai_only_hujia.json",
+   "volatile": false,
+   "desc": "ai_only → ai_step×6 → settled 的逐拍原始状态（seed 143）。"
+  },
+  {
+   "file": "traces/ai_only_phase_window.json",
+   "volatile": false,
+   "desc": "ai_only 期间 phase==\"window\" 但 window=null/actions=[] 的边界（seed 20）。"
+  },
+  {
+   "file": "traces/window_timeout.json",
+   "volatile": false,
+   "desc": "真实等待 8s：state() 轮询 left 8→0 不推进；act(\"pass\") 才前进（seed 143）。"
+  },
+  {
+   "file": "traces/rob_kong_visibility.json",
+   "volatile": false,
+   "desc": "抢杠胡在 AI 连打中发生时的 bridge 可见字段（seed 71）。"
+  },
+  {
+   "file": "traces/multi_ron_visibility.json",
+   "volatile": false,
+   "desc": "一炮双响后 players[].won/win_tile/win_from、last_discard=null、ai_only 的即时形态（seed 193）。"
+  },
+  {
+   "file": "traces/session_roundtrip.json",
+   "volatile": false,
+   "desc": "save/load 确定性核对：中盘、ai_only、settled、next_round、profile_path 重绑。"
+  },
+  {
+   "file": "traces/window_resume_observed.json",
+   "volatile": true,
+   "desc": "读档后窗口倒计时从剩余秒数续走（含真实等待；墙钟观测，--check 跳过）。"
+  },
+  {
+   "file": "traces/settlement_checks.json",
+   "volatile": false,
+   "desc": "所有 settled 样例的 ledger/delta/回看牌数/描述/轮庄自动核对。"
+  },
+  {
+   "file": "traces/action_log.json",
+   "volatile": false,
+   "desc": "每个会话的调用序列，可用于复现。"
+  }
+ ]
+}

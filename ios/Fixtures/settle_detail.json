@@ -1,0 +1,472 @@
+{
+ "ok": true,
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "version": "0.7.0",
+ "round": 1,
+ "dealer": 0,
+ "wall_left": 0,
+ "phase": "settled",
+ "turn": 1,
+ "over": true,
+ "settled": true,
+ "ai_only": false,
+ "totals": [
+  -29,
+  3,
+  11,
+  15
+ ],
+ "players": [
+  {
+   "seat": 0,
+   "nick": "你",
+   "hand_count": 13,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": -29
+  },
+  {
+   "seat": 1,
+   "nick": "张姐",
+   "hand_count": 7,
+   "missing": 1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "kong_direct",
+     "kind_cn": "杠",
+     "tile": 2,
+     "from": 0
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 26,
+     "from": 3
+    }
+   ],
+   "score": 3
+  },
+  {
+   "seat": 2,
+   "nick": "三妹",
+   "hand_count": 1,
+   "missing": 2,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 1,
+     "from": 0
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 13,
+     "from": 0
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 10,
+     "from": 0
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 14,
+     "from": 1
+    }
+   ],
+   "score": 11
+  },
+  {
+   "seat": 3,
+   "nick": "老周",
+   "hand_count": 4,
+   "missing": 2,
+   "won": true,
+   "win_tile": 5,
+   "win_from": 0,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 4,
+     "from": 0
+    },
+    {
+     "kind": "kong_add",
+     "kind_cn": "贴杠",
+     "tile": 12,
+     "from": 1
+    },
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 11,
+     "from": 0
+    }
+   ],
+   "score": 15
+  }
+ ],
+ "me": {
+  "seat": 0,
+  "nick": "你",
+  "hand_count": 13,
+  "missing": 2,
+  "residue": 9,
+  "melds": [],
+  "suit_counts": [
+   0,
+   4,
+   9
+  ]
+ },
+ "hand": [
+  15,
+  16,
+  16,
+  16,
+  19,
+  20,
+  20,
+  20,
+  22,
+  22,
+  23,
+  24,
+  25
+ ],
+ "drawn": -1,
+ "actions": [],
+ "window": null,
+ "kongs": [],
+ "river": [
+  [
+   8,
+   7,
+   7,
+   9,
+   6,
+   6,
+   0,
+   3,
+   9,
+   11,
+   10,
+   15,
+   15,
+   13
+  ],
+  [
+   9,
+   9,
+   16,
+   18,
+   25,
+   17,
+   23,
+   18,
+   24,
+   15,
+   22,
+   3,
+   18,
+   21
+  ],
+  [
+   21,
+   24,
+   19,
+   25,
+   17,
+   21,
+   21,
+   26,
+   23,
+   8,
+   8,
+   3,
+   7,
+   14,
+   3,
+   20,
+   6
+  ],
+  [
+   24,
+   18,
+   22,
+   8,
+   17,
+   17,
+   7,
+   23
+  ]
+ ],
+ "last_discard": {
+  "seat": 1,
+  "tile": 21
+ },
+ "message": "张姐 打出 4万",
+ "messages": [
+  "张姐 打出 1万",
+  "三妹 打出 7条",
+  "你摸到 5筒",
+  "本局结束",
+  "你 打出 5筒",
+  "张姐 打出 4万"
+ ],
+ "settle": {
+  "delta": {
+   "0": -29,
+   "1": 3,
+   "2": 11,
+   "3": 15
+  },
+  "totals": [
+   -29,
+   3,
+   11,
+   15
+  ],
+  "liuju": true,
+  "next_dealer": 3,
+  "pigs": [
+   0
+  ],
+  "callers": {
+   "2": 2
+  },
+  "no_call": [
+   1
+  ],
+  "wins": [
+   {
+    "seat": 3,
+    "tile": 5,
+    "types": [
+     "大对子"
+    ],
+    "fan": 2,
+    "selfdraw": false,
+    "from": 0
+   }
+  ],
+  "rows": [
+   {
+    "seat": 0,
+    "nick": "你",
+    "delta": -29,
+    "desc": "花猪（缺门残留 9）",
+    "won": false,
+    "melds": [],
+    "hand": [
+     15,
+     16,
+     16,
+     16,
+     19,
+     20,
+     20,
+     20,
+     22,
+     22,
+     23,
+     24,
+     25
+    ],
+    "hand_count": 13,
+    "missing": 2
+   },
+   {
+    "seat": 1,
+    "nick": "张姐",
+    "delta": 3,
+    "desc": "未胡·未听",
+    "won": false,
+    "melds": [
+     {
+      "kind": "kong_direct",
+      "kind_cn": "杠",
+      "tile": 2,
+      "from": 0
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 26,
+      "from": 3
+     }
+    ],
+    "hand": [
+     0,
+     1,
+     4,
+     6,
+     19,
+     19,
+     25
+    ],
+    "hand_count": 7,
+    "missing": 1
+   },
+   {
+    "seat": 2,
+    "nick": "三妹",
+    "delta": 11,
+    "desc": "未胡·听2番",
+    "won": false,
+    "melds": [
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 1,
+      "from": 0
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 13,
+      "from": 0
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 10,
+      "from": 0
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 14,
+      "from": 1
+     }
+    ],
+    "hand": [
+     5
+    ],
+    "hand_count": 1,
+    "missing": 2
+   },
+   {
+    "seat": 3,
+    "nick": "老周",
+    "delta": 15,
+    "desc": "大对子 2番 点炮",
+    "won": true,
+    "melds": [
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 4,
+      "from": 0
+     },
+     {
+      "kind": "kong_add",
+      "kind_cn": "贴杠",
+      "tile": 12,
+      "from": 1
+     },
+     {
+      "kind": "pung",
+      "kind_cn": "碰",
+      "tile": 11,
+      "from": 0
+     }
+    ],
+    "hand": [
+     0,
+     0,
+     5,
+     5
+    ],
+    "hand_count": 4,
+    "missing": 2
+   }
+  ],
+  "ledger": [
+   {
+    "from": 0,
+    "to": 1,
+    "points": 2,
+    "kind": "kong",
+    "reason": "点杠"
+   },
+   {
+    "from": 0,
+    "to": 3,
+    "points": 1,
+    "kind": "kong",
+    "reason": "贴杠"
+   },
+   {
+    "from": 1,
+    "to": 3,
+    "points": 1,
+    "kind": "kong",
+    "reason": "贴杠"
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "points": 1,
+    "kind": "kong",
+    "reason": "贴杠"
+   },
+   {
+    "from": 0,
+    "to": 3,
+    "points": 4,
+    "kind": "win",
+    "reason": "点炮 · 大对子 2番"
+   },
+   {
+    "from": 0,
+    "to": 1,
+    "points": 8,
+    "kind": "pig",
+    "reason": "花猪赔付"
+   },
+   {
+    "from": 0,
+    "to": 2,
+    "points": 8,
+    "kind": "pig",
+    "reason": "花猪赔付"
+   },
+   {
+    "from": 0,
+    "to": 3,
+    "points": 8,
+    "kind": "pig",
+    "reason": "花猪赔付"
+   },
+   {
+    "from": 1,
+    "to": 2,
+    "points": 4,
+    "kind": "call",
+    "reason": "查叫 · 听2番"
+   },
+   {
+    "from": 1,
+    "to": 0,
+    "points": 2,
+    "kind": "kong_refund",
+    "reason": "未听 · 退杠分"
+   }
+  ]
+ }
+}

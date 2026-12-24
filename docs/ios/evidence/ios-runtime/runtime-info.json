@@ -1,0 +1,26 @@
+{
+  "executable" : "\/Users\/lixiaobai\/Library\/Developer\/CoreSimulator\/Devices\/1CB9415A-AB34-4B3B-A8A7-36910150C728\/data\/Containers\/Bundle\/Application\/847A5869-7F3B-46A2-BEE0-D5E4FDD3C7DB\/MJPilot.app\/MJPilot",
+  "extension_modules" : [
+    "_bisect",
+    "_bz2",
+    "_json",
+    "_lzma",
+    "_opcode",
+    "_random",
+    "_sha2",
+    "math",
+    "zlib"
+  ],
+  "filesystem_encoding" : "utf-8",
+  "mjpilot_version" : "0.7.0",
+  "path" : [
+    "\/Users\/lixiaobai\/Library\/Developer\/CoreSimulator\/Devices\/1CB9415A-AB34-4B3B-A8A7-36910150C728\/data\/Containers\/Bundle\/Application\/847A5869-7F3B-46A2-BEE0-D5E4FDD3C7DB\/MJPilot.app\/python\/lib\/python3.12",
+    "\/Users\/lixiaobai\/Library\/Developer\/CoreSimulator\/Devices\/1CB9415A-AB34-4B3B-A8A7-36910150C728\/data\/Containers\/Bundle\/Application\/847A5869-7F3B-46A2-BEE0-D5E4FDD3C7DB\/MJPilot.app\/python\/lib\/python3.12\/lib-dynload",
+    "\/Users\/lixiaobai\/Library\/Developer\/CoreSimulator\/Devices\/1CB9415A-AB34-4B3B-A8A7-36910150C728\/data\/Containers\/Bundle\/Application\/847A5869-7F3B-46A2-BEE0-D5E4FDD3C7DB\/MJPilot.app\/app"
+  ],
+  "prefix" : "\/Users\/lixiaobai\/Library\/Developer\/CoreSimulator\/Devices\/1CB9415A-AB34-4B3B-A8A7-36910150C728\/data\/Containers\/Bundle\/Application\/847A5869-7F3B-46A2-BEE0-D5E4FDD3C7DB\/MJPilot.app\/python",
+  "python_implementation" : "cpython",
+  "python_version" : "3.12.16",
+  "tmpdir" : "\/Users\/lixiaobai\/Library\/Developer\/CoreSimulator\/Devices\/1CB9415A-AB34-4B3B-A8A7-36910150C728\/data\/Containers\/Data\/Application\/DEC5A6AC-A79B-47B3-898B-A5BDFDE0F36C\/tmp",
+  "utf8_mode" : true
+}

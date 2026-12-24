@@ -1,0 +1,207 @@
+{
+ "ok": true,
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "version": "0.7.0",
+ "round": 1,
+ "dealer": 0,
+ "wall_left": 6,
+ "phase": "play",
+ "turn": 0,
+ "over": false,
+ "settled": false,
+ "ai_only": false,
+ "totals": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "players": [
+  {
+   "seat": 0,
+   "nick": "你",
+   "hand_count": 14,
+   "missing": 0,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 1,
+   "nick": "小陈",
+   "hand_count": 7,
+   "missing": 1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "kong_add",
+     "kind_cn": "贴杠",
+     "tile": 3,
+     "from": 2
+    },
+    {
+     "kind": "kong_add",
+     "kind_cn": "贴杠",
+     "tile": 26,
+     "from": 2
+    }
+   ],
+   "score": 0
+  },
+  {
+   "seat": 2,
+   "nick": "二娃",
+   "hand_count": 10,
+   "missing": 0,
+   "won": true,
+   "win_tile": 22,
+   "win_from": 3,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 11,
+     "from": 3
+    }
+   ],
+   "score": 0
+  },
+  {
+   "seat": 3,
+   "nick": "老李",
+   "hand_count": 10,
+   "missing": 1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [
+    {
+     "kind": "pung",
+     "kind_cn": "碰",
+     "tile": 8,
+     "from": 0
+    }
+   ],
+   "score": 0
+  }
+ ],
+ "me": {
+  "seat": 0,
+  "nick": "你",
+  "hand_count": 14,
+  "missing": 0,
+  "residue": 0,
+  "melds": [],
+  "suit_counts": [
+   0,
+   8,
+   6
+  ]
+ },
+ "hand": [
+  10,
+  10,
+  10,
+  10,
+  16,
+  16,
+  16,
+  18,
+  18,
+  19,
+  19,
+  24,
+  24
+ ],
+ "drawn": 16,
+ "actions": [
+  "discard",
+  "kong_an",
+  "win"
+ ],
+ "window": null,
+ "kongs": [
+  {
+   "kind": "kong_an",
+   "tile": 10
+  },
+  {
+   "kind": "kong_an",
+   "tile": 16
+  }
+ ],
+ "river": [
+  [
+   1,
+   9,
+   6,
+   17,
+   22,
+   23,
+   4,
+   7,
+   7,
+   14,
+   25
+  ],
+  [
+   15,
+   14,
+   17,
+   13,
+   0,
+   2,
+   1,
+   13,
+   1,
+   18,
+   6,
+   25,
+   21
+  ],
+  [
+   0,
+   0,
+   4,
+   9,
+   17,
+   19,
+   8,
+   7,
+   18,
+   23
+  ],
+  [
+   9,
+   15,
+   15,
+   12,
+   11,
+   13,
+   14,
+   2,
+   2,
+   7,
+   12,
+   0
+  ]
+ ],
+ "last_discard": {
+  "seat": 3,
+  "tile": 0
+ },
+ "message": "你摸到 8筒",
+ "messages": [
+  "老李 打出 4筒",
+  "你摸到 2筒",
+  "你 打出 8万",
+  "小陈 打出 4万",
+  "老李 打出 1条",
+  "你摸到 8筒"
+ ]
+}

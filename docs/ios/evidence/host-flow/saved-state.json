@@ -1,0 +1,55 @@
+{
+  "actions" : [
+    "discard"
+  ],
+  "dealer" : 2,
+  "drawn" : 8,
+  "hand" : [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    9,
+    14,
+    15,
+    17,
+    20,
+    22,
+    26
+  ],
+  "message" : "你摸到 9条",
+  "phase" : "play",
+  "players" : [
+    {
+      "nick" : "你",
+      "score" : 16,
+      "seat" : 0
+    },
+    {
+      "nick" : "小陈",
+      "score" : -3,
+      "seat" : 1
+    },
+    {
+      "nick" : "二娃",
+      "score" : -1,
+      "seat" : 2
+    },
+    {
+      "nick" : "老李",
+      "score" : -12,
+      "seat" : 3
+    }
+  ],
+  "round" : 2,
+  "savedAt" : "2026-12-24T10:07:44Z",
+  "totals" : [
+    16,
+    -3,
+    -1,
+    -12
+  ],
+  "window" : null
+}

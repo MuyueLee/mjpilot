@@ -1,0 +1,45 @@
+{
+  "schema": "mjpilot.jailbreak-package/v1",
+  "built_at": "2026-12-24 18:12:13 +0800",
+  "version": "0.7.0-ios.2",
+  "marketing_version": "0.7.0",
+  "build": "2",
+  "bundle_id": "com.mjpilot.ios",
+  "min_ios": "16.0",
+  "arch": "arm64",
+  "signing": "ad-hoc (codesign --sign -), no embedded.mobileprovision, no Team",
+  "source_app": "/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/DerivedData/Build/Products/Release-iphoneos/MJPilot.app",
+  "app_icon": "compiled Assets.car + AppIcon PNGs from Xcode Release build",
+  "app_byte_size": 20926901,
+  "artifacts": [
+    {
+      "name": "mjpilot-ios-0.7.0-ios.2-jailbreak.ipa",
+      "size": 6825706,
+      "sha256": "9b9d82f239446f7ad7b15650d9b5fe50d62df380478957a95e5601838115deab"
+    },
+    {
+      "name": "mjpilot-ios_0.7.0-ios.2_iphoneos-arm64_rootless.deb",
+      "size": 6434310,
+      "sha256": "c1a6eb83d5162a4fb2edf2915a9b508d41eafdd9ea87bc9c5e49324c7cf81a8a"
+    },
+    {
+      "name": "mjpilot-ios_0.7.0-ios.2_iphoneos-arm_rootful.deb",
+      "size": 6433148,
+      "sha256": "9a7a7337f8c437b647250e0001425970ae46fc0993905855702c99069f53cd9e"
+    }
+  ],
+  "deb_ar_members": {
+    "mjpilot-ios_0.7.0-ios.2_iphoneos-arm64_rootless.deb": [
+      "debian-binary",
+      "control.tar.gz",
+      "data.tar.gz"
+    ],
+    "mjpilot-ios_0.7.0-ios.2_iphoneos-arm_rootful.deb": [
+      "debian-binary",
+      "control.tar.gz",
+      "data.tar.gz"
+    ]
+  },
+  "verify": "verify_ios_app.py --slice device → RESULT=PASS（见 verify/device-verify.txt）",
+  "note": "面向 arm64、iOS >= 16.0 的越狱/侧载环境；未在越狱设备上实测。完整受信存档只在运行设备的沙盒中生成。"
+}

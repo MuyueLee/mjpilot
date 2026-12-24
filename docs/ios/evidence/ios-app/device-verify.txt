@@ -1,0 +1,42 @@
+MJPilot.app [device] verify: passed=36 failed=0 total=36 ok=True
+app=/Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app
+bundle=20.09 MB / 623 files
+
+PASS app_dir_exists  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app
+PASS executable_is_arm64_macho  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app/MJPilot: Mach-O 64-bit executable arm64
+PASS lc_build_version_platform  — platform=2 minos=16.0
+PASS lc_build_version_minos  — minos=16.0 (expected 16.0)
+PASS links_python_framework  — @rpath/Python.framework/Python (compatibility version 3.12.0, current version 3.12.0)
+PASS no_non_system_or_absolute_deps  — only system frameworks + @rpath Python
+PASS rpath_executable_path_frameworks  — ['/usr/lib/swift', '@executable_path/Frameworks']
+PASS rpath_no_absolute_build_path  — ['/usr/lib/swift', '@executable_path/Frameworks']
+PASS python_framework_present  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app/Frameworks/Python.framework/Python
+PASS python_framework_arm64  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app/Frameworks/Python.framework/Python: Mach-O universal binary with 1 architecture: [arm64:Mach-O 64-bit dynamically linked shared library arm64]
+PASS python_framework_bundle_id  — org.python.python
+PASS python_framework_version_3_12_10  — 3.12.10
+PASS _Py_symbols_all_resolved_by_bundled_framework  — 30 undefined _Py* symbols; missing=[]
+PASS embed_c_api_defined  — defined=16 undefined=[]
+PASS extension_framework_count  — 12 frameworks: ['_bisect.framework', '_bz2.framework', '_datetime.framework', '_json.framework', '_lzma.framework', '_opcode.framework', '_random.framework', '_sha2.framework', '_sqlite3.framework', '_uuid.framework', 'math.framework', 'zlib.framework']
+PASS extension_frameworks_and_fwork_origin_consistent  — 12/12
+PASS no_raw_so_left_in_dynload  — []
+PASS no_pycache_or_pyc  — pycache=0 pyc=0
+PASS stdlib_present_os_json_encodings  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app/python/lib/python3.12
+PASS stdlib_no_test_tkinter  — trimmed non-runtime dirs absent
+PASS app_mjpilot_package  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app/app
+PASS embed_dispatch_present  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app/app/mjpilot_embed_runtime.py
+PASS vectors_53_bundled  — 53 vector JSON files
+PASS tiles_28_bundled  — 28 PNGs
+PASS core_sources_identical_to_handoff  — 11 core files + vector schema byte-identical
+PASS plist_executable_MJPilot  — MJPilot
+PASS plist_bundle_id  — com.mjpilot.ios
+PASS plist_versions  — 0.7.0 (2)
+PASS plist_build_label  — 0.7.0-ios.2
+PASS plist_min_os_16  — 16.0
+PASS plist_supported_platform  — ['iPhoneOS']
+PASS plist_orientation_portrait  — ['UIInterfaceOrientationPortrait']
+PASS plist_dark_ui  — Dark
+PASS codesign_verify_deep_strict  — /Users/lixiaobai/AIWork/mjpilot/mjpilot-ios-handoff-v0.7.0/ios/Build/iOS/device/MJPilot.app: satisfies its Designated Requirement
+PASS codesign_is_adhoc_only_not_distribution  — ad-hoc; 真机/TestFlight/App Store 需用 Apple 证书重签全部嵌套 framework 与 App
+PASS bundle_file_count  — 623 files, 20.09 MB
+
+RESULT=PASS

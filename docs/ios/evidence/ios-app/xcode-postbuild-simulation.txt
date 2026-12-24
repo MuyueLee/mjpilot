@@ -1,0 +1,15 @@
+-- postbuild simulation summary --
+Post-build script 模拟（未经过 xcodebuild；在临时 .app 中注入与 Xcode 同名环境变量）
+device: EFFECTIVE_PLATFORM_NAME=-iphoneos
+  staged: Python.framework _bisect.framework _bz2.framework _datetime.framework _json.framework _lzma.framework _opcode.framework _random.framework _sha2.framework _sqlite3.framework _uuid.framework math.framework zlib.framework 
+  ext_frameworks=12 vectors=53 tiles=28
+simulator: EFFECTIVE_PLATFORM_NAME=-iphonesimulator
+  ext_frameworks=12 vectors=53 tiles=28
+fwork(device)=_bisect.cpython-312-iphoneos.fwork
+fwork(simulator)=_bisect.cpython-312-iphonesimulator.fwork
+RESULT=PASS（脚本可完成 stdlib/扩展框架/核心/向量/牌面铺设；Xcode 集成构建未实测）
+
+=== 后续实际 Xcode 构建（2026-12-24 15:13 后）===
+Debug / Release xcodebuild 均 BUILD SUCCEEDED；后置脚本实际运行。
+首次模拟器启动发现本脚本旧版漏装公共 stdlib（encodings），已修复为“公共 lib/python3.12 + slice sysconfigdata/lib-dynload”。
+修复后真实启动 selftest 53/53、真实触摸完整对局/冷恢复通过；详见 ../ios-runtime/ 与 ../../RUNTIME-VERIFICATION.md。

@@ -1,0 +1,112 @@
+{
+ "ok": true,
+ "contract_version": "mobile-view/v1",
+ "core_version": "0.7.0",
+ "version": "0.7.0",
+ "round": 1,
+ "dealer": 0,
+ "wall_left": 55,
+ "phase": "exchange",
+ "turn": 0,
+ "over": false,
+ "settled": false,
+ "ai_only": false,
+ "totals": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "players": [
+  {
+   "seat": 0,
+   "nick": "你",
+   "hand_count": 14,
+   "missing": -1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 1,
+   "nick": "何叔",
+   "hand_count": 13,
+   "missing": -1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 2,
+   "nick": "阿强",
+   "hand_count": 13,
+   "missing": -1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  },
+  {
+   "seat": 3,
+   "nick": "小陈",
+   "hand_count": 13,
+   "missing": -1,
+   "won": false,
+   "win_tile": -1,
+   "win_from": -1,
+   "melds": [],
+   "score": 0
+  }
+ ],
+ "me": {
+  "seat": 0,
+  "nick": "你",
+  "hand_count": 14,
+  "missing": -1,
+  "residue": 0,
+  "melds": [],
+  "suit_counts": [
+   4,
+   3,
+   7
+  ]
+ },
+ "hand": [
+  1,
+  2,
+  4,
+  7,
+  10,
+  12,
+  13,
+  20,
+  20,
+  23,
+  24,
+  25,
+  25,
+  26
+ ],
+ "drawn": -1,
+ "actions": [
+  "exchange"
+ ],
+ "window": null,
+ "kongs": [],
+ "river": [
+  [],
+  [],
+  [],
+  []
+ ],
+ "last_discard": null,
+ "message": "第 1 局开始",
+ "messages": [
+  "第 1 局开始"
+ ]
+}

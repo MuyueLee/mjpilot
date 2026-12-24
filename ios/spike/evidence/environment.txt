@@ -1,0 +1,47 @@
+## environment (captured 2026-12-24)
+host: Darwin 27.2.0 arm64 | macOS 27.2.1 (26B131)
+Xcode: 27.3 build 27C46
+swiftc: swift-driver version: 1.168.6 Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)
+clang: Apple clang version 21.0.0 (clang-2100.5.3.3)
+sdks: iPhoneOS27.3.sdk  / iPhoneSimulator27.3.sdk  / MacOSX27.3.sdk MacOSX27.sdk 
+
+## Xcode license / xcodebuild / xcrun / simctl (expected to fail with exit 69; NOT bypassed)
+$ /usr/bin/xcodebuild -version
+Xcode 27.3
+Build version 27C47
+exit=0
+
+$ /usr/bin/xcrun --find swiftc
+You have not agreed to the Xcode license agreements. Please run 'sudo xcodebuild -license' from within a Terminal window to review and agree to the Xcode and Apple SDKs license.
+exit=69
+
+$ /usr/bin/xcrun simctl list runtimes
+You have not agreed to the Xcode license agreements. Please run 'sudo xcodebuild -license' from within a Terminal window to review and agree to the Xcode and Apple SDKs license.
+exit=69
+
+## CoreSimulator / Simulator.app presence
+ls: /Applications/Xcode.app/Contents/Developer/Applications/Simulator.app: No such file or directory
+ls: /Library/Developer/CoreSimulator/Profiles/Runtimes/*: No such file or directory
+ls: /System/Library/PrivateFrameworks/CoreSimulator.framework: No such file or directory
+
+## codesigning identities
+     0 valid identities found
+
+## Python-Apple-support 3.12-b15 download hashes
+d501a2c298ad6b9f03b7352a98571b0cb3a54945f89cb49a3be00d1b891c36a8  Python-3.12-iOS-support.b15.tar.gz
+afe4baa0116d8e5c34850754f676c825372eef53641c7a8e2a4a54d8415997b4  Python-3.12-macOS-support.b15.tar.gz
+
+## direct toolchain used for builds
+@(#)PROGRAM:ld PROJECT:ld-27200
+## xcodebuild / xcrun details (observed 2026-12-24)
+$ /usr/bin/xcodebuild -version
+Xcode 27.3
+Build version 27C47
+exit=0
+
+$ /usr/bin/xcodebuild -showsdks
+You have not agreed to the Xcode license agreements. Please run 'sudo xcodebuild -license' from within a Terminal window to review and agree to the Xcode and Apple SDKs license.
+
+$ /usr/bin/xcrun --show-sdk-path
+You have not agreed to the Xcode license agreements. Please run 'sudo xcodebuild -license' from within a Terminal window to review and agree to the Xcode and Apple SDKs license.
+note: xcrun/simctl still exit 69; xcodebuild -version works on this machine without license prompt, but this gate does not use xcodebuild at all.

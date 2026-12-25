@@ -55,7 +55,7 @@ docker compose -f deploy/docker-compose.yml up -d
 - 预提交钩子：`bash tools/install-hooks.sh`；修改 `mjpilot/**/*.py` 时需要同步 `changelog.jsonl`。
 - 版本规则与已有标签见 [releases/RELEASES.md](../releases/RELEASES.md)。当前基线：
   - 核心/CLI：`0.7.0`，标签 `v0.7.0`；
-  - Android：`0.7.0-android.2`；
+  - Android：`0.7.0-android.3`；
   - iOS：`0.7.0-ios.2`，标签 `v0.7.0-ios.2`。
 - 发布归档位于 `releases/`；完整交接工作区归档不纳入 Git（GitHub 单文件 100MB 限制），可放在 GitHub Releases 或外部存储。
 - 发布脚本：`python3 tools/release.py --help`；本地标签/归档流程见 [README 的版本规则](../README.md#版本与发布)。

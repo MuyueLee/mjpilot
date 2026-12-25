@@ -59,6 +59,7 @@ public class GameView extends View {
         void onOnlineDisconnect();
         void onExchange(int[] tiles);
         void onToggleExchangeThree();
+        void onWinAcknowledged();
     }
 
     private static final int SCR_HOME = 0;
@@ -182,8 +183,7 @@ public class GameView extends View {
     private boolean passSent = true;
 
     // 胡牌播报：只做视觉提示，不加入声音或触感。
-    private static final long WIN_NOTICE_MS = 2400;
-    private static final long WIN_NOTICE_MULTI_MS = 2800;
+    private static final long WIN_NOTICE_MS = 5000;
     private static final long WIN_NOTICE_ENTER_MS = 160;
     private final ArrayDeque<WinNotice> winNoticeQueue = new ArrayDeque<>();
     private WinNotice winNotice;
@@ -238,7 +238,6 @@ public class GameView extends View {
         final int from;
         final boolean selfdraw;
         final String fromName;
-        long duration = WIN_NOTICE_MS;
 
         WinNotice(int tile, int from, boolean selfdraw, String fromName) {
             this.tile = tile;
@@ -260,6 +259,7 @@ public class GameView extends View {
     public void setExchangeThree(boolean on) { exchangeThree = on; invalidate(); }
     public boolean isHome() { return screen == SCR_HOME; }
     public boolean isSettled() { return settleShown; }
+    public boolean isWinBlocking() { return winNotice != null; }
     public boolean isManaged() { return managed; }
     public boolean isAiOnly() {
         return state != null && !settleShown && state.optBoolean("ai_only", false);
@@ -441,8 +441,6 @@ public class GameView extends View {
                     fresh.add(group);
                 }
                 group.names.add(name);
-                group.duration = group.names.size() > 1
-                        ? WIN_NOTICE_MULTI_MS : WIN_NOTICE_MS;
             }
         }
 
@@ -459,7 +457,7 @@ public class GameView extends View {
         winNotice = next;
         winNoticeStart = now;
         winNoticeUntil = now + (state != null && state.optBoolean("_preview_win_hold", false)
-                ? 10000 : next.duration);
+                ? 15000 : WIN_NOTICE_MS);
         if (isAttachedToWindow()) announceForAccessibility(winNoticeSpeech(next));
         postInvalidateOnAnimation();
     }
@@ -479,11 +477,16 @@ public class GameView extends View {
         winNotice = null;
         winNoticeStart = 0;
         winNoticeUntil = 0;
-        startNextWinNotice(now);
+        if (!winNoticeQueue.isEmpty()) {
+            startNextWinNotice(now);
+        } else if (listener != null) {
+            listener.onWinAcknowledged();
+        }
         invalidate();
     }
 
     public boolean handleBack() {
+        if (winNotice != null) return true;       // 胡牌确认必须先点“继续”
         if (screen == SCR_HOME) return false;
         if (screen == SCR_LOBBY) {
             if (listener != null) listener.onOnlineDisconnect();
@@ -2418,6 +2421,11 @@ public class GameView extends View {
                 ? Math.min(1f, elapsed / (float) WIN_NOTICE_ENTER_MS) : 1f;
         float dy = (1f - enter) * -14f;
 
+        // 胡牌确认期间冻结牌桌输入与本地 AI 定时器；只保留视觉提示。
+        fill.setShader(null);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(0x66000000);
+        c.drawRect(0, 0, Wpx, Hpx, fill);
         c.save();
         c.translate(0, px(dy));
         fillRRect(c, x, y, x + w, y + h, 14, 0xEE061F17);
@@ -2453,11 +2461,15 @@ public class GameView extends View {
                         : (n.names.size() == 3 ? "一炮三响" : "一炮多响");
                 sub += " · " + sounds;
             }
+            sub += " · 点击继续";
             text(10.5f, C_MUTED, false, false);
             drawTextL(c, fitText(sub, w - 54 - 20), x + 54, y + 45);
+        } else {
+            text(10.5f, C_MUTED, false, false);
+            drawTextL(c, "点击继续", x + 54, y + 45);
         }
 
-        // 点击播报条可提前关闭；不拦截牌桌操作。
+        // 点击播报条可提前继续；5 秒后自动继续。
         hits.add(new Hit(H_WIN_NOTICE, new RectF(x, y, x + w, y + h)));
         c.restore();
 
@@ -2731,15 +2743,18 @@ public class GameView extends View {
     // ------------------------------------------------------------ 输入
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
-        if (ev.getAction() == MotionEvent.ACTION_DOWN && winNotice != null) {
-            float bx = ev.getX() / U, by = ev.getY() / U;
-            for (int i = hits.size() - 1; i >= 0; i--) {
-                Hit h = hits.get(i);
-                if (h.type == H_WIN_NOTICE && h.r.contains(bx, by)) {
-                    advanceWinNotice(SystemClock.uptimeMillis());
-                    return true;
+        if (winNotice != null) {
+            if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+                float bx = ev.getX() / U, by = ev.getY() / U;
+                for (int i = hits.size() - 1; i >= 0; i--) {
+                    Hit h = hits.get(i);
+                    if (h.type == H_WIN_NOTICE && h.r.contains(bx, by)) {
+                        advanceWinNotice(SystemClock.uptimeMillis());
+                        return true;
+                    }
                 }
             }
+            return true;
         }
         if (settleShown && settleDetail) {
             int act = ev.getActionMasked();

@@ -2,7 +2,7 @@
 
 **川麻血战（四川麻将·血战到底）跨平台项目**：一套 Python 算法核心，驱动 CLI、Android 和 iOS 客户端；鸿蒙版本在计划中。
 
-> 仓库为 **公开仓库**。当前版本 **0.7.0**：Android `0.7.0-android.2`，iOS `0.7.0-ios.2`。
+> 仓库为 **公开仓库**。当前版本 **0.7.0**：Android `0.7.0-android.3`，iOS `0.7.0-ios.2`。
 > 历史版本见 [releases/RELEASES.md](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)，文档总索引见 [docs/README.md](docs/README.md)。
 
 ## 当前状态
@@ -10,7 +10,7 @@
 | 平台 | 版本 | 状态 |
 |---|---|---|
 | Python 核心 / CLI | `0.7.0` | 单机、联网、AI、存档、回放、打包；840 项 Python 测试基线 |
-| Android | `0.7.0-android.2` | Java 自绘 UI + Chaquopy CPython；单机 + 联网；见 [android/README.md](android/README.md) |
+| Android | `0.7.0-android.3` | Java 自绘 UI + Chaquopy CPython；单机 + 联网；见 [android/README.md](android/README.md) |
 | iOS | `0.7.0-ios.2` | SwiftUI + CPython 3.12 嵌入；单机完整流程、冷恢复、模拟器/真机验证、越狱侧载包；见 [ios/README.md](ios/README.md) |
 | 鸿蒙 | — | 未开始；环境与 Gate 见 [design/20-multiplatform-maintenance-plan.md](design/20-multiplatform-maintenance-plan.md) |
 

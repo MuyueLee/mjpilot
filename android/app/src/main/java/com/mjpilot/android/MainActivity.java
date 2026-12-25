@@ -57,6 +57,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     private final Runnable autoTick = new Runnable() {
         @Override public void run() {
             if (busy || view == null) return;
+            if (view.isWinBlocking()) return;            // 胡牌确认期间冻结电脑推进
             if (!view.isManaged() || view.isSettled() || view.isHome()) return;
             if (view.isAiOnly()) return;                 // 人类已胡：交给 aiTick 逐张推进
             onAutoStep();
@@ -66,6 +67,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     private final Runnable aiTick = new Runnable() {
         @Override public void run() {
             if (busy || view == null) return;
+            if (view.isWinBlocking()) return;            // 胡牌确认期间不推进剩余牌局
             if (onlineMode || view.isSettled() || view.isHome() || view.isLobby()) return;
             if (!view.isAiOnly()) return;
             busy = true;
@@ -288,6 +290,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override
     public void onAutoStep() {
         if (busy) return;
+        if (view != null && view.isWinBlocking()) return;
         if (gameLog != null) gameLog.log("AUTO_STEP", "");
         busy = true;
         bridge.call("auto_step", new BridgeClient.Callback() {
@@ -362,12 +365,19 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override
     public void onManagedChanged(boolean on) {
         uiHandler.removeCallbacks(autoTick);
-        if (on) uiHandler.postDelayed(autoTick, 260);
+        if (on && view != null && !view.isWinBlocking()) uiHandler.postDelayed(autoTick, 260);
+    }
+
+    @Override
+    public void onWinAcknowledged() {
+        scheduleAuto();
+        scheduleAi();
     }
 
     private void scheduleAuto() {
         uiHandler.removeCallbacks(autoTick);
         if (onlineMode) return;
+        if (view == null || view.isWinBlocking()) return;
         if (view.isManaged() && !view.isSettled() && !view.isHome() && !view.isLobby()
                 && !view.isAiOnly()) {
             uiHandler.postDelayed(autoTick, 420);
@@ -377,6 +387,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     private void scheduleAi() {
         uiHandler.removeCallbacks(aiTick);
         if (onlineMode || view == null) return;
+        if (view.isWinBlocking()) return;
         if (view.isAiOnly() && !view.isSettled()) {
             uiHandler.postDelayed(aiTick, 200);
         }

@@ -5,7 +5,7 @@
 
 ## v0.7.0 — 2026-12-23
 
-共 6 条。
+共 7 条。
 
 ### 新增（added）
 
@@ -28,6 +28,10 @@
   - 新增mjpilot/bridge（mobile-view/v1，contract_version/core_version）；android_bridge.py改为兼容shim；debug_preview移出生产bridge；Android debug selftest在APK内运行向量并实际走Table create/auto_step/state/save/load；向量作为Android assets随APK打包并复制到内部目录，无需外部推送。
   - 文件：`mjpilot/bridge/__init__.py`、`mjpilot/bridge/session.py`、`mjpilot/bridge/debug_preview.py`、`mjpilot/android_bridge.py`、`mjpilot/contract.py`、`android/sync_python.sh`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`
   - 测试：`mjpilot/tests/test_bridge_contract.py`、`mjpilot/tests/test_android_bridge.py`
+- `android/ui` `medium` Android 胡牌播报改为默认阻塞 5 秒，点击继续可提前恢复
+  - ① 实测发现 AI 连续推进时 2.4 秒非阻塞播报难看清；胡牌确认条改为默认阻塞：出现时全屏轻微压暗，冻结本地 AI 自动推进（托管 autoTick 与人类胡后 aiTick），牌桌输入与返回键被拦截；点击确认条立即继续，5 秒后自动继续。② 多条胡牌事件按队列逐条各冻结 5 秒，一炮多响仍合并为一条；重新开始/新局清空队列。③ 仍不含提示音、音频、振动或触感；联网模式界面会阻塞确认，但服务器推进需后续协议层冻结。④ Android 0.7.0-android.3（versionCode 21）；debug_preview('win') 用于验证阻塞确认条。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/build.gradle`、`android/README.md`、`design/22-win-announcement-ux.md`、`android/docs/screenshots/14-win-banner.png`、`README.md`、`docs/development.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
 
 ### 修复（fixed）
 

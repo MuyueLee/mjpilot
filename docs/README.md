@@ -48,4 +48,5 @@
 - [变更日志](../CHANGELOG.md)（由 [changelog.jsonl](../changelog.jsonl) 生成）
 - [iOS 发布复验](ios/RELEASE-VERIFICATION.md)
 - [GitHub 仓库与发布注意](development.md#github-仓库与发布注意)
+- [MJPilot 非商业许可协议](../LICENSE) / [商业许可模板](../COMMERCIAL-LICENSE.md)
 - 归档结构：`releases/v<版本>/` 放安装包/发布说明/校验；完整工作区大文件不进入 Git。

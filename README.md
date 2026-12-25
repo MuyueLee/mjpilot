@@ -92,6 +92,13 @@ python3 tools/changelog.py check                     # 版本/变更记录校验
 - 鸿蒙版本未开始。
 - Android/iOS 的 UI 细节和部分交互覆盖见各平台 README 与 `docs/ios/` 的「未验证/未做」清单。
 
-## 许可证与可见性
+## 许可证与商业授权
 
-本仓库为公开项目，目前未提供开源许可证；未授予除 GitHub 服务条款外的再分发或商用许可。如需开源许可，请由项目所有者补充 `LICENSE`。
+本项目采用自定义的 **[MJPilot 非商业许可协议 1.0](LICENSE)**（中文正式版；[English reference](LICENSE.en.md)）。这不是 OSI 开源许可证；项目公开可见，但**不是可自由商用的开源项目**。
+
+- **允许**：个人学习、娱乐、朋友间非收费游玩；个人非商业复制/修改；保留声明的非商业分享。
+- **禁止**：未经书面许可的出售、收费、广告、订阅、内购、打赏、商业部署、商业培训/咨询、商业分发、企业/组织经营活动使用等任何商业使用。
+- **商业授权**：必须事先取得权利人书面许可并签署商业许可协议，按约定支付许可费/收入分成；模板见 [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)。
+- **贡献**：提交代码/文档/素材即按 `LICENSE` 第 5 条授予权利人使用与商业许可所需权利；详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+> 商业许可、授权或侵权举报请通过 GitHub 联系：https://github.com/MuyueLee

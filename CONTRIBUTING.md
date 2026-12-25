@@ -1,6 +1,6 @@
 # 贡献说明
 
-本项目为公开项目；先读 [README](README.md)、[使用指南](docs/user-guide.md) 和 [开发指南](docs/development.md)。
+本项目为公开项目；先读 [README](README.md)、[使用指南](docs/user-guide.md)、[开发指南](docs/development.md) 和 [许可协议](LICENSE)。
 
 ## 改动流程
 
@@ -14,3 +14,11 @@
 ## 提交信息
 
 建议使用 `feat(scope): ...`、`fix(scope): ...`、`docs: ...`、`release: ...`。版本号/标签/归档流程见 [releases/RELEASES.md](releases/RELEASES.md)。
+
+
+## 许可与贡献
+
+- 项目采用 [MJPilot 非商业许可协议 1.0](LICENSE)；**禁止未经书面授权的商业使用**。
+- 提交 contribution 即表示同意 `LICENSE` 第 5 条：授予权利人全球、永久、免费、不可撤销、可再许可的使用与商业化权利，包括用于商业许可。
+- 如贡献包含第三方代码/素材，请在 PR 中注明来源和许可证；不接受无法确认权属的贡献。
+- 商业许可事宜见 [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)，通过 https://github.com/MuyueLee 联系权利人。

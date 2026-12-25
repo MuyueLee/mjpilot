@@ -37,3 +37,8 @@ android/dist/
 
 # 由 sync_python.sh 从 tests/vectors 生成的 Android 资产
 android/app/src/main/assets/vectors/
+
+# 本地交接/临时文件（不进入 GitHub）
+handoff/
+tmp/
+work2/

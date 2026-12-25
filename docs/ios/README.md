@@ -27,4 +27,4 @@
 - `evidence/ios-release-0.7.0-ios.2/`：`.2` 发布复验（构建、UI Test、越狱包校验）
 - `evidence/ios-app/`、`evidence/screenshots/`、`evidence/host-flow*/`：静态核验、设计对照图、主机流程
 
-> 证据文件包含本机路径、Apple Team/证书信息、设备 UDID 等；仓库保持 Private，公开前需脱敏。
+> 证据文件包含本机路径、Apple Team/证书信息、设备 UDID 等；仓库为公开仓库，这些内容也公开可见；请勿再提交凭据，如需隐藏历史信息需重写历史并脱敏。

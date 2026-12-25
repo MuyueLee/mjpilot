@@ -2,7 +2,7 @@
 
 **川麻血战（四川麻将·血战到底）跨平台项目**：一套 Python 算法核心，驱动 CLI、Android 和 iOS 客户端；鸿蒙版本在计划中。
 
-> 仓库为 **Private 私有项目**。当前版本 **0.7.0**：Android `0.7.0-android.1`，iOS `0.7.0-ios.2`。
+> 仓库为 **公开仓库**。当前版本 **0.7.0**：Android `0.7.0-android.1`，iOS `0.7.0-ios.2`。
 > 历史版本见 [releases/RELEASES.md](releases/RELEASES.md)，变更见 [CHANGELOG.md](CHANGELOG.md)，文档总索引见 [docs/README.md](docs/README.md)。
 
 ## 当前状态
@@ -61,7 +61,7 @@ tools/            向量导出、fuzz、标定、changelog、发布工具
 |---|---|
 | [docs/README.md](docs/README.md) | 文档总索引与阅读顺序 |
 | [docs/user-guide.md](docs/user-guide.md) | CLI/规则/电脑玩家/联网使用说明 |
-| [docs/development.md](docs/development.md) | 环境、测试、打包、部署、changelog 与 GitHub 私有仓库注意 |
+| [docs/development.md](docs/development.md) | 环境、测试、打包、部署、changelog 与 GitHub 仓库/发布注意 |
 | [docs/ios/README.md](docs/ios/README.md) | iOS Gate、状态矩阵、模拟器/真机/发布验证 |
 | [design/README.md](design/README.md) | 设计文档索引 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 分支、测试、向量与变更记录流程 |
@@ -83,7 +83,7 @@ python3 tools/changelog.py check                     # 版本/变更记录校验
 
 - `v0.7.0`（核心/CLI/Android 可靠性版）与 `v0.7.0-ios.2`（iOS 版）为当前标签；历史版本见 [releases/RELEASES.md](releases/RELEASES.md)。
 - 版本归档位于 `releases/v<版本>/`；GitHub 单文件限制 100MB，完整 iOS 交接工作区 zip 不纳入 Git，源文件与安装包已在本仓库，超大附件应使用 GitHub Releases。
-- 仓库包含内部主机地址、本机路径、Apple Team/证书信息与测试证据；保持 Private，公开发布前需脱敏。当前扫描未发现真实私钥/API Key。
+- 仓库公开可见；文档与 iOS 验证证据包含内部主机地址、本机路径、Apple Team/证书信息。请勿再向仓库提交凭据；如需隐藏这些历史信息，需重写历史并脱敏。当前扫描未发现真实私钥/API Key。
 
 ## 已知限制
 
@@ -94,4 +94,4 @@ python3 tools/changelog.py check                     # 版本/变更记录校验
 
 ## 许可证与可见性
 
-本仓库为私有项目，目前未提供开源许可证。需经项目所有者授权方可访问、复制或分发；对外发布前请确认可见性、脱敏与许可证策略。
+本仓库为公开项目，目前未提供开源许可证；未授予除 GitHub 服务条款外的再分发或商用许可。如需开源许可，请由项目所有者补充 `LICENSE`。

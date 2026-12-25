@@ -1,6 +1,6 @@
 # 文档索引
 
-> 私有仓库。文档与 `docs/ios/evidence/` 含内部主机地址、个人电脑路径、Apple Team/证书信息和测试截图；保持私有，公开发布前先脱敏。
+> 公开仓库。文档与 `docs/ios/evidence/` 含内部主机地址、个人电脑路径、Apple Team/证书信息和测试截图；请勿再提交凭据，如需隐藏历史信息需重写历史并脱敏。
 
 ## 从哪里开始
 
@@ -8,7 +8,7 @@
 |---|---|
 | [根 README](../README.md) | 项目概览、当前版本、快速开始、仓库结构 |
 | [CLI 使用指南](user-guide.md) | CLI 命令、键位、电脑玩家、规则要点、Windows、日志与结算细节 |
-| [开发、测试与发布](development.md) | 环境、测试、向量、打包、部署、changelog、GitHub 私有仓库注意 |
+| [开发、测试与发布](development.md) | 环境、测试、向量、打包、部署、changelog、GitHub 仓库与发布注意 |
 | [贡献说明](../CONTRIBUTING.md) | 分支、测试、向量和变更记录流程 |
 | [设计文档索引](../design/README.md) | 规则/架构/协议/AI/Android/iOS 设计 |
 
@@ -47,5 +47,5 @@
 - [版本存档](../releases/RELEASES.md)
 - [变更日志](../CHANGELOG.md)（由 [changelog.jsonl](../changelog.jsonl) 生成）
 - [iOS 发布复验](ios/RELEASE-VERIFICATION.md)
-- [GitHub 私有仓库注意](development.md#github-私有仓库注意)
+- [GitHub 仓库与发布注意](development.md#github-仓库与发布注意)
 - 归档结构：`releases/v<版本>/` 放安装包/发布说明/校验；完整工作区大文件不进入 Git。

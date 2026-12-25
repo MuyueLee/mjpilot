@@ -1,6 +1,6 @@
 # 贡献说明
 
-本项目为私有项目；先读 [README](README.md)、[使用指南](docs/user-guide.md) 和 [开发指南](docs/development.md)。
+本项目为公开项目；先读 [README](README.md)、[使用指南](docs/user-guide.md) 和 [开发指南](docs/development.md)。
 
 ## 改动流程
 

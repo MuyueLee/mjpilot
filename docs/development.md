@@ -74,12 +74,12 @@ python3 -m unittest mjpilot.tests.test_acceptance -v
 
 覆盖 A1–A5：规则内核、单机 CLI、联网、持久化、打包。详细说明见 [docs/acceptance-report.md](acceptance-report.md)（历史验收记录，时间与版本以文件内为准）。
 
-## GitHub 私有仓库注意
+## GitHub 仓库与发布注意
 
-- 本仓库包含内部地址、个人电脑路径、Apple Team/证书信息以及测试证据；保持 Private，公开发布前需脱敏。当前扫描未发现私钥/API Key 等真实凭据。
+- 仓库公开可见，包含内部地址、个人电脑路径、Apple Team/证书信息以及测试证据；请勿再提交凭据。当前扫描未发现私钥/API Key 等真实凭据；如需隐藏历史信息需重写历史并脱敏。
 - GitHub 拒绝单文件超过 100MB 的对象；完整交接 zip（约 149MB）不进入 Git，源代码/文档/安装包已在本仓库。发布大文件使用 GitHub Releases「Attach binaries」。
 - `handoff/`、`.toolchain/`、`dist/`、`ios/Build/`、Android 构建目录、本地数据库与用户状态文件均不提交（见 [.gitignore](../.gitignore) 与 [ios/.gitignore](../ios/.gitignore)）。
-- 当前仓库未配置 remote；首次推送前确认目标 GitHub 仓库为 Private，并检查 `git status` 与 tags。
+- 当前仓库的远端为 Public；推送前检查 `git status`、tags 与可见性。
 
 ### 首次推送检查
 
@@ -94,7 +94,7 @@ git ls-files -z | xargs -0 -I{} sh -c 'test -f "{}" && stat -c "%s %n" "{}"' | s
 git rev-list --objects --all | git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' | awk '$1=="blob" && $3>100000000 {print}'
 ```
 
-推送示例（确认仓库为 Private 后自行替换 owner/name）：
+推送示例（当前远端：`https://github.com/MuyueLee/mjpilot`）：
 
 ```bash
 git remote add origin git@github.com:<owner>/mjpilot.git

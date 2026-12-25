@@ -22,7 +22,28 @@ from pathlib import Path
 
 HANDOFF = Path(__file__).resolve().parents[2]
 TOOLCHAIN = HANDOFF / ".toolchain"
-XCODE = Path("/Applications/Xcode.app/Contents/Developer")
+
+
+def _developer_root() -> Path:
+    """与 ios/spike/scripts/env.sh 同序解析：DEVELOPER → XCODE → xcode-select → 默认路径。"""
+    dev = os.environ.get("DEVELOPER")
+    if dev and (Path(dev) / "Toolchains/XcodeDefault.xctoolchain/usr/bin/otool").is_file():
+        return Path(dev)
+    xcode = os.environ.get("XCODE")
+    if xcode:
+        cand = Path(xcode) / "Contents/Developer"
+        if (cand / "Toolchains/XcodeDefault.xctoolchain/usr/bin/otool").is_file():
+            return cand
+    try:
+        out = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        out = ""
+    if out and (Path(out) / "Toolchains/XcodeDefault.xctoolchain/usr/bin/otool").is_file():
+        return Path(out)
+    return Path("/Applications/Xcode.app/Contents/Developer")
+
+
+XCODE = _developer_root()
 TC = XCODE / "Toolchains/XcodeDefault.xctoolchain/usr/bin"
 OTOOL = str(TC / "otool")
 NM = str(TC / "nm")

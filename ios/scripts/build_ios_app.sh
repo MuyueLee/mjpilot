@@ -66,16 +66,21 @@ build_one() {
   echo "--- [4/5] Info.plist + tiles" | tee -a "${log}"
   cp "${APP_SRC}/Resources/Info.plist" "${app}/Info.plist"
   # Xcode 通常会把下面这些平台字段注入 Info.plist；直接 toolchain 构建时手动补齐，便于模拟器/设备识别。
-  local platform_name dtsdk
+  local platform_name dtsdk sdk_ver
   if [ "${kind}" = "device" ]; then
-    platform_name="iPhoneOS"; dtsdk="iphoneos27.3"
+    platform_name="iPhoneOS"
   else
-    platform_name="iPhoneSimulator"; dtsdk="iphonesimulator27.3"
+    platform_name="iPhoneSimulator"
   fi
+  # 从实际 -sdk 路径取版本（iPhoneOS27.3.sdk → 27.3），避免与 runner 的 SDK 版本不一致。
+  sdk_ver="$(basename "${sdk}" .sdk)"
+  sdk_ver="${sdk_ver#iPhoneOS}"
+  sdk_ver="${sdk_ver#iPhoneSimulator}"
+  dtsdk="$(printf '%s' "${platform_name}" | tr '[:upper:]' '[:lower:]')${sdk_ver}"
   /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms array" -c "Add :CFBundleSupportedPlatforms:0 string ${platform_name}" "${app}/Info.plist"
   /usr/libexec/PlistBuddy -c "Add :DTPlatformName string ${platform_name}" "${app}/Info.plist"
   /usr/libexec/PlistBuddy -c "Add :DTSDKName string ${dtsdk}" "${app}/Info.plist"
-  /usr/libexec/PlistBuddy -c "Add :DTPlatformVersion string 27.3" "${app}/Info.plist"
+  /usr/libexec/PlistBuddy -c "Add :DTPlatformVersion string ${sdk_ver}" "${app}/Info.plist"
   # 扩展框架的 bundle id 跟随 App 前缀（Python.framework 保持 org.python.python）。
   for pl in "${app}"/Frameworks/*.framework/Info.plist; do
     local bid

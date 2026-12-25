@@ -42,3 +42,13 @@ android/app/src/main/assets/vectors/
 handoff/
 tmp/
 work2/
+
+# 发行包二进制改由 GitHub Releases / Actions Artifact 托管（仓库只留 MANIFEST/SHA256SUMS/说明）
+releases/**/*.tar.gz
+releases/**/*.zip
+releases/**/*.ipa
+releases/**/*.deb
+releases/**/*.apk
+ios/Jailbreak/*.ipa
+ios/Jailbreak/*.deb
+.tmp-npm-cache/

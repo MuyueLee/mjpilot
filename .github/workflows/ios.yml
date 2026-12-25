@@ -1,0 +1,140 @@
+name: iOS Build
+
+# runner：GitHub 托管 macOS arm64（macos-26 + Xcode 27）。
+# 公开仓库免费；私有仓库按 macOS 计费倍率扣额度。
+# 本地 Linux/macOS 也能跑同样的脚本；CI 只是换一台 macOS 机器执行。
+on:
+  push:
+    tags:
+      - 'v*-ios*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'iOS 版本号（如 0.7.0-ios.3）；留空则生成 CI 构建号'
+        required: false
+        default: ''
+      ui_tests:
+        description: '是否额外运行模拟器 XCUITest（约 2–5 分钟）'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # tag push 时需要创建 GitHub Release
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          xcrun --sdk iphoneos --show-sdk-path
+          swiftc --version | head -1
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            v="${GITHUB_REF_NAME#v}"
+          elif [ -n "${{ inputs.version }}" ]; then
+            v="${{ inputs.version }}"
+          else
+            v="0.7.0-ci.$(date -u +%Y%m%d%H%M)"
+          fi
+          if ! printf '%s' "$v" | grep -Eq '^[0-9]+(\.[0-9]+)+([.-][A-Za-z0-9.-]+)?$'; then
+            echo "invalid version: $v" >&2
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "resolved version: $v"
+
+      - name: Cache Python-Apple-support
+        uses: actions/cache@v4
+        with:
+          path: |
+            .toolchain/downloads
+            .toolchain/dist
+          key: ios-pas-3.12-b15-${{ runner.os }}-${{ runner.arch }}
+          restore-keys: |
+            ios-pas-3.12-b15-${{ runner.os }}-
+
+      - name: Bootstrap Python runtime + resources
+        run: bash ios/scripts/bootstrap.sh
+
+      - name: Build device Release with xcodebuild
+        run: |
+          xcodebuild -project ios/MJPilot.xcodeproj -scheme MJPilot \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/Build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Verify device app
+        run: |
+          APP="$PWD/ios/Build/DerivedData/Build/Products/Release-iphoneos/MJPilot.app"
+          test -d "$APP"
+          python3 ios/scripts/verify_ios_app.py --slice device --app "$APP"
+
+      - name: Build simulator app (direct swiftc)
+        run: bash ios/scripts/build_ios_app.sh simulator
+
+      - name: Verify simulator app
+        run: python3 ios/scripts/verify_ios_app.py --slice simulator --app "$PWD/ios/Build/iOS/simulator/MJPilot.app"
+
+      - name: Package IPA + deb
+        run: |
+          python3 ios/scripts/package_jailbreak.py \
+            --app "$PWD/ios/Build/DerivedData/Build/Products/Release-iphoneos/MJPilot.app" \
+            --version "${{ steps.ver.outputs.version }}"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ steps.ver.outputs.version }}
+          path: ios/Jailbreak/
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (tag push only)
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          overwrite_files: true
+          files: |
+            ios/Jailbreak/*.ipa
+            ios/Jailbreak/*.deb
+            ios/Jailbreak/SHA256SUMS
+            ios/Jailbreak/manifest.json
+
+      - name: Simulator UI tests (dispatch only)
+        if: github.event_name == 'workflow_dispatch' && inputs.ui_tests == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          udid="$(python3 - <<'PY'
+          import json, subprocess
+          data = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          for runtime, devices in data.get("devices", {}).items():
+              if ".iOS-" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("name", "").startswith("iPhone"):
+                      print(d["udid"])
+                      raise SystemExit(0)
+          raise SystemExit("no available iPhone simulator")
+          PY
+          )"
+          echo "simulator udid: ${udid}"
+          xcodebuild -project ios/MJPilot.xcodeproj -scheme MJPilot \
+            -destination "platform=iOS Simulator,id=${udid}" \
+            -derivedDataPath ios/Build/DerivedData \
+            test

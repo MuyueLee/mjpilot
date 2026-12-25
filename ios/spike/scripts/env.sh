@@ -8,8 +8,29 @@ export HANDOFF_ROOT="$(cd "${SPIKE_DIR}/../.." && pwd)"
 export TOOLCHAIN="${TOOLCHAIN:-${HANDOFF_ROOT}/.toolchain}"
 export BUILD="${BUILD:-${TOOLCHAIN}/build}"
 export EVIDENCE="${EVIDENCE:-${SPIKE_DIR}/evidence}"
-export XCODE="${XCODE:-/Applications/Xcode.app}"
-export DEVELOPER="${XCODE}/Contents/Developer"
+# Xcode 解析顺序：XCODE 环境变量 → xcode-select 选中的完整 Xcode → 默认安装路径。
+# 不写死 SDK 小版本：GitHub Actions 的 xcode-27 runner 与本地 Xcode 27.x 的 SDK 小版本可能不同。
+if [ -n "${XCODE:-}" ]; then
+  export XCODE
+  export DEVELOPER="${XCODE}/Contents/Developer"
+else
+  _mjpilot_dev="$(xcode-select -p 2>/dev/null || true)"
+  case "${_mjpilot_dev}" in
+    */Contents/Developer)
+      export DEVELOPER="${_mjpilot_dev}"
+      export XCODE="${_mjpilot_dev%/Contents/Developer}"
+      ;;
+    *)
+      export XCODE="/Applications/Xcode.app"
+      export DEVELOPER="${XCODE}/Contents/Developer"
+      ;;
+  esac
+  unset _mjpilot_dev
+fi
+if [ ! -x "${DEVELOPER}/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc" ]; then
+  echo "ERROR: 找不到完整的 Xcode toolchain（DEVELOPER=${DEVELOPER}）。装 Xcode 或设 XCODE=/Applications/Xcode_NN.app" >&2
+  exit 1
+fi
 export TC="${DEVELOPER}/Toolchains/XcodeDefault.xctoolchain/usr/bin"
 export CC="${TC}/clang"
 export SWIFTC="${TC}/swiftc"
@@ -29,10 +50,22 @@ if [ -z "${PYTHON:-}" ]; then
 fi
 export PYTHON="${PYTHON:?需要 Python 3.10+（可用 PYTHON=/path/to/python3 覆盖）}"
 
-# 已实测的 Xcode 27.3 SDK（如需其它版本可覆盖环境变量）
-export MACOS_SDK="${MACOS_SDK:-${DEVELOPER}/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk}"
-export IPHONEOS_SDK="${IPHONEOS_SDK:-${DEVELOPER}/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.3.sdk}"
-export IPHONESIM_SDK="${IPHONESIM_SDK:-${DEVELOPER}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk}"
+# SDK 选型：显式环境变量 → 该 Xcode 自带的最新 SDK（按版本号排序取最大）。
+# 本地实测基准为 Xcode 27.3 / iPhoneOS 27.3，但 CI runner 的 SDK 小版本跟随其镜像，不保证一致。
+_mjpilot_pick_sdk() {
+  ls -d "${DEVELOPER}/Platforms/$1.platform/Developer/SDKs/$1"*.sdk 2>/dev/null | sort -V | tail -1
+}
+export MACOS_SDK="${MACOS_SDK:-$(_mjpilot_pick_sdk MacOSX)}"
+export IPHONEOS_SDK="${IPHONEOS_SDK:-$(_mjpilot_pick_sdk iPhoneOS)}"
+export IPHONESIM_SDK="${IPHONESIM_SDK:-$(_mjpilot_pick_sdk iPhoneSimulator)}"
+unset -f _mjpilot_pick_sdk
+for _mjpilot_sdk in "${MACOS_SDK}" "${IPHONEOS_SDK}" "${IPHONESIM_SDK}"; do
+  if [ -z "${_mjpilot_sdk}" ] || [ ! -d "${_mjpilot_sdk}" ]; then
+    echo "ERROR: 缺少 iOS/macOS SDK（MACOS_SDK=${MACOS_SDK} IPHONEOS_SDK=${IPHONEOS_SDK} IPHONESIM_SDK=${IPHONESIM_SDK}）" >&2
+    exit 1
+  fi
+done
+unset _mjpilot_sdk
 export IOS_MIN="${IOS_MIN:-13.0}"
 
 # Python-Apple-support 3.12-b15 解压位置（见 .toolchain/downloads/SHA256SUMS.download.txt）

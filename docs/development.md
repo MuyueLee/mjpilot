@@ -20,7 +20,7 @@ python3 -m mjpilot vectors
 python3 tools/fuzz_games.py --count 1000 --seed 9000
 ```
 
-- 2026-12 的构建机基线：Python 侧 **838 tests**；部分 `test_package` 用例没有 `dist/` 构建产物时会跳过。先运行 `bash deploy/build_packages.sh` 可补齐测试输入。
+- 2026-12 的构建机基线：Python 侧 **840 tests**；部分 `test_package` 用例没有 `dist/` 构建产物时会跳过。先运行 `bash deploy/build_packages.sh` 可补齐测试输入。
 - 契约向量共 **53** 条（50 局完整动作 + 3 条规则），实现位于 [mjpilot/contract.py](../mjpilot/contract.py)，数据位于 [tests/vectors/](../tests/vectors/)。
 - 跨平台只依赖 Python 核心；Android 通过 Chaquopy、iOS 通过 CPython 3.12 嵌入，均不应复制规则/计分/AI。
 
@@ -55,7 +55,7 @@ docker compose -f deploy/docker-compose.yml up -d
 - 预提交钩子：`bash tools/install-hooks.sh`；修改 `mjpilot/**/*.py` 时需要同步 `changelog.jsonl`。
 - 版本规则与已有标签见 [releases/RELEASES.md](../releases/RELEASES.md)。当前基线：
   - 核心/CLI：`0.7.0`，标签 `v0.7.0`；
-  - Android：`0.7.0-android.1`；
+  - Android：`0.7.0-android.2`；
   - iOS：`0.7.0-ios.2`，标签 `v0.7.0-ios.2`。
 - 发布归档位于 `releases/`；完整交接工作区归档不纳入 Git（GitHub 单文件 100MB 限制），可放在 GitHub Releases 或外部存储。
 - 发布脚本：`python3 tools/release.py --help`；本地标签/归档流程见 [README 的版本规则](../README.md#版本与发布)。

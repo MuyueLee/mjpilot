@@ -25,6 +25,10 @@
 |---|---|---|---|
 | ![lobby](docs/screenshots/07-online-lobby.png) | ![room](docs/screenshots/08-online-room.png) | ![online](docs/screenshots/09-online-table.png) | ![online-settle](docs/screenshots/10-online-settle.png) |
 
+| 胡牌播报（一炮双响） | 自摸机会 |
+|---|---|
+| ![win-banner](docs/screenshots/14-win-banner.png) | ![selfwin](docs/screenshots/15-selfwin.png) |
+
 ## 1 架构
 
 ```
@@ -73,6 +77,7 @@ android/
 | 调试日志 | 应用专属外部目录 logs/mjpilot-game.log；每天首次打开/恢复或跨天首条日志时整体覆盖，当天追加；不显示界面入口，详见 docs/debug-game-log.md |
 | 牌面素材 | mjpilot-tiles-v1：27 张象牙白数牌（条/筒/万各 1–9）+ 深绿金纹牌背；1620×720 图集 / 180×240 单格；实拍矢量化重绘，来源说明见 docs/tiles-v1-README.md |
 | 响应窗口 | 别人打出可碰/杠/胡的牌时弹出「胡 / 碰 / 杠 / 过」按钮，8 秒倒计时，超时自动过 |
+| 胡牌播报 | 其他玩家自摸/点炮时顶部弹出静默播报（2.4 秒、可点按关闭、支持一炮多响合并），并显示放炮者；座位徽章持续显示「已胡·自摸」/「已胡·点炮」。自己的胡牌按钮区分「胡·自摸」与「胡·点炮」。不加入声音、振动或触感。 |
 | 自摸/杠 | 自己回合出现「胡」「杠」按钮；多种杠时弹出选牌面板 |
 | 托管 | 右上角开关；开启后由内置代理自动帮你打，关闭恢复手动 |
 | 结算 | 弹出结算面板：名次、本局得失、累计分、胡牌番型/花猪/听牌番数、下一局庄家 |
@@ -95,7 +100,7 @@ android/
 
 ```bash
 cd android
-./build.sh release        # 产物：dist/mjpilot-android-0.7.0-android.1-release.apk
+./build.sh release        # 产物：dist/mjpilot-android-0.7.0-android.2-release.apk
 ./build.sh                # debug 包
 ```
 
@@ -129,7 +134,7 @@ adb shell am start -n com.mjpilot.android/.MainActivity --ez preview true
 
 实测结果（2026-12-17）：首页 →「开始游戏」→ 定缺 → 出牌（点选再点打出）→ 电脑依次行牌 →
 托管打完整局 → 流局查叫结算 →「再来一局」进入第 2 局且庄家轮换到胡牌者、累计分保留；
-`--ez preview true` 验证了碰/杠/胡/过按钮与点击回调。
+`--ez preview true` 验证了碰/杠/胡/过按钮与点击回调；`--es pkind win` 会先载入 table 基线再注入一炮双响，验证胡牌播报；`--es pkind selfwin` 验证「胡·自摸」按钮。
 
 ## 5 自测
 
@@ -153,7 +158,7 @@ python3 -m unittest discover -s mjpilot/tests -t .
 - **联网结算不显示下一局庄家**：联网每局由服务端新建对局（默认东家起手），不按单机的
   轮庄规则；累计分是客户端会话内自己累加的。
 - **没有音效/语音**。
-- **无动画过渡**：出牌/结算都是直接重绘。
+- **动画有限**：出牌/结算直接重绘；胡牌播报有滑入效果，自己的胡牌按钮有轻微呼吸描边。
 - **牌桌为竖屏**，未做横屏与平板适配。
 - 状态栏高度按系统处理，极小屏（<400dp 宽）可能显得拥挤。
 - 托管与人类用同一套 AI（`RuleAI`），不会比对手更强。

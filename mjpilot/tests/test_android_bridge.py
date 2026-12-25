@@ -165,6 +165,28 @@ class TestAndroidBridge(unittest.TestCase):
             self.assertIn('from', m)
         self.assertEqual(s['me']['melds'][0]['from'], 1)
 
+    def test_debug_preview_win_announce(self):
+        """胡牌播报预览：两家同一张弃牌点炮，供一炮双响界面验收。"""
+        from mjpilot.android_bridge import debug_preview
+
+        s = json.loads(debug_preview('win'))
+        self.assertFalse(s['settled'])
+        self.assertIsNone(s['window'])
+        self.assertEqual(s['players'][1]['win_from'], 0)
+        self.assertEqual(s['players'][2]['win_from'], 0)
+        self.assertEqual(s['players'][1]['win_tile'], s['players'][2]['win_tile'])
+        self.assertTrue(s['players'][1]['won'])
+        self.assertTrue(s['players'][2]['won'])
+
+    def test_debug_preview_selfwin(self):
+        """自己可自摸预览：动作包含 win 与 discard。"""
+        from mjpilot.android_bridge import debug_preview
+
+        s = json.loads(debug_preview('selfwin'))
+        self.assertEqual(s['actions'], ['win', 'discard'])
+        self.assertIsNone(s['window'])
+        self.assertEqual(s['turn'], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

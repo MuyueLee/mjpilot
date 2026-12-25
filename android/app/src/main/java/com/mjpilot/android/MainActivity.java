@@ -104,10 +104,14 @@ public class MainActivity extends Activity implements GameView.Listener {
         if (previewMode) {
             String pkind = getIntent().getStringExtra("pkind");
             if (pkind == null || pkind.isEmpty()) pkind = "window";
-            bridge.call("debug_preview", new BridgeClient.Callback() {
-                @Override public void onState(JSONObject st) { done(st); }
-                @Override public void onError(String msg) { failed(msg); }
-            }, pkind);
+            if ("win".equals(pkind)) {
+                // 先用普通牌桌建立“已胡”基线，再注入一炮双响，验证播报/队列。
+                loadPreview("table", new Runnable() {
+                    @Override public void run() { loadPreview("win", null); }
+                });
+            } else {
+                loadPreview(pkind, null);
+            }
         }
         if (BuildConfig.DEBUG && getIntent().getBooleanExtra("selftest", false)) {
             String vectorsDir = getIntent().getStringExtra("vectors_dir");
@@ -134,6 +138,16 @@ public class MainActivity extends Activity implements GameView.Listener {
                 }
             }, vd);
         }
+    }
+
+    private void loadPreview(String kind, final Runnable after) {
+        bridge.call("debug_preview", new BridgeClient.Callback() {
+            @Override public void onState(JSONObject st) {
+                done(st);
+                if (after != null) uiHandler.postDelayed(after, 3000);
+            }
+            @Override public void onError(String msg) { failed(msg); }
+        }, kind);
     }
 
     /** 把 APK assets 里的契约向量复制到内部可读目录（debug selftest 用）。 */

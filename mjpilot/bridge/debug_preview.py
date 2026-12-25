@@ -155,4 +155,24 @@ def debug_preview(kind: str = 'window') -> str:
         d['me']['hand_count'] = 10
         for p in d['players']:
             p['hand_count'] = 10
+    if kind == 'win':
+        # 胡牌播报预览：先载入 table 建立基线，再用本状态模拟“你放炮、何叔/三妹一炮双响”
+        d['_preview_win_hold'] = True
+        d['phase'] = 'play'
+        d['turn'] = 2
+        d['actions'] = []
+        d['window'] = None
+        d['last_discard'] = None
+        d['message'] = ''
+        for seat in (1, 2):
+            d['players'][seat]['won'] = True
+            d['players'][seat]['win_tile'] = 13
+            d['players'][seat]['win_from'] = 0
+    if kind == 'selfwin':
+        # 自己可自摸预览：显示「可以自摸！」与「胡·自摸」按钮
+        d['phase'] = 'play'
+        d['turn'] = 0
+        d['actions'] = ['win', 'discard']
+        d['window'] = None
+        d['message'] = '可以自摸！'
     return _json(d)

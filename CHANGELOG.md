@@ -5,7 +5,7 @@
 
 ## v0.7.0 — 2026-12-23
 
-共 5 条。
+共 6 条。
 
 ### 新增（added）
 
@@ -13,6 +13,10 @@
   - tests/vectors包含50条完整牌局动作向量（含杠上炮、流局、花猪、换三张等）与3条计分规则向量；runner支持game/rule、schema校验、零匹配失败、逐条容错；CLI新增mjpilot vectors；Android debug通过同一runner；tools/fuzz_games.py完成1000局不变量检查。
   - 文件：`tests/vectors/README.md`、`tests/vectors/schema.json`、`tests/run_vectors.py`、`mjpilot/contract.py`、`mjpilot/tests/test_vectors.py`、`mjpilot/tests/test_fuzz_smoke.py`、`tools/export_vectors.py`、`tools/fuzz_games.py`、`mjpilot/cli/app.py`
   - 测试：`mjpilot/tests/test_vectors.py`、`mjpilot/tests/test_fuzz_smoke.py`
+- `android/ui` `medium` Android 胡牌播报：其他玩家自摸/点炮提示与自身胡牌按钮区分
+  - ① 其他玩家胡牌后顶部静默播报 2.4 秒（一炮多响 2.8 秒），显示胡牌者、胡牌张、自摸/点炮、放炮者；自己放炮显示「你放炮」；多条事件排队，点击可提前关闭，首次进入/重连不重播历史。② 一炮多响按同一放炮者与胡牌张合并，显示「一炮双响/三响」。③ 胡牌者座位徽章持续显示「已胡·自摸」/「已胡·点炮」；结算摘要顶部增加本局胡牌摘要。④ 自己的响应窗口按钮改为「胡·点炮」，自摸回合改为「胡·自摸」，状态行显示「可以胡（点炮）」或「可以自摸！」；按钮加宽并带轻微金色呼吸描边。⑤ 不添加任何提示音、音频、振动或触感；不改变规则/计分/AI/桥接协议。⑥ Android 0.7.0-android.2（versionCode 20）；debug_preview 新增 win/selfwin 预览与对应测试。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/build.gradle`、`mjpilot/bridge/debug_preview.py`、`mjpilot/tests/test_android_bridge.py`、`design/22-win-announcement-ux.md`、`design/README.md`、`android/README.md`、`README.md`、`docs/development.md`
+  - 测试：`mjpilot/tests/test_android_bridge.py`
 
 ### 变更（changed）
 

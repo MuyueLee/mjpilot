@@ -27,4 +27,5 @@
 | [19-tile-asset-spec.md](19-tile-asset-spec.md) | 安卓牌面素材替换规格 |
 | [20-multiplatform-maintenance-plan.md](20-multiplatform-maintenance-plan.md) | 多端维护与 Android/CLI 可靠性计划（0.6.2 → 0.7.0）；含 Phase 2 记录 |
 | [21-ios-ux-spec.md](21-ios-ux-spec.md) | iOS 原生界面与交互规格（对齐 Android 0.7.0） |
+| [22-win-announcement-ux.md](22-win-announcement-ux.md) | Android/iOS 胡牌播报设计（静默版，无提示音/触感） |
 | [proto/](proto/) | 内核原型代码 |

@@ -14,12 +14,14 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.View;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -91,6 +93,7 @@ public class GameView extends View {
     private static final int H_EXCHANGE_OK = 26;
     private static final int H_SETTLE_TABLE = 27;
     private static final int H_SETTLE_RETURN = 28;
+    private static final int H_WIN_NOTICE = 29;
 
     private static final String[] SUIT_CN = {"条", "筒", "万"};
     private static final String[] SEAT_CN = {"东", "南", "西", "北"};
@@ -178,6 +181,17 @@ public class GameView extends View {
     private int windowLeft = 0;
     private boolean passSent = true;
 
+    // 胡牌播报：只做视觉提示，不加入声音或触感。
+    private static final long WIN_NOTICE_MS = 2400;
+    private static final long WIN_NOTICE_MULTI_MS = 2800;
+    private static final long WIN_NOTICE_ENTER_MS = 160;
+    private final ArrayDeque<WinNotice> winNoticeQueue = new ArrayDeque<>();
+    private WinNotice winNotice;
+    private long winNoticeStart = 0;
+    private long winNoticeUntil = 0;
+    private int winRound = -1;
+    private final boolean[] winSeen = new boolean[4];
+
     // 底部布局（设计坐标）
     private float handTop, meldTop, actionTop, actionBottom, statusY, matBottom;
     private float matTop = 240f;
@@ -215,6 +229,23 @@ public class GameView extends View {
         int points;          // 正数
         String otherName;
         String reason;
+    }
+
+    /** 一次胡牌播报；同一张弃牌的一炮多响合并在一个对象里。 */
+    private static class WinNotice {
+        final List<String> names = new ArrayList<>();
+        final int tile;
+        final int from;
+        final boolean selfdraw;
+        final String fromName;
+        long duration = WIN_NOTICE_MS;
+
+        WinNotice(int tile, int from, boolean selfdraw, String fromName) {
+            this.tile = tile;
+            this.from = from;
+            this.selfdraw = selfdraw;
+            this.fromName = fromName == null ? "" : fromName;
+        }
     }
 
     public GameView(Context ctx) {
@@ -258,6 +289,7 @@ public class GameView extends View {
         online = true;
         screen = SCR_LOBBY;
         state = null;
+        resetWinAnnouncements();
         selected = -1;
         kongChooser = false;
         exchangeOverlay = false;
@@ -281,6 +313,7 @@ public class GameView extends View {
     }
 
     public void setState(JSONObject st) {
+        JSONObject prevState = state;
         boolean onlineNew = st.optBoolean("online", false);
         String sig = handSignature(st);
         boolean keep = onlineNew && sig.equals(handSig);
@@ -319,12 +352,14 @@ public class GameView extends View {
             windowLeft = 0;
         }
         if (settleShown) managed = false;
+        updateWinAnnouncements(st, prevState);
         invalidate();
     }
 
     public void goHome() {
         screen = SCR_HOME;
         state = null;
+        resetWinAnnouncements();
         lobby = null;
         online = false;
         managed = false;
@@ -339,6 +374,113 @@ public class GameView extends View {
         settleKey = "";
         invalidate();
         if (listener != null) listener.onManagedChanged(false);
+    }
+
+    private void resetWinAnnouncements() {
+        winNoticeQueue.clear();
+        winNotice = null;
+        winNoticeStart = 0;
+        winNoticeUntil = 0;
+        winRound = -1;
+        for (int i = 0; i < winSeen.length; i++) winSeen[i] = false;
+    }
+
+    private String nameOfSeat(int seat) {
+        if (seat == 0) return "你";
+        if (seat < 0 || seat > 3) return "?";
+        JSONObject p = player(seat);
+        String nick = p.optString("nick", "");
+        return nick.isEmpty() ? SEAT_CN[seat % 4] : nick;
+    }
+
+    /**
+     * 检测其他玩家（以及自己）的新胡牌事件。
+     *
+     * 首次进入牌桌/重连时只建立胜者基线，不重播历史；换局时清空并重新检测。
+     * win_from < 0 为自摸，否则为该座位放炮。
+     */
+    private void updateWinAnnouncements(JSONObject st, JSONObject prevState) {
+        if (st == null) return;
+        int round = st.optInt("round", 1);
+        boolean firstState = prevState == null;
+        boolean newRound = round != winRound;
+        if (firstState || newRound) {
+            winNoticeQueue.clear();
+            winNotice = null;
+            winNoticeStart = 0;
+            winNoticeUntil = 0;
+            for (int i = 0; i < winSeen.length; i++) winSeen[i] = false;
+            winRound = round;
+        }
+
+        List<WinNotice> fresh = new ArrayList<>();
+        JSONArray players = st.optJSONArray("players");
+        if (players != null) {
+            for (int seat = 0; seat < 4 && seat < players.length(); seat++) {
+                JSONObject p = players.optJSONObject(seat);
+                if (p == null || !p.optBoolean("won", false) || winSeen[seat]) continue;
+                winSeen[seat] = true;
+                if (firstState) continue;              // 不重播进入牌桌前的历史胡牌
+
+                int from = p.optInt("win_from", -1);
+                boolean selfdraw = from < 0;
+                int tile = p.optInt("win_tile", -1);
+                String name = nameOfSeat(seat);
+                WinNotice group = null;
+                if (!selfdraw) {
+                    for (WinNotice n : fresh) {
+                        if (!n.selfdraw && n.from == from && n.tile == tile) {
+                            group = n;
+                            break;
+                        }
+                    }
+                }
+                if (group == null) {
+                    group = new WinNotice(tile, from, selfdraw,
+                            selfdraw ? "" : nameOfSeat(from));
+                    fresh.add(group);
+                }
+                group.names.add(name);
+                group.duration = group.names.size() > 1
+                        ? WIN_NOTICE_MULTI_MS : WIN_NOTICE_MS;
+            }
+        }
+
+        for (WinNotice n : fresh) winNoticeQueue.addLast(n);
+        if (!fresh.isEmpty() || winNotice == null) {
+            startNextWinNotice(SystemClock.uptimeMillis());
+        }
+    }
+
+    private void startNextWinNotice(long now) {
+        if (winNotice != null) return;
+        WinNotice next = winNoticeQueue.pollFirst();
+        if (next == null) return;
+        winNotice = next;
+        winNoticeStart = now;
+        winNoticeUntil = now + (state != null && state.optBoolean("_preview_win_hold", false)
+                ? 10000 : next.duration);
+        if (isAttachedToWindow()) announceForAccessibility(winNoticeSpeech(next));
+        postInvalidateOnAnimation();
+    }
+
+    private String winNoticeSpeech(WinNotice n) {
+        StringBuilder sb = new StringBuilder(namesText(n.names));
+        sb.append(n.selfdraw ? "自摸" : "点炮胡").append(tileName(n.tile));
+        if (!n.selfdraw) sb.append("，").append(n.fromName).append("放炮");
+        if (n.names.size() > 1) {
+            sb.append("，一炮").append(n.names.size() == 2 ? "双响"
+                    : (n.names.size() == 3 ? "三响" : "多响"));
+        }
+        return sb.toString();
+    }
+
+    private void advanceWinNotice(long now) {
+        winNotice = null;
+        winNoticeStart = 0;
+        winNoticeUntil = 0;
+        startNextWinNotice(now);
+        invalidate();
     }
 
     public boolean handleBack() {
@@ -536,6 +678,9 @@ public class GameView extends View {
             }
             postInvalidateDelayed(200);
         }
+        if (!settled && !window && actions.contains("win") && animationsEnabled()) {
+            postInvalidateDelayed(140);             // 自摸按钮的轻微呼吸动效
+        }
 
         if (exchangeOverlay) drawExchangeOverlay(c);
         else if (missOverlay) drawMissOverlay(c);
@@ -548,6 +693,7 @@ public class GameView extends View {
 
         drawBusy(c);
         drawFlash(c);
+        drawWinNotice(c);
     }
 
     private List<String> actionsList() {
@@ -688,16 +834,16 @@ public class GameView extends View {
         drawTextC(c, s, cx, cy);
     }
 
-    private void drawMissingBadge(Canvas c, float cx, float cy, int missing, boolean won) {
-        drawMissingBadge(c, cx, cy, missing, won, 9.5f);
-    }
-
     private void drawMissingBadge(Canvas c, float cx, float cy, int missing, boolean won,
+                                  int winFrom,
                                   float size) {
         String s;
         int bg, fg;
         if (won) {
-            s = "已胡"; bg = 0xCC1F6B46; fg = 0xFFFFE8A3;
+            boolean selfdraw = winFrom < 0;
+            s = "已胡·" + (selfdraw ? "自摸" : "点炮");
+            bg = selfdraw ? 0xCC1F6B46 : 0xCC8A3E1F;
+            fg = 0xFFFFE8A3;
         } else if (missing >= 0) {
             s = "缺" + SUIT_CN[missing]; bg = 0xCC1D4265; fg = 0xFFCBE6FF;
         } else {
@@ -745,7 +891,7 @@ public class GameView extends View {
             cx = 24f + 13.5f + 6f + hw;
             cy = statusY;
         }
-        drawMissingBadge(c, cx, cy, missing, won, size);
+        drawMissingBadge(c, cx, cy, missing, won, pl.optInt("win_from", -1), size);
     }
 
     /** 当前“刚出”牌是谁打的；最新弃牌被取走后 last_discard 为空，不亮。 */
@@ -1345,6 +1491,7 @@ public class GameView extends View {
         drawSeatBadge(c, 0, player(0));
 
         // 中央提示 / 轮次状态
+        boolean canWin = actions.contains("win");
         String msg;
         if (settled && settleTableView) {
             msg = "终局牌桌 · 可复盘";
@@ -1353,7 +1500,10 @@ public class GameView extends View {
         } else if (win != null) {
             String from = win.optInt("from", -1) >= 0 && win.optInt("from", -1) < 4
                     ? player(win.optInt("from", 0)).optString("nick", "?") : "?";
-            msg = from + " 打出 " + tileName(win.optInt("tile", 0)) + " · 可以碰/杠/胡";
+            msg = from + " 打出 " + tileName(win.optInt("tile", 0))
+                    + (canWin ? " · 可以胡（点炮）" : " · 可以碰/杠");
+        } else if (canWin) {
+            msg = "可以自摸！";
         } else if (actions.contains("discard")) {
             msg = "轮到你出牌";
         } else if (actions.contains("miss")) {
@@ -1364,7 +1514,7 @@ public class GameView extends View {
             msg = "等待其他玩家…";
         }
         text(11.5f, 0xFFFFE9B8, true, false);
-        msg = fitText(msg, 170);
+        msg = fitText(msg, 210);
         drawTextC(c, msg, 240, statusY);
 
         if (!settled) {
@@ -1474,17 +1624,21 @@ public class GameView extends View {
             if (actions.contains("kong_direct")) opts.add("kong_direct");
             if (actions.contains("pung")) opts.add("pung");
             if (actions.contains("pass")) opts.add("pass");
-            float bw = 62, bh = 38, gap = 10;
-            float total = opts.size() * bw + (opts.size() - 1) * gap;
+            float bw = 62, winBw = 78, bh = 38, gap = 10;
+            float total = 0;
+            for (String k : opts) total += "win".equals(k) ? winBw : bw;
+            total += Math.max(0, opts.size() - 1) * gap;
             float x = 200 - total / 2f;
             for (String k : opts) {
-                drawButton(c, x, actionTop, x + bw, actionTop + bh, labelFor(k), k);
+                float w = "win".equals(k) ? winBw : bw;
+                drawButton(c, x, actionTop, x + w, actionTop + bh,
+                        "win".equals(k) ? "胡·点炮" : labelFor(k), k);
                 if (!kongChooser && !missOverlay) {
-                    Hit h = new Hit(H_ACTION, new RectF(x, actionTop, x + bw, actionTop + bh));
+                    Hit h = new Hit(H_ACTION, new RectF(x, actionTop, x + w, actionTop + bh));
                     h.kind = k;
                     hits.add(h);
                 }
-                x += bw + gap;
+                x += w + gap;
             }
             return;
         }
@@ -1493,18 +1647,21 @@ public class GameView extends View {
         if (actions.contains("win")) opts.add("win");
         if (actions.contains("kong_an") || actions.contains("kong_add")) opts.add("__kong__");
         if (opts.isEmpty()) return;
-        float bw = 62, bh = 38, gap = 10;
-        float total = opts.size() * bw + (opts.size() - 1) * gap;
+        float bw = 62, winBw = 78, bh = 38, gap = 10;
+        float total = 0;
+        for (String k : opts) total += "win".equals(k) ? winBw : bw;
+        total += Math.max(0, opts.size() - 1) * gap;
         float x = 200 - total / 2f;
         for (String k : opts) {
-            drawButton(c, x, actionTop, x + bw, actionTop + bh,
-                    "__kong__".equals(k) ? "杠" : "胡", k);
+            float w = "win".equals(k) ? winBw : bw;
+            drawButton(c, x, actionTop, x + w, actionTop + bh,
+                    "__kong__".equals(k) ? "杠" : "胡·自摸", k);
             if (!kongChooser && !missOverlay) {
-                Hit h = new Hit(H_ACTION, new RectF(x, actionTop, x + bw, actionTop + bh));
+                Hit h = new Hit(H_ACTION, new RectF(x, actionTop, x + w, actionTop + bh));
                 h.kind = k;
                 hits.add(h);
             }
-            x += bw + gap;
+            x += w + gap;
         }
     }
 
@@ -1532,11 +1689,17 @@ public class GameView extends View {
         fill.setStyle(Paint.Style.FILL);
         rrect(c, l, t, r, b, 10, fill);
         fill.setShader(null);
+        if ("win".equals(kind)) {
+            float pulse = animationsEnabled()
+                    ? (float) (0.5 + 0.5 * Math.sin(SystemClock.uptimeMillis() / 220.0)) : 0.5f;
+            int glow = Color.argb((int) (45 + 55 * pulse), 255, 215, 120);
+            strokeRRect(c, l - 2.2f, t - 2.2f, r + 2.2f, b + 2.2f, 12, glow, 3.2f);
+        }
         strokeRRect(c, l, t, r, b, 10, border, 1.6f);
         // 高光
         fill.setColor(0x22FFFFFF);
         rrect(c, l + 3, t + 2, r - 3, t + 10, 6, fill);
-        text(17f, 0xFFFFFFFF, true, false);
+        text(label.indexOf('·') >= 0 ? 13.5f : 17f, 0xFFFFFFFF, true, false);
         drawTextC(c, label, (l + r) / 2f, (t + b) / 2f);
     }
 
@@ -1837,6 +2000,25 @@ public class GameView extends View {
         return SEAT_CN[seat % 4];
     }
 
+    private String winSummary(JSONArray wins, JSONArray rows) {
+        StringBuilder sb = new StringBuilder("本局胡牌：");
+        for (int i = 0; i < wins.length(); i++) {
+            JSONObject w = wins.optJSONObject(i);
+            if (w == null) continue;
+            if (sb.length() > "本局胡牌：".length()) sb.append("；");
+            int seat = w.optInt("seat", -1);
+            boolean selfdraw = w.optBoolean("selfdraw", false);
+            sb.append(seatLabel(seat, rows, 0))
+                    .append(selfdraw ? " 自摸 " : " 点炮胡 ")
+                    .append(tileName(w.optInt("tile", -1)));
+            if (!selfdraw) {
+                int from = w.optInt("from", -1);
+                if (from >= 0) sb.append("（").append(seatLabel(from, rows, 0)).append("放炮）");
+            }
+        }
+        return sb.toString();
+    }
+
     /** 按座位汇总得分往来（合并同对方同原因的多笔），供详情页使用。 */
     private List<DetailEntry> seatEntries(JSONObject settle, int seat, JSONArray rows, int mySeat) {
         List<DetailEntry> out = new ArrayList<>();
@@ -1958,6 +2140,12 @@ public class GameView extends View {
         drawTextC(c, fitText(sub0, 300), 200, top + 58);
 
         JSONArray rowsArr = settle.optJSONArray("rows");
+        JSONArray wins = settle.optJSONArray("wins");
+        boolean hasWins = wins != null && wins.length() > 0;
+        if (hasWins) {
+            text(9.5f, C_GOLD, false, false);
+            drawTextC(c, fitText(winSummary(wins, rowsArr), 340), 200, top + 74);
+        }
         List<JSONObject> rows = new ArrayList<>();
         if (rowsArr != null) {
             for (int i = 0; i < rowsArr.length(); i++) {
@@ -1971,8 +2159,7 @@ public class GameView extends View {
             }
         });
         JSONArray tots = settle.optJSONArray("totals");
-        JSONArray wins = settle.optJSONArray("wins");
-        float rowsTop = top + 74;
+        float rowsTop = top + (hasWins ? 96 : 74);
         float rowsBottom = bottom - 148;
         float rowH = (rowsBottom - rowsTop) / Math.max(1, rows.size());
         for (int i = 0; i < rows.size(); i++) {
@@ -2214,6 +2401,87 @@ public class GameView extends View {
         postInvalidateDelayed(350);
     }
 
+    /** 顶部胡牌播报：只做视觉提示，不使用声音或触感。 */
+    private void drawWinNotice(Canvas c) {
+        long now = SystemClock.uptimeMillis();
+        if (winNotice == null) startNextWinNotice(now);
+        if (winNotice == null) return;
+        if (now >= winNoticeUntil) {
+            advanceWinNotice(now);
+            if (winNotice == null) return;
+        }
+
+        WinNotice n = winNotice;
+        float x = 20, y = 38, w = 360, h = 64;
+        float elapsed = Math.max(0, now - winNoticeStart);
+        float enter = animationsEnabled()
+                ? Math.min(1f, elapsed / (float) WIN_NOTICE_ENTER_MS) : 1f;
+        float dy = (1f - enter) * -14f;
+
+        c.save();
+        c.translate(0, px(dy));
+        fillRRect(c, x, y, x + w, y + h, 14, 0xEE061F17);
+        strokeRRect(c, x, y, x + w, y + h, 14, C_GOLD, 1.5f);
+
+        // 左侧红色「胡」印章
+        fillRRect(c, x + 10, y + 14, x + 44, y + 48, 8, 0xFFC5433A);
+        strokeRRect(c, x + 10, y + 14, x + 44, y + 48, 8, 0xFFFFD98A, 1.2f);
+        text(18f, 0xFFFFF4D8, true, true);
+        drawTextC(c, "胡", x + 27, y + 31);
+
+        // 右上角：自摸 / 点炮
+        String tag = n.selfdraw ? "自摸" : "点炮";
+        int tagBg = n.selfdraw ? 0xFF1F8A5B : 0xFFB5532A;
+        text(10.5f, 0xFFFFFFFF, true, false);
+        float tagW = textP.measureText(tag) / U + 14;
+        float tagRight = x + w - 10;
+        float tagLeft = tagRight - tagW;
+        fillRRect(c, tagLeft, y + 10, tagRight, y + 27, 8, tagBg);
+        drawTextC(c, tag, (tagLeft + tagRight) / 2f, y + 18.5f);
+
+        String title = namesText(n.names) + " "
+                + (n.selfdraw ? "自摸" : "点炮胡") + " " + tileName(n.tile);
+        float titleMax = Math.max(80, w - 54 - 10 - tagW - 8);
+        text(14f, 0xFFFFF4D8, true, false);
+        drawTextL(c, fitText(title, titleMax), x + 54,
+                n.selfdraw ? y + 32 : y + 23);
+
+        if (!n.selfdraw) {
+            String sub = n.fromName + " 放炮";
+            if (n.names.size() > 1) {
+                String sounds = n.names.size() == 2 ? "一炮双响"
+                        : (n.names.size() == 3 ? "一炮三响" : "一炮多响");
+                sub += " · " + sounds;
+            }
+            text(10.5f, C_MUTED, false, false);
+            drawTextL(c, fitText(sub, w - 54 - 20), x + 54, y + 45);
+        }
+
+        // 点击播报条可提前关闭；不拦截牌桌操作。
+        hits.add(new Hit(H_WIN_NOTICE, new RectF(x, y, x + w, y + h)));
+        c.restore();
+
+        if (now + 80 < winNoticeUntil) postInvalidateDelayed(100);
+    }
+
+    private boolean animationsEnabled() {
+        try {
+            return Settings.Global.getFloat(getContext().getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f;
+        } catch (Exception ignored) {
+            return true;
+        }
+    }
+
+    private String namesText(List<String> names) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) sb.append("、");
+            sb.append(names.get(i));
+        }
+        return sb.toString();
+    }
+
 
     // ------------------------------------------------------------ 联网大厅 / 房间
     private void drawLobby(Canvas c) {
@@ -2447,7 +2715,7 @@ public class GameView extends View {
                 0x66E8C477, H_RULES, C_GOLD);
 
         text(9f, 0x99CFE0D4, false, false);
-        drawTextC(c, "v0.6.2-android · 牌面素材 v1 / 界面自绘", 200, DH - 18);
+        drawTextC(c, "v" + BuildConfig.VERSION_NAME + " · 牌面素材 v1 / 界面自绘", 200, DH - 18);
         text(9f, 0x99CFE0D4, false, false);
         drawTextC(c, "一桌三人不变 · 下一局按胡牌顺序轮庄", 200, DH - 36);
     }
@@ -2463,6 +2731,16 @@ public class GameView extends View {
     // ------------------------------------------------------------ 输入
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        if (ev.getAction() == MotionEvent.ACTION_DOWN && winNotice != null) {
+            float bx = ev.getX() / U, by = ev.getY() / U;
+            for (int i = hits.size() - 1; i >= 0; i--) {
+                Hit h = hits.get(i);
+                if (h.type == H_WIN_NOTICE && h.r.contains(bx, by)) {
+                    advanceWinNotice(SystemClock.uptimeMillis());
+                    return true;
+                }
+            }
+        }
         if (settleShown && settleDetail) {
             int act = ev.getActionMasked();
             if (act == MotionEvent.ACTION_DOWN) {

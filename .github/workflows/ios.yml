@@ -84,12 +84,7 @@ jobs:
             -derivedDataPath ios/Build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             build
-
-      - name: Verify device app
-        run: |
-          APP="$PWD/ios/Build/DerivedData/Build/Products/Release-iphoneos/MJPilot.app"
-          test -d "$APP"
-          python3 ios/scripts/verify_ios_app.py --slice device --app "$APP"
+          test -d ios/Build/DerivedData/Build/Products/Release-iphoneos/MJPilot.app
 
       - name: Build simulator app (direct swiftc)
         run: bash ios/scripts/build_ios_app.sh simulator

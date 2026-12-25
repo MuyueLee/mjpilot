@@ -66,9 +66,10 @@ bash ios/scripts/bootstrap.sh          # 可重复运行；缓存 .toolchain，s
 `.github/workflows/ios.yml`：runner 为 `xcode-27`（GitHub 托管 macOS arm64 + Xcode 27）。
 
 - **tag 推送**（`v*-ios*`，如 `v0.7.0-ios.3`）：自动构建 device Release（`xcodebuild`，含 Assets.car）、静态核验、打包 IPA/deb，并创建 GitHub Release 上传 `*.ipa` / `*.deb` / `SHA256SUMS` / `manifest.json`。
+- **main 分支推送**（改动命中 iOS、核心、向量或牌面路径时）：自动跑构建与核验并上传 Artifacts，不创建 Release。
 - **手动触发**（Actions → iOS Build → Run workflow）：可填版本号；勾选 `ui_tests` 会追加模拟器 XCUITest（约 2–5 分钟）。产物在该次运行的 Artifacts 里。
 - SDK 解析不再写死小版本：`ios/spike/scripts/env.sh` 依次取 `XCODE` → `xcode-select -p` → `/Applications/Xcode.app`，并从所选 Xcode 中按版本排序取最新 SDK；Info.plist 的 `DTSDKName`/`DTPlatformVersion` 也从实际 SDK 派生。
-- 产物二进制不再进 git（`.gitignore` 忽略 `releases/**` 与 `ios/Jailbreak/` 下的 ipa/deb/tar.gz/zip）；历史归档仍在 GitHub Releases。仓库内只保留 `MANIFEST.md` / `SHA256SUMS` / `manifest.json`。
+- 产物二进制不再进 git（`.gitignore` 忽略 `releases/**` 与 `ios/Jailbreak/` 下的 ipa/deb/tar.gz/zip），历史归档也已从 git 历史移除；本地磁盘保留副本，历史 GitHub Release 资产需另行上传。仓库内只保留 `MANIFEST.md` / `SHA256SUMS` / `manifest.json`。
 - 真机签名 / TestFlight / App Store 仍需 Apple Developer Program 证书与人工审核，CI 只产出 ad-hoc 侧载包。
 
 ### A. Xcode 打开（推荐给有许可的 Mac）

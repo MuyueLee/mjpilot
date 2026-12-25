@@ -5,6 +5,13 @@ name: iOS Build
 # 本地 Linux/macOS 也能跑同样的脚本；CI 只是换一台 macOS 机器执行。
 on:
   push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios.yml'
+      - 'ios/**'
+      - 'mjpilot/**'
+      - 'tests/vectors/**'
+      - 'assets/tiles-v1/**'
     tags:
       - 'v*-ios*'
   workflow_dispatch:

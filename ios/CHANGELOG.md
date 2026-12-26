@@ -3,6 +3,16 @@
 > 原交接包的 `changelog.jsonl` / `CHANGELOG.md` / `VERSION.md` 属于 0.7.0 封板快照，保持逐字节不变
 > （`SHA256SUMS` 360/360 OK）。iOS 侧新增内容记录在本文件与 `docs/ios/HANDOFF-REPORT.md`。
 
+## 0.7.0-ios.4 — 2026-12-26（单机对手设置）
+
+**基线**：mjpilot `0.7.0` / `mobile-view/v1`，核心零改动；合入 `feat/solo-opponents-quotes`（`83deafc`）。
+
+### 变更
+
+- 单机对手设置：`HomeView` 新增「对手设置」面板（最多 4 字名字、9 个头像表情），写入 Application Support 的 `opponents.json`；`PlayerInfo.avatar` 与 `TableRenderer` 支持头像绘制；新开桌生效，续局保留。
+- iOS 版本号 `0.7.0-ios.4`（build 4）；`Info.plist`、`AppInfo`、工程配置、校验与打包脚本同步。
+- 保持 iOS 14.0 最低目标、胡牌阻塞播报与所有 `.3` 修复。
+
 ## 0.7.0-ios.3 — 2026-12-26（胡牌阻塞 + iOS 14 越狱版）
 
 **基线**：mjpilot `0.7.0` / `mobile-view/v1`，核心零改动。

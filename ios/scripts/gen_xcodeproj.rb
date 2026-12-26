@@ -100,7 +100,7 @@ COMMON = {
   # 没有 AccentColor 颜色集（界面色都由代码控制）；显式置空避免 actool 找不到命名颜色。
   'ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME' => '',
   'MARKETING_VERSION' => '0.7.0',
-  'CURRENT_PROJECT_VERSION' => '3',
+  'CURRENT_PROJECT_VERSION' => '4',
   'CODE_SIGN_STYLE' => 'Automatic',
   'DEVELOPMENT_TEAM' => TEAM_ID,
   'CODE_SIGN_IDENTITY' => 'Apple Development',
@@ -154,7 +154,7 @@ ui_target.build_configurations.each do |config|
     'ASSETCATALOG_COMPILER_APPICON_NAME' => '',
     'ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME' => '',
     'MARKETING_VERSION' => '1.0',
-    'CURRENT_PROJECT_VERSION' => '3',
+    'CURRENT_PROJECT_VERSION' => '4',
     'ENABLE_USER_SCRIPT_SANDBOXING' => 'NO',
     'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => config.name == 'Debug' ? 'DEBUG' : '',
   })

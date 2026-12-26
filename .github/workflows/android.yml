@@ -26,18 +26,28 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android platform/build-tools
+        shell: bash
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" >/dev/null
-          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=${SDK}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK}" >> "$GITHUB_ENV"
+          echo "SDK=${SDK}"
+          ls "${SDK}" | head
+          SDKMGR="$(command -v sdkmanager || true)"
+          if [ -z "${SDKMGR}" ]; then
+            SDKMGR="$(ls "${SDK}"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          fi
+          echo "sdkmanager=${SDKMGR}"
+          test -n "${SDKMGR}"
+          yes | "${SDKMGR}" --licenses >/dev/null 2>&1 || true
+          "${SDKMGR}" --install "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4

@@ -77,14 +77,26 @@ jobs:
         run: bash ios/scripts/bootstrap.sh
 
       - name: Build device Release with xcodebuild
+        shell: bash
         run: |
+          set -o pipefail
           xcodebuild -project ios/MJPilot.xcodeproj -scheme MJPilot \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath ios/Build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
           test -d ios/Build/DerivedData/Build/Products/Release-iphoneos/MJPilot.app
+
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/xcodebuild.log" ]; then
+            grep -nE 'error:|fatal error:|BUILD FAILED|The following build commands failed' "$RUNNER_TEMP/xcodebuild.log" | head -80 | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
 
       - name: Build simulator app (direct swiftc)
         run: bash ios/scripts/build_ios_app.sh simulator

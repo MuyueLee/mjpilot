@@ -47,6 +47,40 @@ public final class TableQuotesTest {
         JSONObject end = state(0).put("settled", true);
         check(Scene.END, base, end);
         check(null, end, end);
-        System.out.println("15 checks passed");
+        java.util.Random rng = new java.util.Random(42);
+        java.util.Set<String> unique = new java.util.HashSet<>();
+        for (Scene scene : Scene.values()) {
+            if (scene == Scene.ANY) continue;
+            String pool = scene.initial.isEmpty() ? Scene.ANY.initial : scene.initial;
+            java.util.Set<String> expected = new java.util.HashSet<>(java.util.Arrays.asList(pool.split("\n")));
+            String last = null;
+            for (int i = 0; i < 100; i++) {
+                String line = TableQuotes.choose(scene.initial, Scene.ANY.initial, last, rng);
+                if (line == null || line.equals(last) || !pool.contains(line)) throw new AssertionError(scene);
+                expected.remove(line);
+                unique.add(line);
+                last = line;
+            }
+            if (!expected.isEmpty()) throw new AssertionError(expected);
+        }
+        for (String line : unique) {
+            java.io.File file = new java.io.File("android/app/src/main/assets", TableQuotes.clipPath(line));
+            if (file.length() == 0) throw new AssertionError(file);
+        }
+        if (!TableQuotes.maleName("zh-CN-male-local") || !TableQuotes.maleName("zh-cn-x-cmn-m2-local")
+                || TableQuotes.maleName("female") || TableQuotes.maleName("zh-CN-default"))
+            throw new AssertionError("voice selection");
+        if (unique.size() != 18) throw new AssertionError(unique);
+        if (TableQuotes.choose("", "", null, rng) != null) throw new AssertionError("mute");
+        java.util.Map<String, String> saved = new java.util.HashMap<>();
+        for (Scene s : Scene.values()) saved.put(s.key(), "");
+        saved.put(Scene.ANY.key(), "人生不可以重来，麻将可以。");
+        if (!TableQuotes.isLegacyDefault(saved)) throw new AssertionError("upgrade");
+        saved.put(Scene.WIN.key(), "我的语录");
+        if (TableQuotes.isLegacyDefault(saved)) throw new AssertionError("custom");
+        saved.put(Scene.WIN.key(), "");
+        saved.put(Scene.ANY.key(), "");
+        if (TableQuotes.isLegacyDefault(saved)) throw new AssertionError("silent");
+        System.out.println("15 events, 18 lines, 800 draws and upgrade checks passed");
     }
 }

@@ -3,6 +3,14 @@ package com.mjpilot.android;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.content.res.AssetFileDescriptor;
+import android.media.MediaPlayer;
+import android.speech.tts.Voice;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -27,15 +35,15 @@ import java.util.Random;
 /** Single-player commentary. Only public table changes can trigger speech. */
 final class TableQuotes {
     enum Scene {
-        ANY("通用", 0, "人生不可以重来，麻将可以。"),
-        START("定缺完成", 45, ""),
+        ANY("通用", 0, "不在乎工作环境，专心致志。\n牌好牌坏都努力往更好的方向整。\n静音模式，观棋不语，不乱说话干扰出牌。"),
+        START("定缺完成", 45, "随叫随到，从不拖拖拉拉。\n最最主要的是始终抱着赢的心态。"),
         PLAY("摸牌出牌", 12, ""),
-        MELD("碰牌或杠牌", 40, ""),
-        WIN("自己胡牌", 85, ""),
-        LOSS("自己点炮", 85, ""),
-        OTHER("对手胡牌", 45, ""),
-        LATE("牌墙剩 12 张以内", 65, ""),
-        END("本局结束", 80, "");
+        MELD("碰牌或杠牌", 40, "手不乱动，不乱摸牌、不偷看、不乱碰吃！\n放下个人素质，享受缺德人生。"),
+        WIN("自己胡牌", 85, "欧皇附体！\nHigh Light!"),
+        LOSS("自己点炮", 85, "不抱怨，经常反省自己，唉，又错了！\n情绪稳定 MAX，输赢心态平稳，绝不迁怒他人。"),
+        OTHER("对手胡牌", 45, "公平公正，规则统一，绝不占便宜！\n永不言败，推倒再来。"),
+        LATE("牌墙剩 12 张以内", 65, "最主要是从不嫌弃工作时间太长。\n人生又何尝不是如此呢？"),
+        END("本局结束", 80, "人生不能重来，但麻将可以。\n牌品如人品，输赢皆坦诚。\n大气老板，输了全买单，赢了不刁难！");
 
         final String label, initial;
         final int chance;
@@ -48,12 +56,14 @@ final class TableQuotes {
     }
 
     private static final String ENABLED = "quotes_enabled";
+    private static final String LIBRARY_VERSION = "quotes_library_version";
     private static final String TAG = "MJPilotQuotes";
     private final Activity activity;
     private final SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private TextToSpeech engine;
+    private MediaPlayer clip;
     private boolean active, ready, closed, warned;
     private String pending, pendingId, lastLine;
     private long nextTime;
@@ -62,6 +72,22 @@ final class TableQuotes {
     TableQuotes(Activity activity, SharedPreferences prefs) {
         this.activity = activity;
         this.prefs = prefs;
+        // 旧版点保存会把默认值和空场景一起写入。仅迁移整套未修改的旧默认值。
+        if (!prefs.contains(LIBRARY_VERSION)) {
+            SharedPreferences.Editor changes = prefs.edit();
+            if (isLegacyDefault(prefs.getAll())) {
+                for (Scene scene : Scene.values()) changes.remove(scene.key());
+            }
+            changes.putInt(LIBRARY_VERSION, 2).apply();
+        }
+    }
+
+    static boolean isLegacyDefault(java.util.Map<String, ?> saved) {
+        for (Scene scene : Scene.values()) {
+            String old = scene == Scene.ANY ? "人生不可以重来，麻将可以。" : "";
+            if (saved.containsKey(scene.key()) && !old.equals(saved.get(scene.key()))) return false;
+        }
+        return true;
     }
 
     void resume() { active = true; }
@@ -76,6 +102,7 @@ final class TableQuotes {
     }
     private void stop() {
         pending = null;
+        releaseClip();
         if (engine != null && ready) engine.stop();
     }
     void close() {
@@ -91,7 +118,81 @@ final class TableQuotes {
         Toast.makeText(activity, "无法朗读，请检查系统中文语音引擎和语音包", Toast.LENGTH_LONG).show();
     }
 
+    static String clipPath(String line) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(line.getBytes(StandardCharsets.UTF_8));
+            StringBuilder path = new StringBuilder("male_quotes/");
+            for (byte b : digest) {
+                path.append(Character.forDigit((b & 255) >>> 4, 16));
+                path.append(Character.forDigit(b & 15, 16));
+            }
+            return path.append(".ogg").toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void releaseClip() {
+        if (clip != null) {
+            clip.release();
+            clip = null;
+        }
+    }
+
     private void speak(String line, String id) {
+        if (!active || closed) return;
+        stop();
+        // Match by full text so edited lines never play a stale recording.
+        try (AssetFileDescriptor fd = activity.getAssets().openFd(clipPath(line))) {
+            clip = new MediaPlayer();
+            clip.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+            clip.setOnPreparedListener(player -> {
+                if (clip != player || !active || closed) return;
+                player.start();
+                Log.d(TAG, "start Kangkang " + id);
+            });
+            clip.setOnCompletionListener(player -> {
+                if (clip != player) return;
+                Log.d(TAG, "done Kangkang " + id);
+                releaseClip();
+            });
+            clip.setOnErrorListener((player, what, extra) -> {
+                if (clip == player) {
+                    releaseClip();
+                    speakCustom(line, id);
+                }
+                return true;
+            });
+            clip.prepareAsync();
+        } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+            releaseClip();
+            speakCustom(line, id);
+        }
+    }
+
+    static boolean maleName(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return !lower.contains("female") && !lower.contains("女")
+                && (lower.contains("男") || lower.contains("kangkang")
+                    || lower.matches(".*(^|[^a-z])(male|man|m[0-9]*)([^a-z]|$).*"));
+    }
+
+    private void selectMaleVoice() {
+        java.util.Set<Voice> voices = engine.getVoices();
+        if (voices == null) return;
+        Voice best = null;
+        for (Voice voice : voices) {
+            Locale locale = voice.getLocale();
+            if (!"zh".equals(locale.getLanguage()) || (!locale.getCountry().isEmpty()
+                    && !"CN".equals(locale.getCountry())) || !maleName(voice.getName())) continue;
+            if (best == null || (best.isNetworkConnectionRequired() && !voice.isNetworkConnectionRequired())
+                    || (best.isNetworkConnectionRequired() == voice.isNetworkConnectionRequired()
+                        && voice.getQuality() > best.getQuality())) best = voice;
+        }
+        if (best != null) engine.setVoice(best);
+    }
+
+    private void speakCustom(String line, String id) {
         if (!active || closed) return;
         if (engine == null) {
             pending = line;
@@ -107,6 +208,7 @@ final class TableQuotes {
                     if (text != null) unavailable(pendingId.equals("preview"));
                     return;
                 }
+                selectMaleVoice();
                 engine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String key) { Log.d(TAG, "start " + key); }
                     @Override public void onDone(String key) { Log.d(TAG, "done " + key); }
@@ -115,7 +217,7 @@ final class TableQuotes {
                         main.post(() -> unavailable("preview".equals(key)));
                     }
                 });
-                if (text != null) speak(text, pendingId);
+                if (text != null) speakCustom(text, pendingId);
             }));
         } else if (!ready) {
             pending = line;
@@ -171,17 +273,23 @@ final class TableQuotes {
     }
     private String read(Scene s) { return prefs.getString(s.key(), s.initial); }
 
+    static String choose(String specific, String general, String last, Random rng) {
+        ArrayList<String> pool = lines(specific);
+        if (pool.isEmpty()) pool = lines(general);
+        if (pool.isEmpty()) return null;
+        if (pool.size() > 1) pool.remove(last);
+        return pool.get(rng.nextInt(pool.size()));
+    }
+
     void update(JSONObject state) {
         Scene scene = event(previous, state);
         previous = state;
         long now = SystemClock.elapsedRealtime();
         if (scene == null || !active || !prefs.getBoolean(ENABLED, true) || now < nextTime
-                || random.nextInt(100) >= scene.chance || (ready && engine.isSpeaking())) return;
-        ArrayList<String> pool = lines(read(scene));
-        if (pool.isEmpty()) pool = lines(read(Scene.ANY));
-        if (pool.isEmpty()) return;
-        if (pool.size() > 1) pool.remove(lastLine);
-        lastLine = pool.get(random.nextInt(pool.size()));
+                || clip != null || random.nextInt(100) >= scene.chance || (ready && engine.isSpeaking())) return;
+        String selected = choose(read(scene), read(Scene.ANY), lastLine, random);
+        if (selected == null) return;
+        lastLine = selected;
         nextTime = now + 25000;
         speak(lastLine, scene.name());
     }
@@ -198,7 +306,7 @@ final class TableQuotes {
         enabled.setChecked(prefs.getBoolean(ENABLED, true));
         form.addView(enabled);
         TextView help = new TextView(activity);
-        help.setText("每行一句，点击试听随机朗读一条。场景留空时使用通用语录。自动播放间隔至少 25 秒。");
+        help.setText("内置语录使用普通话男声，自定义语录优先使用系统男声。每行一句，场景留空使用通用语录。播放间隔至少 25 秒。");
         help.setPadding(0, pad / 2, 0, pad / 2);
         form.addView(help);
         EditText[] fields = new EditText[Scene.values().length];
@@ -234,9 +342,14 @@ final class TableQuotes {
         }
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("罗老师语录")
                 .setView(scroll).setNegativeButton("取消", null)
+                .setNeutralButton("恢复默认", null)
                 .setPositiveButton("保存", null).create();
         dialog.setOnDismissListener(d -> stop());
         dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            for (Scene s : Scene.values()) fields[s.ordinal()].setText(s.initial);
+            scroll.fullScroll(ScrollView.FOCUS_UP);
+        });
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             SharedPreferences.Editor changes = prefs.edit().putBoolean(ENABLED, enabled.isChecked());
             for (Scene s : Scene.values()) {
@@ -249,7 +362,8 @@ final class TableQuotes {
                         return;
                     }
                 }
-                changes.putString(s.key(), value);
+                if (value.equals(s.initial)) changes.remove(s.key());
+                else changes.putString(s.key(), value);
             }
             changes.apply();
             dialog.dismiss();

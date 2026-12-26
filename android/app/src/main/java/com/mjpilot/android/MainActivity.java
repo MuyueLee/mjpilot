@@ -36,6 +36,10 @@ public class MainActivity extends Activity implements GameView.Listener {
     private static final String[] LEVEL_NAMES = {"简单", "普通", "困难"};
 
     private GameView view;
+    private Thread updateThread;
+    private ApkUpdate pendingUpdate;
+    private ApkUpdate awaitingPermission;
+    private boolean resumed;
     private TableQuotes quotes;
     private BridgeClient bridge;
     private DailyGameLog gameLog;
@@ -114,6 +118,20 @@ public class MainActivity extends Activity implements GameView.Listener {
         setContentView(view);
         previewMode = BuildConfig.DEBUG && getIntent().getBooleanExtra("preview", false);
         bridge = new BridgeClient();
+        if (!previewMode) {
+            updateThread = new Thread(() -> {
+                ReleaseCheck.Release release = ReleaseCheck.check();
+                if (release == null || Thread.currentThread().isInterrupted()) return;
+                ApkUpdate update = new ApkUpdate(getApplicationContext(), release);
+                if (!update.prepare() || Thread.currentThread().isInterrupted()) return;
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    pendingUpdate = update;
+                    showUpdateIfHome();
+                });
+            }, "mjpilot-release-check");
+            updateThread.start();
+        }
         if (previewMode) {
             String pkind = getIntent().getStringExtra("pkind");
             if (pkind == null || pkind.isEmpty()) pkind = "window";
@@ -138,6 +156,7 @@ public class MainActivity extends Activity implements GameView.Listener {
                 @Override public void onState(JSONObject st) {
                     busy = false;
                     view.setBusy(false);
+                    showUpdateIfHome();
                     if (gameLog != null) gameLog.log("SELFTEST", st.toString());
                     boolean ok = st.optBoolean("ok", false);
                     view.flash(ok ? "契约自检通过：" + st.optInt("passed")
@@ -146,6 +165,7 @@ public class MainActivity extends Activity implements GameView.Listener {
                 @Override public void onError(String msg) {
                     busy = false;
                     view.setBusy(false);
+                    showUpdateIfHome();
                     if (gameLog != null) gameLog.log("SELFTEST_ERROR", "dir=" + vd + " " + msg);
                     view.flash("契约自检异常：" + msg);
                 }
@@ -189,21 +209,76 @@ public class MainActivity extends Activity implements GameView.Listener {
         }
     }
 
+    private void showUpdateIfHome() {
+        if (pendingUpdate == null || !resumed || !hasWindowFocus() || isFinishing()
+                || isDestroyed() || busy || onlineMode || view == null || !view.isHome()) return;
+        ApkUpdate update = pendingUpdate;
+        pendingUpdate = null;
+        if (update.problem != null) {
+            new AlertDialog.Builder(this).setTitle("更新未完成").setMessage(update.problem)
+                    .setPositiveButton("知道了", null).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("更新已下载")
+                .setMessage("当前版本  " + BuildConfig.VERSION_NAME + "\n新版本  " + update.release.version
+                        + "\n\n安装包已校验。现在交给系统安装吗？")
+                .setNegativeButton("稍后再说", null)
+                .setPositiveButton("立即安装", (dialog, which) -> installUpdate(update)).show();
+    }
+
+    private void installUpdate(ApkUpdate update) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                awaitingPermission = update;
+                startActivityForResult(new android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        android.net.Uri.parse("package:" + getPackageName())), 401);
+                return;
+            }
+            startActivity(update.installIntent());
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            awaitingPermission = null;
+            Toast.makeText(this, "系统无法打开安装器，请检查安装权限。", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != 401 || awaitingPermission == null) return;
+        ApkUpdate update = awaitingPermission;
+        awaitingPermission = null;
+        if (android.os.Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
+            installUpdate(update);
+        } else {
+            Toast.makeText(this, "未允许安装，已保留当前版本。", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) showUpdateIfHome();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         quotes.resume();
+        resumed = true;
+        showUpdateIfHome();
         if (gameLog != null) gameLog.ensureToday();
     }
 
     @Override
     protected void onPause() {
+        resumed = false;
         quotes.pause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
+        if (updateThread != null) updateThread.interrupt();
         quotes.close();
         super.onDestroy();
         uiHandler.removeCallbacks(autoTick);
@@ -351,7 +426,10 @@ public class MainActivity extends Activity implements GameView.Listener {
     public void onQuoteSettings() { quotes.edit(); }
 
     @Override
-    public void onLeaveTable() { quotes.reset(); }
+    public void onLeaveTable() {
+        quotes.reset();
+        uiHandler.post(this::showUpdateIfHome);
+    }
 
     @Override
     public void onEditOpponents() {

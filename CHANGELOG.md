@@ -5,7 +5,7 @@
 
 ## v0.7.0 — 2026-12-23
 
-共 11 条。
+共 15 条。
 
 ### 新增（added）
 
@@ -24,6 +24,10 @@
 - `android` 单机新增罗老师语录，支持分场景编辑、试听和随机中文播报
   - 文件：`android/app/src/main/java/com/mjpilot/android/TableQuotes.java`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/AndroidManifest.xml`
   - 测试：`android/tools/TableQuotesTest.java`
+- `android` 启动时异步检查 GitHub 安卓正式版，在大厅提示更新
+  - 按数字比较版本号，核对 APK 附件，跳过预发布版和 iOS 版。点击查看更新进入对应发布页。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/ReleaseCheck.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/README.md`
+  - 测试：`android/tools/ReleaseCheckTest.java`
 
 ### 变更（changed）
 
@@ -39,6 +43,17 @@
   - ① 实测发现 AI 连续推进时 2.4 秒非阻塞播报难看清；胡牌确认条改为默认阻塞：出现时全屏轻微压暗，冻结本地 AI 自动推进（托管 autoTick 与人类胡后 aiTick），牌桌输入与返回键被拦截；点击确认条立即继续，5 秒后自动继续。② 多条胡牌事件按队列逐条各冻结 5 秒，一炮多响仍合并为一条；重新开始/新局清空队列。③ 仍不含提示音、音频、振动或触感；联网模式界面会阻塞确认，但服务器推进需后续协议层冻结。④ Android 0.7.0-android.3（versionCode 21）；debug_preview('win') 用于验证阻塞确认条。
   - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/build.gradle`、`android/README.md`、`design/22-win-announcement-ux.md`、`android/docs/screenshots/14-win-banner.png`、`README.md`、`docs/development.md`
   - 测试：`mjpilot/tests/test_android_bridge.py`
+- `android` 罗老师默认语录更新为 18 条，按场景随机播放，支持恢复默认
+  - 保留旧版自定义和静音配置，自动升级未修改的旧默认值。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/TableQuotes.java`、`android/README.md`
+  - 测试：`android/tools/TableQuotesTest.java`
+- `android` 内置语录改用离线普通话男声，自定义语录优先选择系统中文男声
+  - 文件：`android/app/src/main/java/com/mjpilot/android/TableQuotes.java`、`android/tools/build_male_quotes.ps1`、`android/README.md`
+  - 测试：`android/tools/TableQuotesTest.java`
+- `android` 启动检测到新版后自动后台下载，校验通过后在大厅调用系统安装器
+  - 复用 Android 下载管理器任务，校验 APK 大小、摘要、版本、包名和签名，不再打开浏览器。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/ReleaseCheck.java`、`android/app/src/main/java/com/mjpilot/android/ApkUpdate.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/AndroidManifest.xml`、`android/README.md`
+  - 测试：`android/tools/ReleaseCheckTest.java`
 
 ### 修复（fixed）
 

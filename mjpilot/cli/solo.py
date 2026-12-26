@@ -294,6 +294,38 @@ def _round_log_path(base: str | None, round_no: int) -> str | None:
     return f'{root}-r{round_no}{ext}'
 
 
+def _edit_opponents(directory, rows):
+    import json
+    import tempfile
+    from ..store.opponents import AVATARS, clean_name
+    print('单机对手设置 · 回车保留，名字输入 - 恢复随机，头像输入 0 恢复默认。')
+    print('头像：0 默认  ' + '  '.join(f'{i} {icon}' for i, icon in enumerate(AVATARS) if i))
+    for seat, row in zip(('右手（南）', '对家（西）', '左手（北）'), rows):
+        while True:
+            name = input(f"{seat} 名字 [{row['name'] or '随机'}]（最多4字）：").strip()
+            if not name:
+                break
+            if name == '-':
+                row['name'] = ''
+                break
+            if clean_name(name) == name:
+                row['name'] = name
+                break
+            print('请输入 1 到 4 个可见字符。')
+        while True:
+            choice = input(f"头像 [{row['avatar'] or '默认'}]（0–8）：").strip()
+            if not choice:
+                break
+            if choice in '012345678' and len(choice) == 1:
+                row['avatar'] = AVATARS[int(choice)]
+                break
+            print('请输入 0 到 8 的编号。')
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile('w', dir=directory, encoding='utf-8', delete=False) as f:
+        json.dump(rows, f, ensure_ascii=False)
+    os.replace(f.name, directory / 'opponents.json')
+
+
 def run_solo(args, rules=DEFAULT_RULES):
     from ..core.state import Game
     from ..core.rotation import next_dealer
@@ -305,7 +337,22 @@ def run_solo(args, rules=DEFAULT_RULES):
         print(roster_text(ensure_profiles(getattr(args, 'ai_profiles', None))))
         return 0
 
+    from pathlib import Path
+    from ..store.profiles import profile_path
+    from ..store.opponents import load_opponents, display_names
+    directory = Path(profile_path(getattr(args, 'ai_profiles', None))).parent
+    rows = load_opponents(directory)
+    if getattr(args, 'edit_opponents', False):
+        try:
+            _edit_opponents(directory, rows)
+        except (EOFError, KeyboardInterrupt):
+            print('已取消，未保存。')
+            return 0
+        except OSError as exc:
+            print(f'无法保存对手设置：{exc}')
+            return 1
     nicks, agents, seats_pid = _solo_opponents(args, base_seed)
+    nicks = [row['avatar'] + name for row, name in zip(rows, display_names(nicks, rows))]
     me = 0
     nick = '你'
     clear = (not getattr(args, 'no_clear', False)

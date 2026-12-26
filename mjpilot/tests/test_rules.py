@@ -27,6 +27,24 @@ class TestRules(unittest.TestCase):
         finally:
             os.unlink(path)
 
+    def test_rules_require_mapping(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'rules.yaml')
+            for content in ('- cap_fan: 2', '[]', 'false', '0', 'solo'):
+                with self.subTest(content=content):
+                    with open(path, 'w', encoding='utf-8') as f:
+                        f.write(content)
+                    with self.assertRaisesRegex(SystemExit, '规则文件格式有误') as error:
+                        load_rules(path)
+                    self.assertIn(path, str(error.exception))
+
+    def test_empty_rules_keep_defaults(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'rules.yaml')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write('# defaults only')
+            self.assertEqual(load_rules(path), DEFAULT_RULES)
+
     def test_as_dict(self):
         self.assertEqual(set(DEFAULT_RULES.as_dict()), set(Rules.__dataclass_fields__))
 

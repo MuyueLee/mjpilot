@@ -44,6 +44,9 @@ public class GameView extends View {
         void onNextRound();
         void onPickLevel();
         void onShowRules();
+        void onEditOpponents();
+        void onQuoteSettings();
+        void onLeaveTable();
         void onExitDialog();
         void onToast(String message);
         void onManagedChanged(boolean on);
@@ -95,6 +98,8 @@ public class GameView extends View {
     private static final int H_SETTLE_TABLE = 27;
     private static final int H_SETTLE_RETURN = 28;
     private static final int H_WIN_NOTICE = 29;
+    private static final int H_OPPONENTS = 30;
+    private static final int H_QUOTES = 31;
 
     private static final String[] SUIT_CN = {"条", "筒", "万"};
     private static final String[] SEAT_CN = {"东", "南", "西", "北"};
@@ -357,6 +362,7 @@ public class GameView extends View {
     }
 
     public void goHome() {
+        if (listener != null) listener.onLeaveTable();
         screen = SCR_HOME;
         state = null;
         resetWinAnnouncements();
@@ -794,11 +800,16 @@ public class GameView extends View {
         clip.addCircle(px(cx), px(cy), px(r), Path.Direction.CW);
         c.save();
         c.clipPath(clip);
-        // 头部与肩膀剪影
-        fill.setColor(0xE8FFF4DA);
-        c.drawCircle(px(cx), px(cy - r * 0.22f), px(r * 0.30f), fill);
-        c.drawOval(new RectF(px(cx - r * 0.72f), px(cy + r * 0.18f),
-                px(cx + r * 0.72f), px(cy + r * 1.45f)), fill);
+        String avatar = seat == 0 ? "" : player(seat).optString("avatar", "");
+        if (!avatar.isEmpty()) {
+            text(r * 1.44f, 0xFFFFFFFF, false, false);
+            drawTextC(c, avatar, cx, cy);
+        } else {
+            fill.setColor(0xE8FFF4DA);
+            c.drawCircle(px(cx), px(cy - r * 0.22f), px(r * 0.30f), fill);
+            c.drawOval(new RectF(px(cx - r * 0.72f), px(cy + r * 0.18f),
+                    px(cx + r * 0.72f), px(cy + r * 1.45f)), fill);
+        }
         c.restore();
 
         stroke.setStyle(Paint.Style.STROKE);
@@ -2711,10 +2722,12 @@ public class GameView extends View {
         hits.add(new Hit(H_ONLINE, new RectF(bx0, oy0, bx1, oy1)));
 
         float sy = oy1 + 16;
-        drawHomePill(c, 130, sy, 270, sy + 36, "电脑难度：" + aiLevelName, C_GOLD, 0x99204435,
+        drawHomePill(c, 92, sy, 196, sy + 36, "难度：" + aiLevelName, C_GOLD, 0x99204435,
                 0x66E8C477, H_LEVEL, C_GOLD);
 
         sy += 44;
+        drawHomePill(c, 204, sy - 44, 308, sy - 8, "罗老师语录", C_GOLD,
+                0x99204435, 0x66E8C477, H_QUOTES, C_GOLD);
         drawHomePill(c, 130, sy, 270, sy + 36,
                 "换三张：" + (exchangeThree ? "开" : "关"),
                 exchangeThree ? C_GOLD : C_MUTED,
@@ -2723,7 +2736,9 @@ public class GameView extends View {
                 H_EXCHANGE, exchangeThree ? C_GOLD : C_MUTED);
 
         sy += 44;
-        drawHomePill(c, 130, sy, 270, sy + 36, "玩法说明", C_GOLD, 0x99204435,
+        drawHomePill(c, 92, sy, 196, sy + 36, "对手设置", C_GOLD, 0x99204435,
+                0x66E8C477, H_OPPONENTS, C_GOLD);
+        drawHomePill(c, 204, sy, 308, sy + 36, "玩法说明", C_GOLD, 0x99204435,
                 0x66E8C477, H_RULES, C_GOLD);
 
         text(9f, 0x99CFE0D4, false, false);
@@ -2828,6 +2843,12 @@ public class GameView extends View {
                 break;
             case H_EXCHANGE:
                 listener.onToggleExchangeThree();
+                break;
+            case H_QUOTES:
+                listener.onQuoteSettings();
+                break;
+            case H_OPPONENTS:
+                listener.onEditOpponents();
                 break;
             case H_RULES:
                 listener.onShowRules();

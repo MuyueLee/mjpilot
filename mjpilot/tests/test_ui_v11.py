@@ -187,7 +187,7 @@ class TestDefaultLogging(unittest.TestCase):
     def test_default_writes_log(self):
         import os, subprocess, sys, tempfile
         d = tempfile.mkdtemp()
-        env = dict(os.environ, XDG_STATE_HOME=d)
+        env = dict(os.environ, XDG_STATE_HOME=d, LOCALAPPDATA=d)
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--seed', '1',
                             'solo'],
                            input=b't\nq\n', capture_output=True, env=env, timeout=40, cwd='.')
@@ -199,7 +199,7 @@ class TestDefaultLogging(unittest.TestCase):
     def test_no_log_flag_suppresses(self):
         import os, subprocess, sys, tempfile
         d = tempfile.mkdtemp()
-        env = dict(os.environ, XDG_STATE_HOME=d)
+        env = dict(os.environ, XDG_STATE_HOME=d, LOCALAPPDATA=d)
         r = subprocess.run([sys.executable, '-m', 'mjpilot', '--no-log', '--seed', '1',
                             'solo'],
                            input=b't\nq\n', capture_output=True, env=env, timeout=40, cwd='.')
@@ -303,4 +303,4 @@ class TestWindowsLogDir(unittest.TestCase):
         import mjpilot.cli.app as app
         with mock.patch.dict(os.environ, {'XDG_STATE_HOME': '/x/state'}):
             with mock.patch.object(app.os, 'name', 'posix'):
-                self.assertEqual(app.default_log_dir(), '/x/state/mjpilot/logs')
+                self.assertEqual(app.default_log_dir(), os.path.join('/x/state', 'mjpilot', 'logs'))

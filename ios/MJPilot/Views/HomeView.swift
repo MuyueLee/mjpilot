@@ -20,9 +20,79 @@ struct BundleTileImage: View {
     }
 }
 
+private struct OpponentEditor: View {
+    private struct Entry: Codable {
+        var name = ""
+        var avatar = ""
+    }
+
+    private static let file = AppEnvironment.supportDirectory().appendingPathComponent("opponents.json")
+    private let seats = ["右手（南）", "对家（西）", "左手（北）"]
+    private let icons = ["", "🐼", "🐯", "🐱", "🐶", "🐵", "🐰", "🐸", "🐧"]
+    @Environment(\.presentationMode) private var presentationMode
+    @State private var rows: [Entry] = {
+        if let data = try? Data(contentsOf: OpponentEditor.file),
+           let items = try? JSONDecoder().decode([Entry].self, from: data), items.count == 3 {
+            return items
+        }
+        return Array(repeating: Entry(), count: 3)
+    }()
+    @State private var errorText = ""
+
+    var body: some View {
+        VStack {
+            HStack {
+                Button("取消") { presentationMode.wrappedValue.dismiss() }
+                Spacer()
+                Text("单机对手").font(.headline)
+                Spacer()
+                Button("保存") { save() }
+            }.padding()
+            Form {
+                ForEach(0..<3, id: \.self) { index in
+                    Section(header: Text(seats[index])) {
+                        TextField("名字留空随机，最多4字", text: $rows[index].name)
+                        Picker("头像", selection: $rows[index].avatar) {
+                            ForEach(icons, id: \.self) { icon in
+                                Text(icon.isEmpty ? "默认" : icon).tag(icon)
+                            }
+                        }.pickerStyle(MenuPickerStyle())
+                    }
+                }
+                Button("恢复默认") {
+                    rows = Array(repeating: Entry(), count: 3)
+                    errorText = ""
+                }
+            }
+            Text(errorText.isEmpty ? "保存后从新开的一桌生效" : errorText)
+                .foregroundColor(errorText.isEmpty ? .secondary : .red)
+                .padding(.bottom)
+        }.frame(minWidth: 300, minHeight: 340)
+    }
+
+    private func save() {
+        for index in rows.indices {
+            let name = rows[index].name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard name.unicodeScalars.count <= 4 else {
+                errorText = "\(seats[index])名字最多4字"
+                return
+            }
+            rows[index].name = name
+        }
+        do {
+            _ = AppEnvironment.ensureDirectory(Self.file.deletingLastPathComponent())
+            try JSONEncoder().encode(rows).write(to: Self.file, options: .atomic)
+            presentationMode.wrappedValue.dismiss()
+        } catch {
+            errorText = "无法保存，请检查存储空间"
+        }
+    }
+}
+
 struct HomeView: View {
     @EnvironmentObject var model: AppModel
     @State private var showRules = false
+    @State private var showOpponents = false
 
     var body: some View {
         GeometryReader { geo in
@@ -147,10 +217,16 @@ struct HomeView: View {
                 .position(x: 200 * u, y: (sy + 44 + 18) * u)
                 .accessibilityIdentifier("home.exchange")
 
-                HomePill(label: "玩法说明", u: u, width: 140, height: 36, active: true) {
+                HomePill(label: "对手设置", u: u, width: 104, height: 36, active: true) {
+                    showOpponents = true
+                }
+                .position(x: 144 * u, y: (sy + 88 + 18) * u)
+                .accessibilityIdentifier("home.opponents")
+
+                HomePill(label: "玩法说明", u: u, width: 104, height: 36, active: true) {
                     showRules = true
                 }
-                .position(x: 200 * u, y: (sy + 88 + 18) * u)
+                .position(x: 256 * u, y: (sy + 88 + 18) * u)
                 .accessibilityIdentifier("home.rules")
 
                 // 底部说明 + 自检状态
@@ -188,6 +264,7 @@ struct HomeView: View {
             }
             .frame(width: w, height: geo.size.height, alignment: .topLeading)
         }
+        .sheet(isPresented: $showOpponents) { OpponentEditor() }
         .overlay(
             Group {
                 if showRules {

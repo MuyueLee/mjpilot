@@ -1,6 +1,7 @@
 name: iOS Build
 
-# runner：GitHub 托管 macOS arm64（macos-26 + Xcode 27）。
+# runner：GitHub 托管 macOS arm64（macos-15 + Xcode 16.4）。
+# 必须用 Xcode 16.x：Xcode 27 的最低部署目标是 iOS 15，无法构建 iOS 14 目标。
 # 公开仓库免费；私有仓库按 macOS 计费倍率扣额度。
 # 本地 Linux/macOS 也能跑同样的脚本；CI 只是换一台 macOS 机器执行。
 on:
@@ -31,11 +32,23 @@ permissions:
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Select Xcode 16.4
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_16.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          else
+            echo "WARNING: /Applications/Xcode_16.4.app 不存在，使用镜像默认 Xcode"
+            ls -d /Applications/Xcode*.app || true
+          fi
+          xcodebuild -version
 
       - name: Show toolchain
         run: |

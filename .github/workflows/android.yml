@@ -1,0 +1,140 @@
+name: Android Build
+
+# 无 Mac/本地工具链也可构建：Ubuntu + JDK17 + Android SDK 34 + Gradle 8.9。
+# tag 推送（v*-android*）时自动创建 GitHub Release 并上传 APK。
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android.yml'
+      - 'android/**'
+      - 'mjpilot/**'
+      - 'tests/vectors/**'
+    tags:
+      - 'v*-android*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform/build-tools
+        run: |
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          ver="$(grep -oE 'versionName "[^"]+"' android/app/build.gradle | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          code="$(grep -oE 'versionCode [0-9]+' android/app/build.gradle | head -1 | awk '{print $2}')"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            want="v${ver}"
+            if [ "${GITHUB_REF_NAME}" != "${want}" ]; then
+              echo "tag ${GITHUB_REF_NAME} 与 build.gradle versionName ${ver} 不一致（应为 ${want}）" >&2
+              exit 1
+            fi
+          fi
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+          echo "code=${code}" >> "$GITHUB_OUTPUT"
+          echo "version=${ver} versionCode=${code}"
+
+      - name: Host smoke - TableQuotes
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qt-classes
+          curl -fsSL --retry 3 -o /tmp/json.jar https://repo1.maven.org/maven2/org/json/json/20160810/json-20160810.jar
+          javac -cp "/tmp/json.jar:${ANDROID_HOME}/platforms/android-34/android.jar" -d /tmp/qt-classes \
+            android/app/src/main/java/com/mjpilot/android/TableQuotes.java \
+            android/tools/TableQuotesTest.java
+          java -cp "/tmp/qt-classes:/tmp/json.jar:${ANDROID_HOME}/platforms/android-34/android.jar" \
+            com.mjpilot.android.TableQuotesTest
+
+      - name: Sync Python core + vectors
+        run: bash android/sync_python.sh
+
+      - name: Build release APK
+        run: gradle --no-daemon -p android :app:assembleRelease
+
+      - name: Package artifacts
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$apk"
+          ver="${{ steps.ver.outputs.version }}"
+          code="${{ steps.ver.outputs.code }}"
+          mkdir -p android/dist
+          out="android/dist/mjpilot-android-${ver}-release.apk"
+          cp "$apk" "$out"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$out" | head -3 | tee /tmp/apk-badging.txt
+          grep -q "versionName='${ver}'" /tmp/apk-badging.txt
+          grep -q "versionCode='${code}'" /tmp/apk-badging.txt
+          python3 - "$out" "${ver}" "${code}" <<'PY'
+          import hashlib, json, os, sys, time
+          from pathlib import Path
+          apk = Path(sys.argv[1]); ver = sys.argv[2]; code = int(sys.argv[3])
+          h = hashlib.sha256(apk.read_bytes()).hexdigest()
+          manifest = {
+              "schema": "mjpilot.android-release/v1",
+              "version": ver,
+              "version_code": code,
+              "min_sdk": 24,
+              "target_sdk": 34,
+              "commit": os.environ.get("GITHUB_SHA", ""),
+              "built_at": time.strftime("%Y-%m-%d %H:%M:%S %z"),
+              "signing": "debug key (signingConfig signingConfigs.debug; direct install / sideload)",
+              "artifact": {
+                  "name": apk.name,
+                  "size": apk.stat().st_size,
+                  "sha256": h,
+              },
+          }
+          manifest_path = apk.parent / "manifest.json"
+          manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          (apk.parent / "SHA256SUMS").write_text(f"{h}  {apk.name}\n", encoding="utf-8")
+          print(json.dumps(manifest, ensure_ascii=False, indent=2))
+          PY
+          (cd android/dist && sha256sum -c SHA256SUMS)
+          echo "apk=${out}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ steps.ver.outputs.version }}
+          path: android/dist/
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (tag push only)
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          overwrite_files: true
+          files: |
+            android/dist/*.apk
+            android/dist/SHA256SUMS
+            android/dist/manifest.json

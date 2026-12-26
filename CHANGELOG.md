@@ -5,7 +5,7 @@
 
 ## v0.7.0 — 2026-12-23
 
-共 7 条。
+共 11 条。
 
 ### 新增（added）
 
@@ -17,6 +17,13 @@
   - ① 其他玩家胡牌后顶部静默播报 2.4 秒（一炮多响 2.8 秒），显示胡牌者、胡牌张、自摸/点炮、放炮者；自己放炮显示「你放炮」；多条事件排队，点击可提前关闭，首次进入/重连不重播历史。② 一炮多响按同一放炮者与胡牌张合并，显示「一炮双响/三响」。③ 胡牌者座位徽章持续显示「已胡·自摸」/「已胡·点炮」；结算摘要顶部增加本局胡牌摘要。④ 自己的响应窗口按钮改为「胡·点炮」，自摸回合改为「胡·自摸」，状态行显示「可以胡（点炮）」或「可以自摸！」；按钮加宽并带轻微金色呼吸描边。⑤ 不添加任何提示音、音频、振动或触感；不改变规则/计分/AI/桥接协议。⑥ Android 0.7.0-android.2（versionCode 20）；debug_preview 新增 win/selfwin 预览与对应测试。
   - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/build.gradle`、`mjpilot/bridge/debug_preview.py`、`mjpilot/tests/test_android_bridge.py`、`design/22-win-announcement-ux.md`、`design/README.md`、`android/README.md`、`README.md`、`docs/development.md`
   - 测试：`mjpilot/tests/test_android_bridge.py`
+- `solo` 单机支持按座位编辑三家电脑的名字和头像
+  - Android、iOS 首页对手设置，命令行 solo --edit-opponents。按设备保存，续局保留原桌设置。
+  - 文件：`mjpilot/store/opponents.py`、`mjpilot/bridge/session.py`、`mjpilot/cli/app.py`、`mjpilot/cli/solo.py`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`ios/MJPilot/Views/HomeView.swift`、`ios/MJPilot/Views/TableRenderer.swift`、`ios/MJPilot/Models/GameModels.swift`
+  - 测试：`mjpilot/tests/test_opponents.py`
+- `android` 单机新增罗老师语录，支持分场景编辑、试听和随机中文播报
+  - 文件：`android/app/src/main/java/com/mjpilot/android/TableQuotes.java`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/AndroidManifest.xml`
+  - 测试：`android/tools/TableQuotesTest.java`
 
 ### 变更（changed）
 
@@ -43,6 +50,16 @@
   - Game.from_state 将副露dict重建为Meld并新增回归；Table会话存档支持续局；Game/Table save_state测试覆盖20局；发行包客户端/服务端内嵌mjpilot/vectors，CLI默认mjpilot vectors可用；Android把tests/vectors打包为assets并在selftest中先解包，selftest同时跑bridge_smoke；向量runner对零匹配/坏JSON/缺字段返回失败；专用mjpilot-serve不再带auto-log；网络AI代理使用注入时钟。
   - 文件：`mjpilot/core/state.py`、`mjpilot/bridge/session.py`、`mjpilot/contract.py`、`tests/vectors/README.md`、`tests/vectors/schema.json`、`deploy/build_packages.sh`、`android/sync_python.sh`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`mjpilot/net/server.py`
   - 测试：`mjpilot/tests/test_state.py`、`mjpilot/tests/test_bridge_contract.py`、`mjpilot/tests/test_package.py`
+- `cli` `low` 修复 --rules 读取列表或标量时崩溃或静默使用默认规则的问题
+  - 提示规则文件路径及键值对示例，空文件仍使用默认规则。
+  - 文件：`mjpilot/cli/app.py`
+  - 测试：`mjpilot/tests/test_rules.py`
+
+### 测试（test）
+
+- `cli` `low` 让日志目录测试兼容 Windows
+  - 将测试子进程的 LOCALAPPDATA 指向临时目录，并按宿主系统拼接预期路径。
+  - 测试：`mjpilot/tests/test_ui_v11.py`
 
 ## v0.6.2 — 2026-12-16
 

@@ -10,6 +10,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.widget.EditText;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import android.util.AtomicFile;
+import org.json.JSONArray;
+import org.json.JSONException;
+import java.nio.charset.StandardCharsets;
 import android.widget.LinearLayout;
 
 import com.chaquo.python.android.PyApplication;
@@ -27,6 +36,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     private static final String[] LEVEL_NAMES = {"简单", "普通", "困难"};
 
     private GameView view;
+    private TableQuotes quotes;
     private BridgeClient bridge;
     private DailyGameLog gameLog;
     private SharedPreferences prefs;
@@ -96,6 +106,7 @@ public class MainActivity extends Activity implements GameView.Listener {
                 + " level=" + LEVEL_NAMES[aiLevel] + " exchange=" + exchangeThree
                 + " path=" + gameLog.getPath());
 
+        quotes = new TableQuotes(this, prefs);
         view = new GameView(this);
         view.setListener(this);
         view.setAiLevelName(LEVEL_NAMES[aiLevel]);
@@ -181,11 +192,19 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        quotes.resume();
         if (gameLog != null) gameLog.ensureToday();
     }
 
     @Override
+    protected void onPause() {
+        quotes.pause();
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
+        quotes.close();
         super.onDestroy();
         uiHandler.removeCallbacks(autoTick);
         uiHandler.removeCallbacks(aiTick);
@@ -213,6 +232,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     public void onStartGame() {
         if (busy) return;
         busy = true;
+        quotes.reset();
         view.showBusy(true, "正在发牌…");
         // 调试构建支持 --el seed N 固定种子（仅用于复现/验证，正式包恒为随机）
         long seedArg = -1;
@@ -328,6 +348,88 @@ public class MainActivity extends Activity implements GameView.Listener {
     }
 
     @Override
+    public void onQuoteSettings() { quotes.edit(); }
+
+    @Override
+    public void onLeaveTable() { quotes.reset(); }
+
+    @Override
+    public void onEditOpponents() {
+        AtomicFile file = new AtomicFile(new File(getFilesDir(), "opponents.json"));
+        JSONArray saved;
+        try {
+            saved = new JSONArray(new String(file.readFully(), StandardCharsets.UTF_8));
+        } catch (IOException | JSONException e) {
+            saved = new JSONArray();
+        }
+        String[] seats = {"右手（南）", "对家（西）", "左手（北）"};
+        String[] icons = {"默认", "🐼", "🐯", "🐱", "🐶", "🐵", "🐰", "🐸", "🐧"};
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        form.setPadding(pad, pad / 2, pad, pad / 2);
+        scroll.addView(form);
+        EditText[] names = new EditText[3];
+        Spinner[] avatars = new Spinner[3];
+        for (int i = 0; i < 3; i++) {
+            JSONObject old = saved.optJSONObject(i);
+            TextView title = new TextView(this);
+            title.setText(seats[i]);
+            form.addView(title);
+            LinearLayout row = new LinearLayout(this);
+            names[i] = new EditText(this);
+            names[i].setSingleLine();
+            names[i].setHint("留空随机，最多4字");
+            names[i].setText(old == null ? "" : old.optString("name"));
+            names[i].setContentDescription(seats[i] + "名字");
+            row.addView(names[i], new LinearLayout.LayoutParams(0, -2, 1));
+            Spinner picker = avatars[i] = new Spinner(this);
+            picker.setContentDescription(seats[i] + "头像");
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                    android.R.layout.simple_spinner_item, icons);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            picker.setAdapter(adapter);
+            if (old != null) picker.setSelection(Math.max(0, adapter.getPosition(old.optString("avatar"))));
+            row.addView(picker);
+            form.addView(row);
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("单机对手 · 新开桌生效")
+                .setView(scroll).setNegativeButton("取消", null)
+                .setNeutralButton("恢复默认", null).setPositiveButton("保存", null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            for (int i = 0; i < 3; i++) {
+                names[i].setText("");
+                avatars[i].setSelection(0);
+            }
+        });
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            JSONArray rows = new JSONArray();
+            FileOutputStream out = null;
+            try {
+                for (int i = 0; i < 3; i++) {
+                    String name = names[i].getText().toString().trim();
+                    if (name.codePointCount(0, name.length()) > 4) {
+                        names[i].setError("名字最多4字");
+                        names[i].requestFocus();
+                        return;
+                    }
+                    int index = avatars[i].getSelectedItemPosition();
+                    rows.put(new JSONObject().put("name", name).put("avatar", index > 0 ? icons[index] : ""));
+                }
+                out = file.startWrite();
+                out.write(rows.toString().getBytes(StandardCharsets.UTF_8));
+                file.finishWrite(out);
+                dialog.dismiss();
+            } catch (IOException | JSONException e) {
+                if (out != null) file.failWrite(out);
+                Toast.makeText(this, "无法保存对手设置", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    @Override
     public void onShowRules() {
         String text = "【血战到底】\n" +
                 "· 四人各自为战，胡牌后继续打到三家胡牌或牌墙摸完。\n" +
@@ -398,6 +500,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         if (gameLog != null) gameLog.logState("STATE", st);
         view.setBusy(false);
         view.setState(st);
+        if (!onlineMode && !previewMode) quotes.update(st);
         scheduleAuto();
         scheduleAi();
     }

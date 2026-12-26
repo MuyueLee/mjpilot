@@ -48,6 +48,7 @@ struct GameState: Codable, Equatable {
 }
 
 struct PlayerInfo: Codable, Equatable {
+    var avatar: String? = nil
     let seat: Int
     let nick: String
     let handCount: Int
@@ -61,7 +62,7 @@ struct PlayerInfo: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case seat, nick
         case handCount = "hand_count"
-        case missing, won
+        case avatar, missing, won
         case winTile = "win_tile"
         case winFrom = "win_from"
         case melds, score

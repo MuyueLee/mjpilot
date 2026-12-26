@@ -179,13 +179,17 @@ struct TableRenderer {
             Gradient(colors: colors),
             startPoint: CGPoint(x: (cx - r) * u, y: (cy - r) * u),
             endPoint: CGPoint(x: (cx + r) * u, y: (cy + r) * u)))
-        // 头部与肩膀剪影
-        ctx.drawLayer { layer in
-            layer.clip(to: Path(ellipseIn: drect(cx - r, cy - r, r * 2, r * 2)))
-            var l = layer
-            fillCircle(&l, cx, cy - r * 0.22, r * 0.30, Color(hex: 0xFFF4DA, alpha: 0.91))
-            l.fill(Path(ellipseIn: drect(cx - r * 0.72, cy + r * 0.18, r * 1.44, r * 1.27)),
-                   with: .color(Color(hex: 0xFFF4DA, alpha: 0.91)))
+        if let icon = state.player(seat)?.avatar, !icon.isEmpty {
+            CanvasText(context: ctx, u: u).centered(icon, cx, cy, size: r * 1.44)
+        } else {
+            // 头部与肩膀剪影
+            ctx.drawLayer { layer in
+                layer.clip(to: Path(ellipseIn: drect(cx - r, cy - r, r * 2, r * 2)))
+                var l = layer
+                fillCircle(&l, cx, cy - r * 0.22, r * 0.30, Color(hex: 0xFFF4DA, alpha: 0.91))
+                l.fill(Path(ellipseIn: drect(cx - r * 0.72, cy + r * 0.18, r * 1.44, r * 1.27)),
+                       with: .color(Color(hex: 0xFFF4DA, alpha: 0.91)))
+            }
         }
         if active {
             strokeCircle(&ctx, cx, cy, r + 1.5, Color(hex: 0xFFE08A, alpha: 0.33), 5.5)

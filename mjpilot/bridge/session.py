@@ -132,7 +132,11 @@ class Table:
         self.next_dealer = 0
         self.last_delta: dict[int, int] = {}
         self._msgs: list[str] = []
+        from ..store.opponents import load_opponents, display_names
         self._pick_opponents()
+        rows = load_opponents(data_dir)
+        self.nicks = display_names(self.nicks, rows)
+        self.avatars = [''] + [row['avatar'] for row in rows]
         self._new_game()
 
     # ------------------------------------------------------------ 选人
@@ -272,6 +276,7 @@ class Table:
             players.append({
                 'seat': p.seat,
                 'nick': g.nicks[p.seat],
+                **({'avatar': self.avatars[p.seat]} if self.avatars[p.seat] else {}),
                 'hand_count': p.hand_count,
                 'missing': -1 if p.missing is None else int(p.missing),
                 'won': bool(p.won),
@@ -519,6 +524,7 @@ class Table:
             'agents': {str(k): _agent_to_state(v) for k, v in self.agents.items()},
             'auto_agent': _agent_to_state(getattr(self, '_auto_agent', None)),
             'nicks': list(self.nicks),
+            'avatars': list(self.avatars),
             'totals': list(self.totals),
             'round_no': int(self.round_no),
             'dealer': int(self.dealer),
@@ -548,6 +554,13 @@ class Table:
         if auto is not None:
             obj._auto_agent = auto
         obj.nicks = list(data.get('nicks', []))
+        from ..store.opponents import AVATARS
+        icons = data.get('avatars')
+        obj.avatars = [''] * 4
+        if isinstance(icons, list) and len(icons) == 4:
+            for seat in (1, 2, 3):
+                if icons[seat] in AVATARS:
+                    obj.avatars[seat] = icons[seat]
         obj.totals = [int(x) for x in data.get('totals', [0, 0, 0, 0])]
         obj.round_no = int(data.get('round_no', 1))
         obj.dealer = int(data.get('dealer', 0))

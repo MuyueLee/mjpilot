@@ -67,7 +67,8 @@ def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     _global_options(common, suppress=True)
     sub = p.add_subparsers(dest='cmd')
-    sub.add_parser('solo', parents=[common], help='单机：本地开房，三家托管')
+    solo = sub.add_parser('solo', parents=[common], help='单机：本地开房，三家托管')
+    solo.add_argument('--edit-opponents', action='store_true', help='设置三家电脑的名字和头像后开局')
     s = sub.add_parser('serve', parents=[common], help='启动服务端')
     s.add_argument('--host', default='0.0.0.0'); s.add_argument('--port', type=int, default=9700)
     s.add_argument('--fill-ai', action='store_true', help='空位由电脑补齐，一人也能开局')
@@ -111,11 +112,15 @@ def load_rules(path):
         raise SystemExit('[错误] 读 --rules 需要 PyYAML：pip install pyyaml')
     try:
         with open(path, 'r', encoding='utf-8') as f:
-            data = yaml.safe_load(f) or {}
+            data = yaml.safe_load(f)
     except OSError as e:
         raise SystemExit(f'[错误] 打不开规则文件 {path}: {e}')
     except Exception as e:
         raise SystemExit(f'[错误] 规则文件格式有误 {path}: {e}')
+    if data is None:
+        return DEFAULT_RULES
+    if not isinstance(data, dict):
+        raise SystemExit(f'[错误] 规则文件格式有误 {path}: 顶层应为键值对，例如 cap_fan: 3')
     return Rules(**{k: v for k, v in data.items() if k in Rules.__dataclass_fields__})
 
 def main(argv=None):

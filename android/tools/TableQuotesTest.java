@@ -6,19 +6,19 @@ import com.mjpilot.android.TableQuotes.Scene;
 
 /** Host smoke test. Run with app debug classes, org.json and android.jar on the classpath. */
 public final class TableQuotesTest {
-    private static JSONObject state(int wall) {
+    private static JSONObject state(int wall) throws Exception {
         JSONArray players = new JSONArray();
         for (int i = 0; i < 4; i++) players.put(new JSONObject().put("melds", new JSONArray()));
         return new JSONObject().put("round", 1).put("phase", "play")
                 .put("wall_left", wall).put("players", players);
     }
 
-    private static void check(Scene expected, JSONObject before, JSONObject now) {
+    private static void check(Scene expected, JSONObject before, JSONObject now) throws Exception {
         Scene actual = TableQuotes.event(before, now);
         if (expected != actual) throw new AssertionError(expected + " != " + actual);
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         JSONObject base = state(40);
         check(null, null, base);
         check(null, base, state(40));

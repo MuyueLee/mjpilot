@@ -48,7 +48,13 @@ def _parse_tiles(raw) -> list[int]:
     return [int(x) for x in text.split(',') if x != '']
 
 
-def _meld_list(melds) -> list[dict]:
+def _seat_map(you: int):
+    """把服务端绝对座位映射成「自己固定 0 号位」的相对座位。"""
+    return lambda seat: ((int(seat) - int(you)) % 4
+                         if isinstance(seat, int) and 0 <= seat < 4 else seat)
+
+
+def _meld_list(melds, seat_map=None) -> list[dict]:
     out = []
     for m in melds or []:
         if isinstance(m, dict):
@@ -56,6 +62,8 @@ def _meld_list(melds) -> list[dict]:
             src = m.get('from', m.get('from_seat', -1))
             if isinstance(src, bool) or not isinstance(src, int):
                 src = -1
+            elif seat_map is not None and 0 <= src < 4:
+                src = seat_map(src)
             out.append({'kind': kind, 'kind_cn': _kind_cn(kind),
                         'tile': int(m.get('tile', 0)), 'from': int(src)})
     return out
@@ -153,10 +161,16 @@ class _Session:
                 item[key] = val
 
     # ------------------------------------------------------------ 公开操作
-    async def _connect(self, host: str, port: int, nick: str) -> None:
+    async def _connect(self, host: str, port: int, nick: str,
+                       secure: bool = False) -> None:
         await self._close_client()
         self.info = '正在连接…'
-        client = Client(timeout=8.0)
+        if secure:
+            from . import app_auth
+            client = Client(timeout=8.0, ssl_context=app_auth.app_ssl_context(),
+                            auth_secret=app_auth.APP_AUTH_SECRET)
+        else:
+            client = Client(timeout=8.0)
         try:
             await client.connect(host, int(port), nick)
         except Exception as exc:                       # noqa: BLE001
@@ -220,11 +234,13 @@ class _Session:
             self.snap = None
             self.settle = None
 
-    async def _create(self, exchange_three: bool = False) -> str:
+    async def _create(self, exchange_three: bool = False,
+                      allow_pinghu: bool = False) -> str:
         c = self.client
         if c is None:
             raise RuntimeError('尚未连接')
-        room = await c.create(exchange_three=bool(exchange_three))
+        room = await c.create(exchange_three=bool(exchange_three),
+                              allow_pinghu=bool(allow_pinghu))
         with self.lock:
             self.snap = c.snapshot or self.snap
             self.settle = None
@@ -290,6 +306,7 @@ class _Session:
     def _table(self, s: dict) -> dict:
         g = s.get('game') or {}
         you = int(s.get('you', 0) or 0)
+        rot = _seat_map(you)
         me = g.get('me') or {}
         actions = list(g.get('actions') or [])
         counts = list(me.get('hand') or [])
@@ -305,7 +322,8 @@ class _Session:
                 drawn_id = -1
         players = []
         for p in g.get('players') or []:
-            seat = int(p.get('seat', 0))
+            old_seat = int(p.get('seat', 0))
+            seat = rot(old_seat)
             players.append({
                 'seat': seat,
                 'nick': p.get('nick', '?'),
@@ -313,22 +331,32 @@ class _Session:
                 'missing': -1 if p.get('missing') is None else int(p.get('missing')),
                 'won': bool(p.get('won')),
                 'win_tile': -1 if p.get('win_tile') is None else int(p.get('win_tile')),
-                'win_from': -1 if p.get('win_from') is None else int(p.get('win_from')),
-                'melds': _meld_list(p.get('melds')),
-                'score': int(self.cumulative[seat]) if seat < 4 else 0,
+                'win_from': (-1 if p.get('win_from') is None
+                             else rot(int(p.get('win_from')))),
+                'melds': _meld_list(p.get('melds'), rot),
+                'score': int(self.cumulative[old_seat]) if 0 <= old_seat < 4 else 0,
             })
+        players.sort(key=lambda p: p['seat'])
         river = [[], [], [], []]
         for row in g.get('river_rows') or []:
             for ent in row or []:
                 if isinstance(ent, (list, tuple)) and len(ent) >= 3 and not ent[2]:
-                    seat = int(ent[0])
-                    if 0 <= seat < 4:
-                        river[seat].append(int(ent[1]))
+                    old = int(ent[0])
+                    if 0 <= old < 4:
+                        river[rot(old)].append(int(ent[1]))
+        raw_rows = g.get('river_rows') or []
+        resolved_rows = []
+        for row in raw_rows:
+            new_row = []
+            for ent in row or []:
+                if isinstance(ent, (list, tuple)) and len(ent) >= 3:
+                    new_row.append((rot(int(ent[0])), int(ent[1]), ent[2]))
+            resolved_rows.append(new_row)
         own = {
-            'seat': you, 'nick': '你', 'hand_count': int(me.get('hand_count', 0)),
+            'seat': 0, 'nick': '你', 'hand_count': int(me.get('hand_count', 0)),
             'missing': -1 if me.get('missing') is None else int(me.get('missing')),
             'residue': int(me.get('residue', 0) or 0),
-            'melds': _meld_list(me.get('melds')),
+            'melds': _meld_list(me.get('melds'), rot),
             'suit_counts': [sum(counts[i * 9:(i + 1) * 9]) for i in range(3)]
             if len(counts) == 27 else [0, 0, 0],
         }
@@ -336,13 +364,13 @@ class _Session:
             'ok': True, 'version': __version__, 'online': True,
             'room_code': s.get('room') or '',
             'round': max(1, int(self.room_round or 1)),
-            'dealer': int(self.dealer),
+            'dealer': rot(int(self.dealer)),
             'wall_left': int(g.get('wall_left', 0)),
             'phase': g.get('phase') or '',
-            'turn': int(g.get('turn', -1)),
+            'turn': rot(int(g.get('turn', -1))),
             'over': bool(g.get('over')),
             'settled': bool(self.settle is not None),
-            'totals': [int(x) for x in self.cumulative],
+            'totals': [int(self.cumulative[old]) for old in self._rotated_seats(you)],
             'players': players,
             'me': own,
             'hand': hand,
@@ -351,14 +379,18 @@ class _Session:
             'window': None,
             'kongs': [],
             'river': river,
-            'last_discard': _last_discard_from_rows(g.get('river_rows') or []),
+            'last_discard': _last_discard_from_rows(resolved_rows),
             'message': '',
             'messages': [],
+            'contract_version': 'mobile-view/v1',
+            'core_version': __version__,
+            'ai_only': False,
         }
         if g.get('phase') == 'window' and actions:
             st['window'] = {
                 'tile': -1 if g.get('window_tile') is None else int(g['window_tile']),
-                'from': -1 if g.get('window_from') is None else int(g['window_from']),
+                'from': (-1 if g.get('window_from') is None
+                         else rot(int(g['window_from']))),
                 'left': int(g.get('window_left') or 0),
             }
         if 'kong_an' in actions or 'kong_add' in actions:
@@ -377,32 +409,43 @@ class _Session:
                         opts.append({'kind': 'kong_add', 'tile': t})
             st['kongs'] = opts
         if self.settle is not None:
-            st['settle'] = self._settle_view(g, players)
+            st['settle'] = self._settle_view(g, players, you, rot)
         return st
 
-    def _settle_view(self, g: dict, players: list) -> dict:
+    @staticmethod
+    def _rotated_seats(you: int) -> list[int]:
+        """相对座位 0..3 对应的服务端绝对座位。"""
+        return [(you + rel) % 4 for rel in range(4)]
+
+    def _settle_view(self, g: dict, players: list, you: int, rot) -> dict:
         settle = self.settle or {}
         delta = {}
         for k, v in (settle.get('delta') or {}).items():
             try:
-                delta[int(k)] = int(v)
+                delta[rot(int(k))] = int(v)
             except (TypeError, ValueError):
                 continue
-        wins = {int(w.get('seat', -1)): w for w in (settle.get('wins') or [])
-                if isinstance(w, dict)}
-        pigs = {int(x) for x in (settle.get('pigs') or [])}
+        wins = {}
+        for w in (settle.get('wins') or []):
+            if isinstance(w, dict):
+                w = dict(w)
+                w['seat'] = rot(int(w.get('seat', -1)))
+                if w.get('from') is not None:
+                    w['from'] = rot(int(w['from']))
+                wins[w['seat']] = w
+        pigs = {rot(int(x)) for x in (settle.get('pigs') or [])}
         callers = {}
         for k, v in (settle.get('callers') or {}).items():
             try:
-                callers[int(k)] = int(v)
+                callers[rot(int(k))] = int(v)
             except (TypeError, ValueError):
                 continue
-        no_call = {int(x) for x in (settle.get('no_call') or [])}
+        no_call = {rot(int(x)) for x in (settle.get('no_call') or [])}
         raw_players = {}
         for rp in (g.get('players') or []):
             if isinstance(rp, dict):
                 try:
-                    raw_players[int(rp.get('seat', 0))] = rp
+                    raw_players[rot(int(rp.get('seat', 0)))] = rp
                 except (TypeError, ValueError):
                     pass
         rows = []
@@ -431,21 +474,24 @@ class _Session:
             })
         return {
             'delta': {str(k): v for k, v in delta.items()},
-            'totals': [int(x) for x in self.cumulative],
+            'totals': [int(self.cumulative[old]) for old in self._rotated_seats(you)],
             'liuju': bool(settle.get('liuju')),
             'next_dealer': -1,                    # 由服务端决定，客户端不猜
             'pigs': sorted(pigs),
             'callers': {str(k): v for k, v in callers.items()},
             'no_call': sorted(no_call),
-            'wins': [{'seat': int(w.get('seat', 0)), 'tile': int(w.get('tile', 0)),
+            'wins': [{'seat': rot(int(w.get('seat', 0))),
+                      'tile': int(w.get('tile', 0)),
                       'types': list(w.get('types') or []),
                       'fan': int(w.get('capped', 0)),
                       'selfdraw': bool(w.get('selfdraw', False)),
-                      'from': -1 if w.get('from') is None else int(w['from'])}
+                      'from': -1 if w.get('from') is None else rot(int(w['from']))}
                      for w in (settle.get('wins') or []) if isinstance(w, dict)],
             'rows': rows,
-            'ledger': [dict(it) for it in (settle.get('ledger') or [])
-                       if isinstance(it, dict)],
+            'ledger': [dict(it, **{
+                'from': rot(int(it.get('from', 0))),
+                'to': rot(int(it.get('to', 0))),
+            }) for it in (settle.get('ledger') or []) if isinstance(it, dict)],
         }
 
     def state(self) -> dict:
@@ -503,7 +549,7 @@ async def _wrap(fn, *args):
     return fn(*args)
 
 
-def connect(host: str, port: str | int, nick: str) -> str:
+def connect(host: str, port: str | int, nick: str, secure: bool = False) -> str:
     s = _session()
     try:
         port_i = int(port)
@@ -514,7 +560,8 @@ def connect(host: str, port: str | int, nick: str) -> str:
         s.error = '昵称不能为空'
         return _json(s.state())
     try:
-        s._call(s._connect(str(host).strip(), port_i, str(nick).strip()))
+        s._call(s._connect(str(host).strip(), port_i, str(nick).strip(),
+                           bool(secure)))
         s.error = ''
     except Exception as exc:                          # noqa: BLE001
         s.error = str(exc) or exc.__class__.__name__
@@ -522,8 +569,9 @@ def connect(host: str, port: str | int, nick: str) -> str:
     return _json(s.state())
 
 
-def create(exchange_three: bool = False) -> str:
-    return _run_state(_session()._create, bool(exchange_three))
+def create(exchange_three: bool = False, allow_pinghu: bool = False) -> str:
+    return _run_state(_session()._create, bool(exchange_three),
+                      bool(allow_pinghu))
 
 
 def join(room: str) -> str:

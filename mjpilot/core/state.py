@@ -211,7 +211,8 @@ class Game:
         dealer_opening = (seat == self.dealer and not self.river
                           and not p.melds and p.hand_count == 14)
         if p.missing is not None and (just_drew or dealer_opening):
-            r = analyze_hu(p.hand, p.melds, p.missing)
+            r = analyze_hu(p.hand, p.melds, p.missing,
+                           allow_pinghu=self.rules.allow_pinghu)
             if r.ok:
                 opts.append('win')
         return opts
@@ -391,7 +392,8 @@ class Game:
                 continue
             r = analyze_hu(p.hand, p.melds,
                            p.missing if p.missing is not None else -1,
-                           new_tile=tile)
+                           new_tile=tile,
+                           allow_pinghu=self.rules.allow_pinghu)
             if r.ok:
                 out.append(s)
         if not out:
@@ -403,7 +405,10 @@ class Game:
         if p.out or p.won or not self._can_touch(seat, tile):
             return []
         opts = []
-        r = analyze_hu(p.hand, p.melds, p.missing if p.missing is not None else -1, new_tile=tile)
+        r = analyze_hu(p.hand, p.melds,
+                       p.missing if p.missing is not None else -1,
+                       new_tile=tile,
+                       allow_pinghu=self.rules.allow_pinghu)
         if r.ok:
             opts.append('win')
         if p.hand[tile] >= 2:
@@ -640,7 +645,8 @@ class Game:
                 flags.append('抢杠胡')          # 这张是贴杠的那张，被抢
                 self._rob_kong_seat = None
         r = analyze_hu(p.hand, p.melds, p.missing if p.missing is not None else -1,
-                       new_tile=None if selfdraw else tile, flags=tuple(flags))
+                       new_tile=None if selfdraw else tile, flags=tuple(flags),
+                       allow_pinghu=self.rules.allow_pinghu)
         if not r.ok:
             raise Err('E_NOT_WIN', r.err or '不满足胡牌条件')
         # 先算付款方：自摸向「此刻尚未胡牌者」收，点炮只向放炮者收
@@ -728,6 +734,7 @@ class Game:
             'round': self.round,
             'turn': self.turn,
             'phase': self.phase,
+            'allow_pinghu': bool(self.rules.allow_pinghu),
             'wall_left': self.wall_left,
             'your_turn': self.turn == seat and not self.over,
             'river': list(self.river),
@@ -877,8 +884,10 @@ class Game:
         forms = _trim_forms(p.hand, total - base)
         best = None
         for hand in forms:
-            for t in waiting(hand, p.melds, p.missing):
-                r = analyze_hu(hand, p.melds, p.missing, new_tile=t)
+            for t in waiting(hand, p.melds, p.missing,
+                             allow_pinghu=self.rules.allow_pinghu):
+                r = analyze_hu(hand, p.melds, p.missing, new_tile=t,
+                               allow_pinghu=self.rules.allow_pinghu)
                 if not r.ok:
                     continue
                 best = r.capped if best is None else max(best, r.capped)

@@ -1,10 +1,17 @@
 """回归：AI 在真实 view 下必须会碰/杠（claim_tile 认 window_tile）。"""
 import sys, unittest
 sys.path.insert(0, '.')
-from mjpilot.core.state import Game
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game
+from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.tiles import tid
 from mjpilot.agents.rule_ai import make_agent
 from mjpilot.agents.base import claim_tile
+
+
+def Game(*args, **kwargs):
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
 
 
 def H(*grp):

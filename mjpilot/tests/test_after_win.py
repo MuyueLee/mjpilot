@@ -1,11 +1,18 @@
 """胡牌之后，其余玩家的出牌记录必须完整保留（牌河/巡行/联网/存档）。"""
 import sys, unittest
 sys.path.insert(0, '.')
-from mjpilot.core.state import Game
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game
+from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.tiles import tid
 from mjpilot.agents.rule_ai import make_agent
 from mjpilot.cli.solo import build_view
 from mjpilot.cli.render import render, river_round_lines
+
+
+def Game(*args, **kwargs):
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
 
 
 def play(seed, limit=4000, stop_after_win_steps=None):

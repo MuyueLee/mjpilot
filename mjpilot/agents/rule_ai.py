@@ -703,7 +703,10 @@ class RuleAI:
         if sum(after) != 13 - 3 * f:
             return {}
         try:
-            raw = waiting(after, melds, void)
+            if self._allow_pinghu():
+                raw = waiting(after, melds, void)
+            else:
+                raw = waiting(after, melds, void, allow_pinghu=False)
         except Exception:
             self.stats['hu_errors'] += 1
             return {}
@@ -739,7 +742,12 @@ class RuleAI:
                 if isinstance(p, dict) and p.get('seat') == mine:
                     continue
                 others.extend((p.get('melds') or []) if isinstance(p, dict) else ())
-            raw = remaining_waits(after, melds, void, river=river, other_melds=others)
+            if self._allow_pinghu():
+                raw = remaining_waits(after, melds, void, river=river,
+                                      other_melds=others)
+            else:
+                raw = remaining_waits(after, melds, void, river=river,
+                                      other_melds=others, allow_pinghu=False)
         except Exception:
             self.stats['hu_errors'] += 1
             return {}
@@ -783,7 +791,11 @@ class RuleAI:
         ev = 0
         for t, cnt in waits.items():
             try:
-                res = analyze_hu(after, melds, void, new_tile=t)
+                if self._allow_pinghu():
+                    res = analyze_hu(after, melds, void, new_tile=t)
+                else:
+                    res = analyze_hu(after, melds, void, new_tile=t,
+                                     allow_pinghu=False)
             except Exception:
                 self.stats['hu_errors'] += 1
                 break
@@ -801,6 +813,10 @@ class RuleAI:
             if self._over():
                 break
         return best, ev
+
+    def _allow_pinghu(self) -> bool:
+        """本局规则（由内核 view 透传；旧视图缺字段时保持兼容）。"""
+        return self._view.get('allow_pinghu', True) is not False
 
     # -- 理性型：期望分算子（design/16 §2） --------------------------------
     def _decide_ev(self, view: View, kinds: list[str]) -> Action:

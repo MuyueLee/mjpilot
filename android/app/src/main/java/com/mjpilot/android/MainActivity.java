@@ -42,6 +42,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     private SharedPreferences prefs;
     private int aiLevel = 1;
     private boolean exchangeThree = false;
+    private boolean allowPinghu = false;
     private boolean busy = false;
     private boolean onlineMode = false;
     private boolean previewMode = false;
@@ -101,9 +102,11 @@ public class MainActivity extends Activity implements GameView.Listener {
         aiLevel = prefs.getInt("ai_level", 1);
         if (aiLevel < 0 || aiLevel > 2) aiLevel = 1;
         exchangeThree = prefs.getBoolean("exchange_three", false);
+        allowPinghu = prefs.getBoolean("allow_pinghu", false);
         gameLog = new DailyGameLog(this);
         gameLog.log("APP_START", "version=" + BuildConfig.VERSION_NAME
                 + " level=" + LEVEL_NAMES[aiLevel] + " exchange=" + exchangeThree
+                + " pinghu=" + allowPinghu
                 + " path=" + gameLog.getPath());
 
         quotes = new TableQuotes(this, prefs);
@@ -111,6 +114,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         view.setListener(this);
         view.setAiLevelName(LEVEL_NAMES[aiLevel]);
         view.setExchangeThree(exchangeThree);
+        view.setAllowPinghu(allowPinghu);
         setContentView(view);
         previewMode = BuildConfig.DEBUG && getIntent().getBooleanExtra("preview", false);
         bridge = new BridgeClient();
@@ -242,12 +246,14 @@ public class MainActivity extends Activity implements GameView.Listener {
         }
         if (gameLog != null) {
             gameLog.log("START_GAME", "level=" + LEVELS[aiLevel] + " exchange=" + exchangeThree
+                    + " pinghu=" + allowPinghu
                     + " seed=" + seedArg);
         }
         bridge.call("create_table", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) { done(st); }
             @Override public void onError(String msg) { failed(msg); }
-        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], seedArg, exchangeThree);
+        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], seedArg, exchangeThree,
+                allowPinghu);
     }
 
     @Override
@@ -296,6 +302,14 @@ public class MainActivity extends Activity implements GameView.Listener {
         if (gameLog != null) gameLog.log("TOGGLE_EXCHANGE", "on=" + exchangeThree);
         prefs.edit().putBoolean("exchange_three", exchangeThree).apply();
         view.setExchangeThree(exchangeThree);
+    }
+
+    @Override
+    public void onToggleAllowPinghu() {
+        allowPinghu = !allowPinghu;
+        if (gameLog != null) gameLog.log("TOGGLE_PINGHU", "on=" + allowPinghu);
+        prefs.edit().putBoolean("allow_pinghu", allowPinghu).apply();
+        view.setAllowPinghu(allowPinghu);
     }
 
     private static String tilesCsv(int[] tiles) {
@@ -564,7 +578,7 @@ public class MainActivity extends Activity implements GameView.Listener {
                 if (gameLog != null) gameLog.log("ERROR", "connect: " + msg);
                 view.flash("连接失败：" + msg);
             }
-        }, host, port, nick);
+        }, host, port, nick, true);
     }
 
     private void showConnectDialog() {
@@ -574,7 +588,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         box.setPadding(pad, pad, pad, pad);
         EditText host = new EditText(this);
         host.setHint("服务器地址");
-        host.setText(prefs.getString("online_host", "192.168.110.129"));
+        host.setText(prefs.getString("online_host", "47.242.65.141"));
         EditText port = new EditText(this);
         port.setHint("端口");
         port.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -608,7 +622,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     @Override public void onOnlineOpenConnect() { showConnectDialog(); }
     @Override public void onOnlineCreate() {
         if (!view.isLobby()) return;
-        onlineCall("create", exchangeThree);
+        onlineCall("create", exchangeThree, allowPinghu);
     }
     @Override public void onOnlineJoinInput() {
         EditText et = new EditText(this);

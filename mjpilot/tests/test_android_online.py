@@ -184,6 +184,43 @@ class TestAndroidOnline(unittest.TestCase):
         self.assertEqual(out[0]['kind'], 'kong_direct')
         self.assertEqual(out[0]['from'], 2)
 
+    def test_table_rotates_self_to_seat_zero(self):
+        """非房主视角：服务端座位 1 的我方状态必须翻成 0 号位，牌河/庄家同步旋转。"""
+        s = ao._Session()
+        s.cumulative = [0, 10, 20, 30]
+        s.room_round = 1
+        s.dealer = 0
+        players = []
+        for seat in range(4):
+            players.append({
+                'seat': seat, 'nick': f'P{seat}', 'hand_count': 13,
+                'missing': 2 if seat % 2 else 0, 'won': False,
+                'win_tile': None, 'win_from': None, 'melds': [],
+            })
+        snap = {
+            'room': 'TEST', 'you': 1, 'status': 'playing',
+            'game': {
+                'me': {'seat': 1, 'hand_count': 14, 'missing': 0, 'residue': 0,
+                       'melds': []},
+                'players': players, 'dealer': 0, 'turn': 1, 'wall_left': 30,
+                'phase': 'play', 'over': False, 'actions': ['discard'],
+                'river_rows': [[(0, 3, ''), (2, 4, '')]],
+                'window_tile': None, 'window_from': None, 'window_left': None,
+                'drawn': 5,
+            },
+        }
+        table = s._table(snap)
+        self.assertEqual(table['me']['seat'], 0)
+        self.assertEqual([p['seat'] for p in table['players']], [0, 1, 2, 3])
+        self.assertEqual(table['players'][0]['nick'], 'P1')
+        self.assertEqual(table['dealer'], 3)       # 原东家 0 变成我的上家
+        self.assertEqual(table['turn'], 0)         # 轮到自己
+        self.assertEqual(table['totals'], [10, 20, 30, 0])
+        # 原座位 2 的弃牌在相对座位 1；原座位 0 在相对座位 3
+        self.assertEqual(table['river'][0], [])
+        self.assertEqual(table['river'][1], [4])
+        self.assertEqual(table['river'][3], [3])
+
 
 if __name__ == '__main__':
     unittest.main()

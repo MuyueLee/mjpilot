@@ -11,7 +11,7 @@
 |---|---|---|
 | Python 核心 / CLI | `0.7.0` | 单机、联网、AI、存档、回放、打包；840 项 Python 测试基线 |
 | Android | `0.7.0-android.3` | Java 自绘 UI + Chaquopy CPython；单机 + 联网；见 [android/README.md](android/README.md) |
-| iOS | `0.7.0-ios.2` | SwiftUI + CPython 3.12 嵌入；单机完整流程、冷恢复、模拟器/真机验证、越狱侧载包；见 [ios/README.md](ios/README.md) |
+| iOS | `0.7.0-ios.4` | SwiftUI + CPython 3.12 嵌入；单机完整流程 + 联网大厅/房间/牌桌、冷恢复、模拟器/真机验证、越狱侧载包；见 [ios/README.md](ios/README.md) |
 | 鸿蒙 | — | 未开始；环境与 Gate 见 [design/20-multiplatform-maintenance-plan.md](design/20-multiplatform-maintenance-plan.md) |
 
 **核心原则：算法单一真源。** 规则、番型、计分、状态机、AI 全在根仓库 `mjpilot/`；平台端只做 UI、输入、存储、生命周期和平台适配，不复制规则逻辑。移动端通过 [mjpilot.bridge](mjpilot/bridge/session.py) 的 `mobile-view/v1` JSON 契约访问核心，53 条跨平台测试向量位于 [tests/vectors/](tests/vectors/)。
@@ -22,7 +22,7 @@
 - 电脑玩家：三档 AI、五种风格模板、电脑档案与战绩、自动复盘。
 - CLI：单机/联网、固定种子、日志与回放、屏读模式、Windows 启动器。
 - Android：自绘牌桌、单机/联网、结算详情、终局牌桌回看、断点式日志。
-- iOS：SwiftUI 单机版、CPython 运行核心、应用沙盒存档、进程终止后冷恢复；越狱 rootless/rootful `.deb` 与 ad-hoc IPA 安装包。
+- iOS：SwiftUI 单机 + 联网房间对战、CPython 运行核心、应用沙盒存档、进程终止后冷恢复；越狱 rootless/rootful `.deb` 与 ad-hoc IPA 安装包。
 
 ## 快速开始
 
@@ -33,7 +33,13 @@ python3 -m pip install -r requirements-dev.txt   # 可选，PyYAML 仅用于 --r
 python3 -m mjpilot solo                          # 单机：三家电脑
 python3 -m mjpilot --seed 42 solo                # 固定种子，可复现
 python3 -m mjpilot serve --host 0.0.0.0 --port 9700 --fill-ai
-python3 -m mjpilot join --host <SERVER_IP> --port 9700 --nick 玩家
+python3 -m mjpilot join --host <SERVER_IP> --port 9700 --plain --nick 玩家
+```
+
+公网节点默认使用 **TLS + APP 内置挑战应答认证**（`47.242.65.141:19872`）：
+
+```bash
+python3 -m mjpilot join --host 47.242.65.141 --port 19872 --nick 玩家
 ```
 
 完整命令、键位、电脑玩家、规则说明和 Windows 用法见 [docs/user-guide.md](docs/user-guide.md)。
@@ -87,7 +93,7 @@ python3 tools/changelog.py check                     # 版本/变更记录校验
 
 ## 已知限制
 
-- iOS 联网对战尚未实现；TestFlight/App Store 归档审核未做。
+- iOS 联网客户端源码已接入；当前 Linux 工作区未执行 Xcode 构建与真机联网验收；TestFlight/App Store 归档审核未做。
 - iOS 越狱安装包已完成格式/签名/载荷校验，尚未在越狱设备实机安装；`.2` 真机复跑待新 iPhone 连接（`.1` 真机同代码已验证）。
 - 鸿蒙版本未开始。
 - Android/iOS 的 UI 细节和部分交互覆盖见各平台 README 与 `docs/ios/` 的「未验证/未做」清单。

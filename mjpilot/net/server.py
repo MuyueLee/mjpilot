@@ -16,8 +16,10 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import random
 import secrets
+import ssl
 import time
 import traceback
 from dataclasses import dataclass, field, replace
@@ -26,9 +28,12 @@ from typing import Any, Callable
 from ..core.errors import Err
 from ..core.rules import DEFAULT_RULES
 from .proto import MAX_FRAME, decode, encode, msg_for, valid
+from .security import auth_response
 
 SEATS = 4
 """每房座位数。"""
+_JOIN_LEGACY = object()
+"""直接调用 join_room 时的旧幂等语义；协议 join 会显式传入 token（可缺省为 None）。"""
 MAX_ROOMS = 20
 """同时在线房间上限，超限排队。"""
 MAX_LOG = 200
@@ -218,7 +223,7 @@ class _Session:
     """一条连接的会话状态（未入座时也能收发 err/ack）。"""
 
     __slots__ = ('server', 'reader', 'writer', 'nick', 'seat', 'seq_in',
-                 'epoch')
+                 'epoch', 'auth_nonce', 'authed')
 
     def __init__(self, server: 'Server', reader: asyncio.StreamReader,
                  writer: asyncio.StreamWriter):
@@ -229,6 +234,8 @@ class _Session:
         self.seat: Seat | None = None
         self.seq_in = 0
         self.epoch = 0
+        self.auth_nonce: str | None = None
+        self.authed = not bool(server.app_secret)
 
 
 # ---------------------------------------------------------------- 服务端
@@ -254,6 +261,8 @@ class Server:
         seed: int | Callable[[], int] | None = None,
         ai_level: str = 'normal',
         fill_ai: bool = False,
+        app_secret: str | bytes | None = None,
+        ssl_context: ssl.SSLContext | None = None,
     ):
         self.rules = rules
         self._game_factory = game_factory or self._default_game
@@ -267,6 +276,10 @@ class Server:
         self.seed = seed
         self.ai_level = ai_level
         self.fill_ai = fill_ai
+        self.app_secret = (app_secret.encode('utf-8')
+                           if isinstance(app_secret, str) else app_secret)
+        self.ssl_context = ssl_context
+        self.require_auth = bool(self.app_secret)
         self._agents: dict[int, object] = {}
 
         self.rooms: dict[str, Room] = {}
@@ -287,7 +300,8 @@ class Server:
     async def serve(self, host: str = '127.0.0.1', port: int = 9700) -> None:
         """监听 ``host:port`` 并常驻，直到 ``close()``。"""
         self._server = await asyncio.start_server(
-            self._handle_conn, host, port, limit=MAX_FRAME + 2)
+            self._handle_conn, host, port, limit=MAX_FRAME + 2,
+            ssl=self.ssl_context)
         sockets = self._server.sockets or []
         self.port = sockets[0].getsockname()[1] if sockets else port
         self._sweeper_task = asyncio.create_task(self._sweeper())
@@ -330,7 +344,8 @@ class Server:
 
     # ------------------------------------------------------------ 房间 API
 
-    def create_room(self, owner_nick: str, exchange_three: bool | None = None) -> str:
+    def create_room(self, owner_nick: str, exchange_three: bool | None = None,
+                    allow_pinghu: bool | None = None) -> str:
         """建房并返回 4 位房间号；房主坐 0 号位。
 
         房间数达到上限时登记排队并抛 ``QueueFull(position)``。
@@ -343,18 +358,22 @@ class Server:
             raise QueueFull(len(self.queue), limit=self.max_rooms)
         room_id = self._new_room_id()
         room = Room(room_id, owner_nick)
-        room.rules = (self.rules if exchange_three is None
-                      else replace(self.rules, exchange_three=bool(exchange_three)))
+        room.rules = self.rules
+        if exchange_three is not None:
+            room.rules = replace(room.rules, exchange_three=bool(exchange_three))
+        if allow_pinghu is not None:
+            room.rules = replace(room.rules, allow_pinghu=bool(allow_pinghu))
         room.created = self.clock()
         room.seats[0] = self._make_seat(room, 0, owner_nick)
         self.rooms[room_id] = room
         self._ensure_room_loop(room)
         return room_id
 
-    def join_room(self, room_id: str, nick: str) -> int:
+    def join_room(self, room_id: str, nick: str, token=_JOIN_LEGACY) -> int:
         """入座并返回座位号 0..3。满员抛 ``Err('E_ROOM_FULL')``。
 
-        同名重复加入是幂等的，直接返回原座位（重连仍走 ``resume``）。
+        协议层只有带上该座位当前 token 才回到原座位；仅凭同名只能另占空位，
+        避免他人用昵称抢座/踢掉原连接（重连仍走 ``resume``）。
         """
         if not isinstance(nick, str) or not nick.strip():
             raise Err('E_BAD_ACTION', '昵称为空')
@@ -363,7 +382,11 @@ class Server:
             raise Err('E_BAD_STATE', '对局已开始，无法加入')
         existing = room.seat_of(nick)
         if existing is not None:
-            return existing
+            seat_obj = room.seats[existing]
+            if token is _JOIN_LEGACY:
+                return existing
+            if isinstance(token, str) and token and seat_obj.token == token:
+                return existing
         idx = room.free_seat()
         if idx is None:
             raise Err('E_ROOM_FULL', '房间已满 4 人')
@@ -640,6 +663,10 @@ class Server:
                            writer: asyncio.StreamWriter) -> None:
         session = _Session(self, reader, writer)
         try:
+            if self.require_auth:
+                session.auth_nonce = secrets.token_urlsafe(24)
+                await self._write(writer, {
+                    't': 'auth', 'p': {'nonce': session.auth_nonce}})
             while not self._stop.is_set():
                 try:
                     raw = await reader.readline()
@@ -694,6 +721,20 @@ class Server:
         session.seq_in = frame['seq']
         seq = frame['seq']
 
+        if self.require_auth and not session.authed:
+            is_hello = kind == 'hello' or (
+                kind == 'act' and payload.get('kind') == 'hello')
+            if not is_hello:
+                await self._err(session, 'E_AUTH', '请先完成应用认证')
+                return False
+            supplied = payload.get('auth')
+            expected = auth_response(self.app_secret, session.auth_nonce or '')
+            if not isinstance(supplied, str) or not hmac.compare_digest(supplied, expected):
+                await self._err(session, 'E_AUTH', '应用认证失败')
+                return False
+            session.authed = True
+            session.auth_nonce = None
+
         if kind == 'ping':
             await self._write(session.writer, {
                 't': 'pong', 'p': {'ts': payload.get('ts')}})
@@ -725,8 +766,11 @@ class Server:
                     raise Err('E_BAD_STATE', '已在房间中，先离开再建房')
                 nick = session.nick or '玩家'
                 flag = payload.get('exchange_three')
+                pinghu_flag = payload.get('allow_pinghu')
                 room_id = self.create_room(
-                    nick, exchange_three=(None if flag is None else bool(flag)))
+                    nick, exchange_three=(None if flag is None else bool(flag)),
+                    allow_pinghu=(None if pinghu_flag is None
+                                  else bool(pinghu_flag)))
                 room = self.rooms[room_id]
                 seat = room.seats[0]
                 self._bind(session, seat)
@@ -741,7 +785,7 @@ class Server:
                 if (session.seat is not None
                         and session.seat.room_id != room_id):
                     raise Err('E_BAD_STATE', '已在其它房间中，先离开')
-                idx = self.join_room(room_id, nick)
+                idx = self.join_room(room_id, nick, payload.get('token'))
                 room = self.rooms[room_id]
                 seat = room.seats[idx]
                 self._bind(session, seat)
@@ -765,7 +809,7 @@ class Server:
             if kind == 'start':
                 seat = self._need_seat(session)
                 room = self._room(seat.room_id)
-                if seat.nick != room.owner:
+                if seat.seat != 0:
                     raise Err('E_NOT_OWNER', '只有房主可以开始')
                 await self.start_game(room.room_id, fill=self.fill_ai)
                 await self._ack(session, seq)
@@ -783,7 +827,7 @@ class Server:
             if kind == 'kick':
                 seat = self._need_seat(session)
                 room = self._room(seat.room_id)
-                if seat.nick != room.owner:
+                if seat.seat != 0:
                     raise Err('E_NOT_OWNER', '只有房主可以踢人')
                 target = payload.get('seat')
                 if not isinstance(target, int) or not 0 <= target < SEATS:
@@ -803,7 +847,7 @@ class Server:
             if kind == 'dissolve':
                 seat = self._need_seat(session)
                 room = self._room(seat.room_id)
-                if seat.nick != room.owner:
+                if seat.seat != 0:
                     raise Err('E_NOT_OWNER', '只有房主可以解散')
                 self.close_room(room.room_id)
                 await self._ack(session, seq)

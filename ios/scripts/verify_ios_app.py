@@ -51,7 +51,7 @@ CODESIGN = "/usr/bin/codesign"
 
 DEFAULT_MODULES = [
     "_bisect", "_bz2", "_datetime", "_json", "_lzma", "_opcode", "_random",
-    "_sha2", "_sqlite3", "_uuid", "math", "zlib",
+    "_sha2", "_socket", "_sqlite3", "_ssl", "_uuid", "math", "zlib",
 ]
 CORE_FILES = [
     "mjpilot/__init__.py", "mjpilot/bridge/session.py", "mjpilot/contract.py",

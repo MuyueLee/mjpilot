@@ -67,10 +67,17 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "mjpilot.exchangeThree") }
     }
 
+    /// 平胡开关：默认关闭（只能以有番牌型胡牌）。
+    static var allowPingHu: Bool {
+        get { defaults.bool(forKey: "mjpilot.allowPingHu") }
+        set { defaults.set(newValue, forKey: "mjpilot.allowPingHu") }
+    }
+
     /// 仅 Debug/XCUITest 使用：清除偏好，保证每个 UI 测试从默认首页开始。
     static func resetForUITests() {
         defaults.removeObject(forKey: "mjpilot.aiLevel")
         defaults.removeObject(forKey: "mjpilot.exchangeThree")
+        defaults.removeObject(forKey: "mjpilot.allowPingHu")
     }
 }
 

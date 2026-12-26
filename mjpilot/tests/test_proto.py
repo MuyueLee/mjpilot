@@ -154,7 +154,7 @@ class TestValid(unittest.TestCase):
 class TestConstants(unittest.TestCase):
     def test_kind_sets(self):
         self.assertEqual(UPLINK, {'act', 'resume', 'ping', 'hello'})
-        self.assertEqual(DOWNLINK, {'evt', 'snap', 'ack', 'err', 'pong'})
+        self.assertEqual(DOWNLINK, {'evt', 'snap', 'ack', 'err', 'pong', 'auth'})
         self.assertEqual(UPLINK | DOWNLINK, set(ALL_KINDS))
         self.assertEqual(MAX_FRAME, 8192)
 

@@ -1,11 +1,22 @@
 """v7 第 1 章（游戏规则）逐小节用例。"""
 import sys, unittest
 sys.path.insert(0, '.')
-from mjpilot.core.state import Game, Meld
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game, Meld
 from mjpilot.core.tiles import tid, tcode, parse
 from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.hu import analyze_hu, waiting
 from mjpilot.core.score import pay_kong, settle_pig
+
+
+def Game(*args, **kwargs):
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
+
+
+Game.from_state = _Game.from_state
+Game._do_turn = _Game._do_turn
+Game._robbers = _Game._robbers
 
 
 def H(*grp):

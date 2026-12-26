@@ -10,11 +10,13 @@
 from __future__ import annotations
 
 import asyncio
+import ssl
 import time
 from typing import Any, Callable
 
 from ..core.errors import Err
 from .proto import MAX_FRAME, decode, encode, make
+from .security import auth_response
 
 #: 客户端本地保留的最近事件条数（够重绘即可）。
 MAX_EVENTS = 512
@@ -24,7 +26,9 @@ class Client:
     """一个玩家的连接。生命周期：``connect → create/join → … → close``。"""
 
     def __init__(self, *, timeout: float = 5.0, retries: int = 3,
-                 backoff: float = 0.2):
+                 backoff: float = 0.2, ssl_context: ssl.SSLContext | None = None,
+                 auth_secret: str | bytes | None = None,
+                 server_hostname: str | None = None):
         self.host = ''
         self.port = 0
         self.nick = ''
@@ -41,6 +45,10 @@ class Client:
         self.timeout = timeout
         self.retries = retries
         self.backoff = backoff
+        self.ssl_context = ssl_context
+        self.auth_secret = auth_secret
+        self.server_hostname = server_hostname
+        self._auth_nonce: str | None = None
 
         self.reader: asyncio.StreamReader | None = None
         self.writer: asyncio.StreamWriter | None = None
@@ -58,12 +66,20 @@ class Client:
         if not isinstance(nick, str) or not nick.strip():
             raise Err('E_BAD_ACTION', '昵称为空')
         self.host, self.port, self.nick = host, int(port), nick
+        self._auth_nonce = None
         try:
             await self._open()
         except OSError as e:
             raise Err('E_CONNECT', f'连不上 {host}:{port}（{e.strerror or e}）') from e
         self._reader_task = asyncio.create_task(self._read_loop())
-        await self.request('hello', nick=nick)
+        try:
+            await self._hello(nick)
+        except asyncio.TimeoutError:
+            await self._abort()
+            raise Err('E_AUTH', '应用认证超时') from None
+        except Err:
+            await self._abort()
+            raise
 
     async def join(self, room_id: str) -> None:
         """入房：座位号与 token 记在 ``seat`` / ``token`` 上。"""
@@ -132,8 +148,10 @@ class Client:
         for attempt in range(1, self.retries + 1):
             try:
                 await self._abort()
+                self._auth_nonce = None
                 await self._open()
                 self._reader_task = asyncio.create_task(self._read_loop())
+                await self._hello(self.nick)
                 seq = self._next_seq()
                 await self._write_frame(make('resume', seq, token=self.token))
                 _, payload = await self._wait(
@@ -182,9 +200,26 @@ class Client:
         return self._seq
 
     async def _open(self) -> None:
+        kwargs = {}
+        if self.ssl_context is not None:
+            kwargs['ssl'] = self.ssl_context
+            kwargs['server_hostname'] = self.server_hostname or self.host
         self.reader, self.writer = await asyncio.open_connection(
-            self.host, self.port, limit=MAX_FRAME + 2)
+            self.host, self.port, limit=MAX_FRAME + 2, **kwargs)
         self.connected = True
+
+    async def _hello(self, nick: str) -> None:
+        payload = {'nick': nick}
+        if self.auth_secret is not None:
+            nonce = self._auth_nonce
+            if nonce is None:
+                _, body = await self._wait(
+                    lambda kind, _payload: kind == 'auth', self.timeout)
+                nonce = body.get('nonce')
+            if not isinstance(nonce, str) or not nonce:
+                raise Err('E_AUTH', '服务端未发送认证挑战')
+            payload['auth'] = auth_response(self.auth_secret, nonce)
+        await self.request('hello', **payload)
 
     async def _write_frame(self, frame: dict) -> None:
         if self.writer is None or not self.connected:
@@ -233,6 +268,8 @@ class Client:
                 else:
                     future.set_exception(Err(payload.get('code', 'E_BAD_ACTION'),
                                              payload.get('msg', '')))
+        elif kind == 'auth':
+            self._auth_nonce = payload.get('nonce')
         elif kind == 'evt':
             self.events.append(payload)
             if len(self.events) > MAX_EVENTS:
@@ -299,6 +336,7 @@ class Client:
 
     async def _abort(self) -> None:
         self.connected = False
+        self._auth_nonce = None
         task, self._reader_task = self._reader_task, None
         if task is not None and not task.done():
             task.cancel()

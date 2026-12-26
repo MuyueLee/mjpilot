@@ -5,7 +5,7 @@
 
 ## v0.7.0 — 2026-12-23
 
-共 11 条。
+共 14 条。
 
 ### 新增（added）
 
@@ -24,6 +24,10 @@
 - `android` 单机新增罗老师语录，支持分场景编辑、试听和随机中文播报
   - 文件：`android/app/src/main/java/com/mjpilot/android/TableQuotes.java`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/AndroidManifest.xml`
   - 测试：`android/tools/TableQuotesTest.java`
+- `online` `high` **BREAKING** 联网房间对战补齐 iOS 客户端并部署公网服务端；胡牌者仍显示缺门；新增平胡开关（默认关闭）
+  - 规则内核新增 allow_pinghu（默认 false），分析/听口/胡牌检测与 AI/查叫/桥接/CLI/服务端建房全链路透传；Android/iOS 首页加入平胡开关与联网建房参数。胡牌玩家徽章改为「缺X·已胡」，保留缺门信息。联网桥接把非房主视角旋转到自己 0 号位，修复多真人时牌桌错位；iOS 新增大厅/房间/牌桌入口，复用 CPython 联网桥与 _socket 扩展。服务端部署至 47.242.65.141:19872（systemd，--fill-ai），本机与远端均完成双真人+电脑整局结算验证。
+  - 文件：`mjpilot/core/rules.py`、`mjpilot/core/hu.py`、`mjpilot/core/state.py`、`mjpilot/agents/rule_ai.py`、`mjpilot/net/server.py`、`mjpilot/android_online.py`、`mjpilot/bridge/session.py`、`mjpilot/cli/app.py`、`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`ios/MJPilot/App/AppModel.swift`、`ios/MJPilot/Views/HomeView.swift`、`ios/MJPilot/Views/TableRenderer.swift`、`ios/MJPilot/Native/mjpilot_embed_runtime.py`
+  - 测试：`mjpilot/tests/test_pinghu_switch.py`、`mjpilot/tests/test_android_online.py`
 
 ### 变更（changed）
 
@@ -39,6 +43,10 @@
   - ① 实测发现 AI 连续推进时 2.4 秒非阻塞播报难看清；胡牌确认条改为默认阻塞：出现时全屏轻微压暗，冻结本地 AI 自动推进（托管 autoTick 与人类胡后 aiTick），牌桌输入与返回键被拦截；点击确认条立即继续，5 秒后自动继续。② 多条胡牌事件按队列逐条各冻结 5 秒，一炮多响仍合并为一条；重新开始/新局清空队列。③ 仍不含提示音、音频、振动或触感；联网模式界面会阻塞确认，但服务器推进需后续协议层冻结。④ Android 0.7.0-android.3（versionCode 21）；debug_preview('win') 用于验证阻塞确认条。
   - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/build.gradle`、`android/README.md`、`design/22-win-announcement-ux.md`、`android/docs/screenshots/14-win-banner.png`、`README.md`、`docs/development.md`
   - 测试：`mjpilot/tests/test_android_bridge.py`
+- `net` `high` **BREAKING** 19872 公网服务改为 TLS + APP 内置挑战应答认证
+  - 新增 net/security.py 与 app_auth.py：客户端固定内置私有 CA，校验服务端证书与主机名/IP SAN；连接后服务端下发一次性 nonce，客户端用 APP 内置共享密钥做 HMAC-SHA256 应答，错误或缺失认证直接断开。Server 支持 ssl_context/app_secret，Client 支持 TLS 与认证握手并在重连时重新认证；CLI serve 支持证书/密钥/密钥文件及环境变量，CLI join、Android、iOS 默认启用安全连接，--plain 保留本地明文调试。公网 systemd 服务已切换 TLS/认证并以非 root 用户运行。iOS 打包清单增加 _ssl 扩展。
+  - 文件：`mjpilot/net/security.py`、`mjpilot/app_auth.py`、`mjpilot/net/client.py`、`mjpilot/net/server.py`、`mjpilot/net/proto.py`、`mjpilot/cli/app.py`、`mjpilot/cli/online.py`、`mjpilot/android_online.py`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`ios/MJPilot/App/AppModel.swift`、`ios/scripts/xcode_process_python.sh`、`ios/scripts/verify_ios_app.py`
+  - 测试：`mjpilot/tests/test_tls_auth.py`、`mjpilot/tests/test_server.py`
 
 ### 修复（fixed）
 
@@ -54,6 +62,10 @@
   - 提示规则文件路径及键值对示例，空文件仍使用默认规则。
   - 文件：`mjpilot/cli/app.py`
   - 测试：`mjpilot/tests/test_rules.py`
+- `net` `high` 修复仅凭昵称抢座/房主权限；服务端降权为非 root 运行
+  - 协议 join 仅在携带当前座位 token 时复用原座；无 token 的同名加入另占空位，不再踢掉原连接。start/kick/dissolve 改为校验房主座位 0 而非昵称，避免同名账号取得房主权限。公网服务端以 mjpilot 系统用户运行，启用 NoNewPrivileges/PrivateTmp/ProtectSystem=strict/ProtectHome，关闭 --no-log 写目录告警。
+  - 文件：`mjpilot/net/server.py`、`mjpilot/tests/test_server.py`
+  - 测试：`mjpilot/tests/test_server.py`
 
 ### 测试（test）
 

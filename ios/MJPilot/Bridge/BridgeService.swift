@@ -111,10 +111,16 @@ final class BridgeService {
         }
     }
 
-    func createTable(level: String, seed: Int = -1, exchangeThree: Bool = false) throws -> GameState {
-        let obj = try runtime.createTable(dataDir: dataDir.path, level: level,
-                                          seed: seed, exchangeThree: exchangeThree)
-        return try decodeState(obj)
+    func createTable(level: String, seed: Int = -1, exchangeThree: Bool = false,
+                     allowPingHu: Bool = false) throws -> GameState {
+        let obj = try runtime.call("create_table", args: [
+            "data_dir": dataDir.path, "level": level, "seed": seed,
+            "exchange_three": exchangeThree, "allow_pinghu": allowPingHu,
+        ])
+        guard let state = obj as? [String: Any] else {
+            throw BridgeFailure.stateDecode("create_table 返回类型非法")
+        }
+        return try decodeState(state)
     }
 
     func act(kind: String, tile: Int = -1, suit: Int = -1, tiles: String = "") throws -> GameState {
@@ -136,6 +142,28 @@ final class BridgeService {
 
     func state() throws -> GameState {
         try decodeState(try runtime.state())
+    }
+
+    // MARK: - 联网（同一套 mjpilot 协议；后台 asyncio 线程由 Python 运行时托管）
+
+    /// 调用 `mjpilot.android_online` 的同名入口；参数按 JSON 数组透传。
+    /// 联网状态里的 `table` 与 mobile-view/v1 同构，直接解码成 `GameState`。
+    func onlineCall(_ action: String, args: [Any] = []) throws -> OnlineSnapshot {
+        let obj = try runtime.call("online_\(action)", args: ["args": args])
+        guard let dict = obj as? [String: Any] else {
+            throw BridgeFailure.stateDecode("online_\(action) 返回类型非法")
+        }
+        let data: Data
+        do {
+            data = try JSONSerialization.data(withJSONObject: dict)
+        } catch {
+            throw BridgeFailure.stateDecode(error.localizedDescription)
+        }
+        do {
+            return try JSONDecoder().decode(OnlineSnapshot.self, from: data)
+        } catch {
+            throw BridgeFailure.stateDecode(error.localizedDescription)
+        }
     }
 
     // MARK: - 受信存档

@@ -228,7 +228,11 @@ struct TableRenderer {
         let fg: Color
         if pl.won {
             let selfdraw = pl.winFrom < 0
-            s = "已胡·" + (selfdraw ? "自摸" : "点炮")
+            if pl.missing >= 0 && pl.missing < 3 {
+                s = "缺" + Suit.cn[pl.missing] + "·已胡"
+            } else {
+                s = "已胡·" + (selfdraw ? "自摸" : "点炮")
+            }
             bg = selfdraw ? Palette.seatBadgeWin : Color(hex: 0x8A3E1F, alpha: 0.8)
             fg = Palette.seatBadgeWinText
         } else if pl.missing >= 0 && pl.missing < 3 {

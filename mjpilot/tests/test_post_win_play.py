@@ -9,7 +9,7 @@ from mjpilot.android_bridge import Table
 class PostWinPlayTest(unittest.TestCase):
     def test_human_win_does_not_finish_instantly(self):
         # seed=2：自动托管到人类（座位 0）胡牌，此时牌局还没结束（墙未摸完）。
-        t = Table(tempfile.mkdtemp(), level='normal', seed=2)
+        t = Table(tempfile.mkdtemp(), level='normal', seed=2, allow_pinghu=True)
         st = None
         for _ in range(200):
             st = json.loads(t.state())
@@ -48,7 +48,7 @@ class PostWinPlayTest(unittest.TestCase):
         self.assertEqual(sum(int(v) for v in st['settle']['delta'].values()), 0)
 
     def test_ai_step_requires_human_win(self):
-        t = Table(tempfile.mkdtemp(), level='normal', seed=1)
+        t = Table(tempfile.mkdtemp(), level='normal', seed=1, allow_pinghu=True)
         st = json.loads(t.state())
         self.assertFalse(st.get('ai_only'))
         # 人类还没胡：ai_step 不动

@@ -41,7 +41,7 @@ XCFW = TOOLCHAIN / 'dist/ios/Python.xcframework'
 # 若后续联网层需要 _socket/_ssl/_hashlib 等，把模块名加进 --modules 即可（utils.sh 同样逐个转框架）。
 DEFAULT_MODULES = [
     '_bisect', '_bz2', '_datetime', '_json', '_lzma', '_opcode', '_random',
-    '_sha2', '_sqlite3', '_uuid', 'math', 'zlib',
+    '_sha2', '_socket', '_sqlite3', '_ssl', '_uuid', 'math', 'zlib',
 ]
 
 # 不进 App 的 stdlib 目录（运行时/离线单机 bridge 不需要；保留 email/http/urllib/asyncio 供后续联网层）。

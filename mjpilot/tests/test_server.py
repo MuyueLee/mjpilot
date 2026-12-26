@@ -268,6 +268,17 @@ class TestRoomApi(unittest.IsolatedAsyncioTestCase):
         # 同名重复加入幂等
         self.assertEqual(self.server.join_room(room_id, 'p1'), 1)
 
+    async def test_protocol_join_without_token_cannot_take_existing_seat(self):
+        """仅凭同名不能顶掉原座位：协议 join 没带当前 token 时另占空位。"""
+        room_id = self.server.create_room('owner')
+        owner = self.server.rooms[room_id].seats[0]
+        token = owner.token
+        self.assertEqual(self.server.join_room(room_id, 'owner', None), 1)
+        self.assertEqual(self.server.rooms[room_id].seats[0].token, token)
+        self.assertEqual(self.server.rooms[room_id].seats[1].nick, 'owner')
+        # 带上当前 token 才回到原座位
+        self.assertEqual(self.server.join_room(room_id, 'owner', token), 0)
+
     async def test_resume_token_once(self):
         room_id = self.server.create_room('A')
         seat = self.server.rooms[room_id].seats[0]

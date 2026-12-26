@@ -13,6 +13,7 @@ class Rules:
     kong_direct: int = 2
     selfdraw_bonus: int = 1
     exchange_three: bool = False
+    allow_pinghu: bool = False
     seat_count: int = 4
 
     def as_dict(self):

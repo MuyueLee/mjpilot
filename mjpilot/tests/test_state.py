@@ -1,9 +1,21 @@
 """状态机测试：张数、动作校验、响应窗口、血战、最后一张。"""
 import unittest, sys
 sys.path.insert(0, '.')
-from mjpilot.core.state import Game, Meld, Player
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game, Meld, Player
+from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.errors import Err
 from mjpilot.core.tiles import TILE_TYPES, tid, parse
+
+
+def Game(*args, **kwargs):
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
+
+
+Game.from_state = _Game.from_state
+Game._do_turn = _Game._do_turn
+Game._robbers = _Game._robbers
 
 
 def fixed_game(hands, dealer=0, wall=None):

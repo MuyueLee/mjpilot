@@ -105,11 +105,28 @@ def _announce(ev: dict, sr: bool) -> None:
 
 async def run_online(args, rules=None):
     from ..core.rules import DEFAULT_RULES
+    from .. import app_auth
+    from ..net.security import client_ssl_context
     rules = rules or DEFAULT_RULES
     sr = getattr(args, 'screen_reader', False)
-    client = Client()
+    if getattr(args, 'plain', False):
+        client = Client()
+    else:
+        secret = app_auth.APP_AUTH_SECRET
+        secret_path = getattr(args, 'app_secret_file', None)
+        if secret_path:
+            try:
+                with open(secret_path, 'r', encoding='utf-8') as f:
+                    secret = f.read().strip()
+            except OSError as exc:
+                raise SystemExit(f'[错误] 打不开认证密钥文件 {secret_path}: {exc}')
+        ca_file = getattr(args, 'ca_file', None)
+        ctx = (client_ssl_context(cafile=ca_file) if ca_file
+               else app_auth.app_ssl_context())
+        client = Client(ssl_context=ctx, auth_secret=secret)
     await client.connect(args.host, args.port, args.nick or '玩家')
-    print(f'已连接 {args.host}:{args.port}')
+    print(f'已连接 {args.host}:{args.port}'
+          f'{"（明文）" if getattr(args, "plain", False) else "（TLS + APP认证）"}')
 
     st = {'snap': None, 'settle': None, 'log': []}
 
@@ -138,10 +155,9 @@ async def run_online(args, rules=None):
             return 0
         try:
             if cmd == 'c':
-                if bool(getattr(rules, 'exchange_three', False)):
-                    print('房号', await client.create(exchange_three=True))
-                else:
-                    print('房号', await client.create())
+                print('房号', await client.create(
+                    exchange_three=bool(getattr(rules, 'exchange_three', False)),
+                    allow_pinghu=bool(getattr(rules, 'allow_pinghu', False))))
             elif cmd == 'j':
                 await client.join((await _line('房号: ')).strip().upper())
                 print('已加入')

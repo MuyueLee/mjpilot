@@ -62,6 +62,7 @@ public class GameView extends View {
         void onOnlineDisconnect();
         void onExchange(int[] tiles);
         void onToggleExchangeThree();
+        void onToggleAllowPinghu();
         void onWinAcknowledged();
     }
 
@@ -95,6 +96,7 @@ public class GameView extends View {
     private static final int H_SETTLE_BACK = 24;
     private static final int H_EXCHANGE = 25;
     private static final int H_EXCHANGE_OK = 26;
+    private static final int H_ALLOW_PINGHU = 42;
     private static final int H_SETTLE_TABLE = 27;
     private static final int H_SETTLE_RETURN = 28;
     private static final int H_WIN_NOTICE = 29;
@@ -173,6 +175,7 @@ public class GameView extends View {
     private boolean missOverlay = false;
     private boolean exchangeOverlay = false;
     private boolean exchangeThree = false;
+    private boolean allowPinghu = false;
     private final List<Integer> exchangePicks = new ArrayList<>();
     private boolean settleShown = false;
     private boolean settleDetail = false;   // 结算详情页（可返回结算摘要）
@@ -262,6 +265,7 @@ public class GameView extends View {
     public void setListener(Listener l) { listener = l; }
     public void setAiLevelName(String s) { aiLevelName = s; invalidate(); }
     public void setExchangeThree(boolean on) { exchangeThree = on; invalidate(); }
+    public void setAllowPinghu(boolean on) { allowPinghu = on; invalidate(); }
     public boolean isHome() { return screen == SCR_HOME; }
     public boolean isSettled() { return settleShown; }
     public boolean isWinBlocking() { return winNotice != null; }
@@ -855,7 +859,9 @@ public class GameView extends View {
         int bg, fg;
         if (won) {
             boolean selfdraw = winFrom < 0;
-            s = "已胡·" + (selfdraw ? "自摸" : "点炮");
+            s = (missing >= 0 && missing < 3)
+                    ? "缺" + SUIT_CN[missing] + "·已胡"
+                    : "已胡·" + (selfdraw ? "自摸" : "点炮");
             bg = selfdraw ? 0xCC1F6B46 : 0xCC8A3E1F;
             fg = 0xFFFFE8A3;
         } else if (missing >= 0) {
@@ -886,7 +892,10 @@ public class GameView extends View {
         boolean won = pl.optBoolean("won", false);
         int missing = pl.optInt("missing", -1);
         if (!won && missing < 0) return;
-        String s = won ? "已胡" : ("缺" + SUIT_CN[missing]);
+        String s = won
+                ? ((missing >= 0 && missing < 3)
+                    ? "缺" + SUIT_CN[missing] + "·已胡" : "已胡")
+                : ("缺" + SUIT_CN[missing]);
         float size = 14f;
         text(size, 0xFFFFFFFF, true, false);
         float hw = (textP.measureText(s) / U + size * 1.1f) / 2f;
@@ -2728,12 +2737,18 @@ public class GameView extends View {
         sy += 44;
         drawHomePill(c, 204, sy - 44, 308, sy - 8, "罗老师语录", C_GOLD,
                 0x99204435, 0x66E8C477, H_QUOTES, C_GOLD);
-        drawHomePill(c, 130, sy, 270, sy + 36,
+        drawHomePill(c, 92, sy, 196, sy + 36,
                 "换三张：" + (exchangeThree ? "开" : "关"),
                 exchangeThree ? C_GOLD : C_MUTED,
                 exchangeThree ? 0x99204435 : 0x8820332A,
                 exchangeThree ? C_GOLD : 0x66E8C477,
                 H_EXCHANGE, exchangeThree ? C_GOLD : C_MUTED);
+        drawHomePill(c, 204, sy, 308, sy + 36,
+                "平胡：" + (allowPinghu ? "开" : "关"),
+                allowPinghu ? C_GOLD : C_MUTED,
+                allowPinghu ? 0x99204435 : 0x8820332A,
+                allowPinghu ? C_GOLD : 0x66E8C477,
+                H_ALLOW_PINGHU, allowPinghu ? C_GOLD : C_MUTED);
 
         sy += 44;
         drawHomePill(c, 92, sy, 196, sy + 36, "对手设置", C_GOLD, 0x99204435,
@@ -2843,6 +2858,9 @@ public class GameView extends View {
                 break;
             case H_EXCHANGE:
                 listener.onToggleExchangeThree();
+                break;
+            case H_ALLOW_PINGHU:
+                listener.onToggleAllowPinghu();
                 break;
             case H_QUOTES:
                 listener.onQuoteSettings();

@@ -2,9 +2,16 @@
 import io, subprocess, sys, unittest
 from contextlib import redirect_stdout
 sys.path.insert(0, '.')
-from mjpilot.core.state import Game
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game
+from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.tiles import tid, parse
 from mjpilot.agents.rule_ai import make_agent
+
+
+def Game(*args, **kwargs):
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
 
 
 def play(seed=8, limit=4000):

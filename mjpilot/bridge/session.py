@@ -114,10 +114,11 @@ class Table:
     """一桌持续对局（可连续多局，累计记分）。"""
 
     def __init__(self, data_dir: str, level: str = 'normal', seed: int | None = None,
-                 exchange_three: bool = False):
+                 exchange_three: bool = False, allow_pinghu: bool = False):
         self.data_dir = data_dir
         self.level = level if level in ('easy', 'normal', 'hard') else 'normal'
         self.exchange_three = bool(exchange_three)
+        self.allow_pinghu = bool(allow_pinghu)
         self.profile_path = os.path.join(data_dir, 'ai_profiles.json')
         self.profiles = []
         self.pool = []                     # 完整档案池（战绩回写必须写整池，不能只写抽中的 3 人）
@@ -178,7 +179,8 @@ class Table:
     def _new_game(self):
         self.round_no += 1
         seed = (self.seed_base + self.round_no - 1) & 0xFFFFFFFF
-        rules = replace(DEFAULT_RULES, exchange_three=self.exchange_three)
+        rules = replace(DEFAULT_RULES, exchange_three=self.exchange_three,
+                        allow_pinghu=self.allow_pinghu)
         self.game = Game(seed=seed, dealer=self.dealer, nicks=['你'] + self.nicks,
                          rules=rules)
         self.game.round = self.round_no
@@ -517,6 +519,7 @@ class Table:
             'data_dir': self.data_dir,
             'level': self.level,
             'exchange_three': self.exchange_three,
+            'allow_pinghu': self.allow_pinghu,
             'profile_path': self.profile_path,
             'profiles': [p.to_dict() for p in self.profiles],
             'pool': [p.to_dict() for p in self.pool],
@@ -545,6 +548,7 @@ class Table:
         obj.data_dir = data_dir or data['data_dir']
         obj.level = data.get('level', 'normal')
         obj.exchange_three = bool(data.get('exchange_three'))
+        obj.allow_pinghu = bool(data.get('allow_pinghu', False))
         obj.profile_path = data.get('profile_path') or os.path.join(obj.data_dir, 'ai_profiles.json')
         obj.profiles = [Profile.from_dict(p) for p in data.get('profiles', [])]
         obj.pool = [Profile.from_dict(p) for p in data.get('pool', [])]
@@ -589,11 +593,12 @@ _TABLE: Table | None = None
 
 
 def create_table(data_dir: str, level: str = 'normal', seed: int = -1,
-                 exchange_three: bool = False) -> str:
+                 exchange_three: bool = False, allow_pinghu: bool = False) -> str:
     """新建一桌。level：easy/normal/hard；seed=-1 表示随机。"""
     global _TABLE
     _TABLE = Table(data_dir, level=level, seed=None if int(seed) < 0 else int(seed),
-                   exchange_three=bool(exchange_three))
+                   exchange_three=bool(exchange_three),
+                   allow_pinghu=bool(allow_pinghu))
     return _TABLE.state()
 
 
@@ -628,10 +633,13 @@ def state() -> str:
     return _TABLE.state()
 
 
-def new_session(data_dir: str, level: str = 'normal', exchange_three: bool = False) -> str:
+def new_session(data_dir: str, level: str = 'normal', exchange_three: bool = False,
+                allow_pinghu: bool = False) -> str:
     """回大厅后再开一桌：重新抽对手、清累计分。"""
     global _TABLE
-    _TABLE = Table(data_dir, level=level, seed=None, exchange_three=bool(exchange_three))
+    _TABLE = Table(data_dir, level=level, seed=None,
+                   exchange_three=bool(exchange_three),
+                   allow_pinghu=bool(allow_pinghu))
     return _TABLE.state()
 
 

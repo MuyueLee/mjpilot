@@ -6,7 +6,7 @@ ROOT="$(cd "$HERE/.." && pwd)"
 DST="$HERE/app/src/main/python/mjpilot"
 rm -rf "$DST"
 mkdir -p "$DST"
-cp "$ROOT/mjpilot/__init__.py" "$ROOT/mjpilot/android_bridge.py" "$ROOT/mjpilot/android_online.py" "$ROOT/mjpilot/contract.py" "$DST/"
+cp "$ROOT/mjpilot/__init__.py" "$ROOT/mjpilot/android_bridge.py" "$ROOT/mjpilot/android_online.py" "$ROOT/mjpilot/app_auth.py" "$ROOT/mjpilot/contract.py" "$DST/"
 cp -r "$ROOT/mjpilot/core" "$ROOT/mjpilot/agents" "$ROOT/mjpilot/net" "$ROOT/mjpilot/bridge" "$ROOT/mjpilot/platform" "$ROOT/mjpilot/store" "$DST/"
 find "$DST" -name '__pycache__' -prune -exec rm -rf {} +
 find "$DST" -name '*.py' | wc -l

@@ -25,6 +25,9 @@ import traceback
 __all__ = [
     'version', 'info', 'selftest', 'create_table', 'new_session', 'act',
     'auto_step', 'ai_step', 'next_round', 'state', 'save_session', 'load_session',
+    'online_connect', 'online_create', 'online_join', 'online_ready',
+    'online_start', 'online_rooms', 'online_leave', 'online_again',
+    'online_close', 'online_act', 'online_state',
     'dispatch',
 ]
 
@@ -69,15 +72,20 @@ def selftest(vectors_dir=None) -> str:
     return json.dumps(contract.selftest(vectors_dir or None), ensure_ascii=False, separators=(',', ':'))
 
 
-def create_table(data_dir, level='normal', seed=-1, exchange_three=False) -> str:
+def create_table(data_dir, level='normal', seed=-1, exchange_three=False,
+                 allow_pinghu=False) -> str:
     """新建一桌；返回 mobile-view/v1 状态 JSON 字符串。seed<0 表示随机。"""
     return _bridge().create_table(
-        data_dir, level=level, seed=int(seed), exchange_three=bool(exchange_three))
+        data_dir, level=level, seed=int(seed), exchange_three=bool(exchange_three),
+        allow_pinghu=bool(allow_pinghu))
 
 
-def new_session(data_dir, level='normal', exchange_three=False) -> str:
+def new_session(data_dir, level='normal', exchange_three=False,
+                allow_pinghu=False) -> str:
     """回大厅后重开一桌（重新抽对手、清累计分）。"""
-    return _bridge().new_session(data_dir, level=level, exchange_three=bool(exchange_three))
+    return _bridge().new_session(data_dir, level=level,
+                                 exchange_three=bool(exchange_three),
+                                 allow_pinghu=bool(allow_pinghu))
 
 
 def act(kind, tile=-1, suit=-1, tiles='') -> str:
@@ -115,6 +123,26 @@ def load_session(raw) -> str:
     return _bridge().load_session(raw)
 
 
+# ------------------------------------------------------------------ 联网对战
+_ONLINE_ACTIONS = {
+    'connect', 'create', 'join', 'ready', 'start', 'rooms', 'leave',
+    'again', 'close', 'act', 'state',
+}
+
+
+def _online_dispatch(action: str, args: list):
+    """转发到 mjpilot.android_online（与 Android 共用同一套协议与状态适配）。"""
+    if action not in _ONLINE_ACTIONS:
+        raise ValueError(f'未知联网方法: {action!r}')
+    if not isinstance(args, list):
+        raise TypeError('联网方法参数必须是数组')
+    from mjpilot import android_online
+    result = getattr(android_online, action)(*args)
+    if isinstance(result, str):
+        return json.loads(result)
+    return result
+
+
 # ------------------------------------------------------------------ 通用 JSON 分发
 _STATE_METHODS = ('create_table', 'new_session', 'act', 'auto_step', 'ai_step',
                   'next_round', 'state', 'load_session')
@@ -130,10 +158,12 @@ def _dispatch(method: str, args: dict):
         return json.loads(selftest(args.get('vectors_dir')))
     if method == 'create_table':
         return create_table(args['data_dir'], args.get('level', 'normal'),
-                            args.get('seed', -1), args.get('exchange_three', False))
+                            args.get('seed', -1), args.get('exchange_three', False),
+                            args.get('allow_pinghu', False))
     if method == 'new_session':
         return new_session(args['data_dir'], args.get('level', 'normal'),
-                           args.get('exchange_three', False))
+                           args.get('exchange_three', False),
+                           args.get('allow_pinghu', False))
     if method == 'act':
         return act(args['kind'], args.get('tile', -1), args.get('suit', -1),
                    args.get('tiles', ''))
@@ -147,6 +177,8 @@ def _dispatch(method: str, args: dict):
         if not isinstance(raw, str):
             raise TypeError('load_session 需要字符串参数 raw')
         return load_session(raw)
+    if isinstance(method, str) and method.startswith('online_'):
+        return _online_dispatch(method[len('online_'):], args.get('args', []))
     raise ValueError(f'未知方法: {method!r}')
 
 

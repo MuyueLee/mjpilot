@@ -1,11 +1,18 @@
 """v7 第 2 章（手牌与输入说明）逐小节用例。"""
 import sys, unittest
 sys.path.insert(0, '.')
-from mjpilot.core.state import Game, Meld
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game, Meld
+from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.tiles import tid, tcode, parse, TILE_TYPES
 from mjpilot.core.hu import size_check, void_check, waiting, remaining_waits
 from mjpilot.core.errors import Err
 from mjpilot.cli.input import parse as key_parse
+
+
+def Game(*args, **kwargs):
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
 
 
 def H(*grp):

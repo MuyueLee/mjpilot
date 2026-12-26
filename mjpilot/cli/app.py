@@ -49,6 +49,8 @@ def _global_options(p, suppress=False):
     p.add_argument('--rules', default=dflt(None), help='rules.yaml 路径（可选）')
     p.add_argument('--exchange-three', action='store_true', default=dflt(False),
                    help='开启换三张：每局发牌后先换三张，再定缺')
+    p.add_argument('--allow-pinghu', action='store_true', default=dflt(False),
+                   help='允许平胡（默认关闭：只能以有番牌型胡牌）')
     p.add_argument('--log', default=dflt(None), metavar='FILE',
                    help='把整局画面与动作追加写入日志文件')
     p.add_argument('--auto-log', nargs='?', const='', default=dflt(None), metavar='DIR',
@@ -74,9 +76,17 @@ def build_parser():
     s.add_argument('--fill-ai', action='store_true', help='空位由电脑补齐，一人也能开局')
     s.add_argument('--srv-ai', dest='srv_ai', default='normal',
                    help='服务端托管 AI 难度')
+    s.add_argument('--tls-cert', default=None, help='TLS 证书文件（默认读取 MJPILOT_TLS_CERT）')
+    s.add_argument('--tls-key', default=None, help='TLS 私钥文件（默认读取 MJPILOT_TLS_KEY）')
+    s.add_argument('--app-secret-file', default=None,
+                   help='APP 认证共享密钥文件（默认读取 MJPILOT_APP_SECRET）')
     c = sub.add_parser('join', parents=[common], help='连接服务端')
     c.add_argument('--host', default='127.0.0.1'); c.add_argument('--port', type=int, default=9700)
     c.add_argument('--nick', default=None)
+    c.add_argument('--plain', action='store_true',
+                   help='明文连接本地服务端（默认 TLS + APP 内置认证）')
+    c.add_argument('--ca-file', default=None, help='自定义 TLS CA 证书（默认用 APP 内置 CA）')
+    c.add_argument('--app-secret-file', default=None, help='自定义 APP 认证密钥文件')
     r = sub.add_parser('replay', parents=[common], help='回放对局')
     r.add_argument('game_id')
     v = sub.add_parser('vectors', parents=[common], help='运行跨平台契约测试向量')
@@ -123,6 +133,19 @@ def load_rules(path):
         raise SystemExit(f'[错误] 规则文件格式有误 {path}: 顶层应为键值对，例如 cap_fan: 3')
     return Rules(**{k: v for k, v in data.items() if k in Rules.__dataclass_fields__})
 
+
+def _read_secret(path, env_name):
+    """读取认证密钥：文件优先，其次环境变量；空值视为未配置。"""
+    if path:
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                value = f.read().strip()
+        except OSError as e:
+            raise SystemExit(f'[错误] 打不开密钥文件 {path}: {e}')
+    else:
+        value = (os.environ.get(env_name) or '').strip()
+    return value or None
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
     from .tty import init_console, describe
@@ -142,6 +165,8 @@ def main(argv=None):
     rules = load_rules(args.rules)
     if getattr(args, 'exchange_three', False):
         rules = replace(rules, exchange_three=True)
+    if getattr(args, 'allow_pinghu', False):
+        rules = replace(rules, allow_pinghu=True)
     if args.cmd is None:
         # 没有子命令：服务端精简包里可能没有 solo，给出可读提示而不是 ImportError
         try:
@@ -165,9 +190,19 @@ def main(argv=None):
         return run_solo(args, rules)
     if args.cmd == 'serve':
         from ..net.server import Server
+        from ..net.security import server_ssl_context
+        secret = _read_secret(args.app_secret_file, 'MJPILOT_APP_SECRET')
+        cert = args.tls_cert or os.environ.get('MJPILOT_TLS_CERT')
+        key = args.tls_key or os.environ.get('MJPILOT_TLS_KEY')
+        if bool(cert) != bool(key):
+            raise SystemExit('[错误] TLS 证书与私钥要同时提供')
+        ssl_context = server_ssl_context(cert, key) if cert and key else None
         srv = Server(rules, fill_ai=args.fill_ai,
-                     ai_level=getattr(args, 'srv_ai', 'normal'))
+                     ai_level=getattr(args, 'srv_ai', 'normal'),
+                     app_secret=secret, ssl_context=ssl_context)
         print(f'[serve] 监听 {args.host}:{args.port}'
+              f'{"（TLS）" if ssl_context else "（明文）"}'
+              f'{"（APP认证）" if secret else ""}'
               f'{"（空位由电脑补齐）" if args.fill_ai else ""}', flush=True)
         return asyncio.run(srv.serve(args.host, args.port))
     if args.cmd == 'join':

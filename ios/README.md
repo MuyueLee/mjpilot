@@ -1,6 +1,6 @@
 # mjpilot iOS 客户端（0.7.0-ios.4）
 
-原生 SwiftUI 单机版「川麻血战」：**SwiftUI/Canvas 只做界面与平台适配；规则、番型、计分、状态机、AI 全部由内嵌 CPython 3.12 运行原样 `mjpilot` 核心**。发布说明见 [RELEASE-NOTES-0.7.0-ios.4.md](../RELEASE-NOTES-0.7.0-ios.4.md)，详细交接结论见 [docs/ios/HANDOFF-REPORT.md](../docs/ios/HANDOFF-REPORT.md)，模拟器证据见 [docs/ios/RUNTIME-VERIFICATION.md](../docs/ios/RUNTIME-VERIFICATION.md)，真机证据见 [docs/ios/DEVICE-VERIFICATION.md](../docs/ios/DEVICE-VERIFICATION.md)，Gate 证据见 [docs/ios/gate-spike.md](../docs/ios/gate-spike.md)，状态契约见 [docs/ios/state-matrix.md](../docs/ios/state-matrix.md)，界面规格见 [design/21-ios-ux-spec.md](../design/21-ios-ux-spec.md)。
+原生 SwiftUI「川麻血战」：**SwiftUI/Canvas 只做界面与平台适配；规则、番型、计分、状态机、AI、联网协议全部由内嵌 CPython 3.12 运行原样 `mjpilot` 核心**。发布说明见 [RELEASE-NOTES-0.7.0-ios.4.md](../RELEASE-NOTES-0.7.0-ios.4.md)，详细交接结论见 [docs/ios/HANDOFF-REPORT.md](../docs/ios/HANDOFF-REPORT.md)，模拟器证据见 [docs/ios/RUNTIME-VERIFICATION.md](../docs/ios/RUNTIME-VERIFICATION.md)，真机证据见 [docs/ios/DEVICE-VERIFICATION.md](../docs/ios/DEVICE-VERIFICATION.md)，Gate 证据见 [docs/ios/gate-spike.md](../docs/ios/gate-spike.md)，状态契约见 [docs/ios/state-matrix.md](../docs/ios/state-matrix.md)，界面规格见 [design/21-ios-ux-spec.md](../design/21-ios-ux-spec.md)。
 
 ## 当前状态（2026-12-26）
 
@@ -18,7 +18,7 @@
 | 越狱/侧载安装包 | **`.4` 已在 GitHub Actions 构建发布（未在越狱设备实测）**：rootless `.deb`（`iphoneos-arm64` → `/var/jb/Applications`）、rootful `.deb`（`iphoneos-arm` → `/Applications`）、ad-hoc `.ipa`（TrollStore/AppSync）；arm64 / **iOS ≥ 14.0**；36/36 + codesign + md5sums 校验；见 [release v0.7.0-ios.4](https://github.com/MuyueLee/mjpilot/releases/tag/v0.7.0-ios.4) 与 [Jailbreak/README.md](Jailbreak/README.md) |
 | `.2` 发布复验 | **PASS**：主机 `RENDER/FLOW/RESTORE/HIT` 通过；直接构建 device/sim 各 36/36；Release 模拟器 36/36；模拟器全量 UI 3 tests / 0 failures / 153.456s；越狱包重打并校验；见 [docs/ios/RELEASE-VERIFICATION.md](../docs/ios/RELEASE-VERIFICATION.md) |
 | TestFlight / App Store | **未验证**：Personal Team 不支持；需付费 Apple Developer Program、Archive/导出、隐私清单与审核 |
-| 联网对战 | **未实现**（阶段二；`mjpilot.bridge` 当前无联网接口；首页按钮显示「敬请期待」） |
+| 联网对战 | **已接入源码**：首页「联网对战」→ 连接服务器 → 大厅/创建/加入房间 → 准备/开始 → 复用牌桌与结算；服务端复用 `mjpilot.net`，iOS 侧新增 `online_*` bridge 分发与 `_socket` 扩展。Xcode 构建/真机联网验收待在 macOS 上完成 |
 
 ## 目录
 
@@ -158,7 +158,7 @@ bash ios/scripts/render_screenshots.sh   # 写 docs/ios/evidence/screenshots/（
 ## 已知限制 / 下一步
 
 1. **`.2` 真机复跑、上架、越狱实机与部分交互未验证**：`.1` 真机与 `.1`/`.2` 模拟器均已通过启动、自检 53/53、真实触摸完整对局、冷恢复，以及 8s 自动过、ai_only 逐张、自摸、详情/回看、换三张、暗杠、窗口点胡/过；`.2` 已通过主机 + 模拟器全量 UI + 静态/打包校验，但 `.2` 真机复跑待新 iPhone 连接（发布时旧机 unavailable）；TestFlight/App Store 未做（Personal Team 不支持、约 7 天到期）；越狱/侧载安装包已生成并校验格式/签名/载荷，但未在越狱设备安装/启动，且仅支持 arm64、iOS ≥ 16.0；物理锁屏/后台挂起未做；托管整局、多杠选择面板、响应「碰/杠」点击等少数交互未逐项实点；其他真机型号/旧系统/iPad/横屏、真机性能剖析未做。
-2. **联网对战未实现**：阶段二；`mjpilot.bridge` 无联网 API。需要时复用 `mjpilot/net` 或新增 bridge 适配，并补 `_socket/_ssl/_hashlib` 等动态扩展。
+2. **联网对战验收**：协议与状态适配复用 `mjpilot.android_online`，iOS 本地已验证 `online_connect/create/start/leave` 分发；`_socket` 扩展已加入打包清单。Xcode 构建、模拟器/真机联机验收仍需在 macOS 完成。
 3. **App 图标**：Xcode 工程已配 `Assets.xcassets/AppIcon`；直接 ad-hoc 构建因 `actool` 不可用未编入 `Assets.car`。
 4. **历史局**：`next_round` 后 bridge 只保留当前局 settle；跨局回看/战绩持久化需额外产品设计（本版未做，和 Android 同限制）。
 5. **紧凑屏幕/横屏/iPad**：按 390×844 参考设计并支持等比缩放；375×667 与 2 行副露的重叠风险见 UX 规格 §20.1；横屏/平板未适配。

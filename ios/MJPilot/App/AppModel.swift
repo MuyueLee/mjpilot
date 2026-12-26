@@ -28,6 +28,7 @@ enum Difficulty: String, CaseIterable, Codable {
 enum AppScreen: Equatable {
     case home
     case game
+    case onlineLobby
 }
 
 enum SettleMode: Equatable {
@@ -81,6 +82,11 @@ final class AppModel: ObservableObject {
     @Published var state: GameState?
     @Published var level: Difficulty = .normal
     @Published var exchangeThree: Bool = false
+    @Published var allowPingHu: Bool = false
+    // MARK: 联网对战
+    @Published var online: OnlineSnapshot?
+    @Published var onlineMode: Bool = false
+    @Published var onlineNick: String = "玩家"
     @Published var managed: Bool = false
     @Published var busy: Bool = false
     @Published var busyText: String?
@@ -106,6 +112,9 @@ final class AppModel: ObservableObject {
     let log: GameLog
 
     private var timer: Timer?
+    private let onlineWork = DispatchQueue(label: "com.mjpilot.online", qos: .userInitiated)
+    private var onlinePollAt = Date.distantPast
+    private var lastOnlineStage = ""
     private var windowDeadline: Date?
     private var lastAutoStep: Date = .distantPast
     private var lastAIStep: Date = .distantPast
@@ -153,6 +162,7 @@ final class AppModel: ObservableObject {
         self.log = GameLog(directory: dir.appendingPathComponent("logs", isDirectory: true))
         self.level = Preferences.level
         self.exchangeThree = Preferences.exchangeThree
+        self.allowPingHu = Preferences.allowPingHu
 
         if previewState != nil {
             self.bridge = nil
@@ -280,6 +290,16 @@ final class AppModel: ObservableObject {
             lastPulse = now
             pulseTick &+= 1
         }
+        if onlineMode || screen == .onlineLobby {
+            if screen == .game, let st = state, !st.settled {
+                windowRemaining = st.window.map { max(0, Double($0.left)) }
+            }
+            if !busy, now.timeIntervalSince(onlinePollAt) >= 0.35 {
+                onlinePollAt = now
+                pollOnline()
+            }
+            return
+        }
         guard let b = bridge, screen == .game, let st = state, !st.settled else { return }
 
         if let win = st.window {
@@ -323,6 +343,153 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: - 联网对战
+
+    /// 首页进入联网大厅。连接、建房、加房都由大厅页显式触发。
+    func openOnline() {
+        guard bridge != nil else {
+            showToast(startupError ?? "Python 核心未就绪")
+            return
+        }
+        onlineMode = false
+        screen = .onlineLobby
+        lastOnlineStage = ""
+        busy = false
+        busyText = nil
+    }
+
+    /// 后台队列调用联网桥；Python 侧自己维护 asyncio 事件循环与心跳。
+    private func runOnline(_ action: String, args: [Any] = []) {
+        guard let b = bridge, !busy else { return }
+        busy = true
+        busyText = nil
+        onlineWork.async { [weak self] in
+            let result = Result { try b.onlineCall(action, args: args) }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.busy = false
+                self.busyText = nil
+                switch result {
+                case let .success(snap):
+                    self.handleOnline(snap)
+                case let .failure(error):
+                    let msg = friendlyErrorMessage(error)
+                    self.lastError = msg
+                    self.log.log("ERROR", "online \(action): \(msg)")
+                    self.showToast(msg)
+                    if let latest = try? b.onlineCall("state") {
+                        self.handleOnline(latest)
+                    }
+                }
+            }
+        }
+    }
+
+    private func pollOnline() {
+        guard let b = bridge, !busy else { return }
+        if let snap = try? b.onlineCall("state") {
+            handleOnline(snap)
+        }
+    }
+
+    private func handleOnline(_ snap: OnlineSnapshot) {
+        online = snap
+        if snap.connected == false, onlineMode {
+            onlineMode = false
+            screen = .onlineLobby
+            state = snap.table ?? state
+            managed = false
+            resetWinTracking()
+            showToast(snap.error.isEmpty ? "连接已断开" : snap.error)
+            lastOnlineStage = "error"
+            return
+        }
+        guard snap.connected else {
+            lastOnlineStage = snap.stage
+            return
+        }
+        if snap.stage == "playing" || snap.stage == "settled",
+           let table = snap.table {
+            let entering = !onlineMode && screen == .onlineLobby
+                && lastOnlineStage != "playing" && lastOnlineStage != "settled"
+            if entering {
+                onlineMode = true
+                screen = .game
+                managed = false
+                showExitConfirm = false
+                winNotice = nil
+                resetWinTracking()
+            }
+            if onlineMode {
+                state = table
+                observeWins(table, baselineOnly: false)
+                resetWindow(from: table)
+                if table.settled {
+                    windowRemaining = nil
+                }
+            }
+        } else if snap.stage == "lobby" || snap.stage == "room" || snap.stage == "waiting" {
+            onlineMode = false
+            if screen == .onlineLobby { state = nil }
+        }
+        lastOnlineStage = snap.stage
+    }
+
+    func onlineConnect(host: String, port: String, nick: String) {
+        let h = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        let n = nick.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !h.isEmpty, let p = Int(port.trimmingCharacters(in: .whitespacesAndNewlines)),
+              (1...65535).contains(p), !n.isEmpty else {
+            showToast("地址、端口和昵称都要填")
+            return
+        }
+        onlineNick = n
+        log.log("ONLINE_CONNECT", "host=\(h) port=\(p) nick=\(n)")
+        runOnline("connect", args: [h, p, n, true])
+    }
+
+    func onlineCreate() {
+        guard let snap = online, snap.connected else { return }
+        runOnline("create", args: [exchangeThree, allowPingHu])
+    }
+
+    func onlineJoin(_ room: String) {
+        let code = room.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard code.count == 4 else {
+            showToast("房间号是 4 位字母数字")
+            return
+        }
+        runOnline("join", args: [code])
+    }
+
+    func onlineReady() { runOnline("ready") }
+    func onlineStart() { runOnline("start") }
+    func onlineRooms() { runOnline("rooms") }
+    func onlineLeave() { runOnline("leave") }
+    func onlineAgain() { runOnline("again") }
+
+    func onlineDisconnect() {
+        onlineMode = false
+        state = nil
+        screen = .onlineLobby
+        showExitConfirm = false
+        winNotice = nil
+        resetWinTracking()
+        runOnline("close")
+    }
+
+    func closeOnlineAndHome() {
+        if online?.connected == true { runOnline("close") }
+        onlineMode = false
+        screen = .home
+        state = nil
+        managed = false
+        showExitConfirm = false
+        winNotice = nil
+        resetWinTracking()
+        lastOnlineStage = ""
+    }
+
     // MARK: - 用户动作
 
     func startGame(seed: Int = -1) {
@@ -341,9 +508,12 @@ final class AppModel: ObservableObject {
         busy = true
         busyText = "正在发牌…"
         defer { busy = false; busyText = nil }
-        log.log("START_GAME", "level=\(level.rawValue) exchange=\(exchangeThree) seed=\(useSeed)")
+        log.log("START_GAME", "level=\(level.rawValue) exchange=\(exchangeThree) pinghu=\(allowPingHu) seed=\(useSeed)")
         do {
-            let st = try b.createTable(level: level.rawValue, seed: useSeed, exchangeThree: exchangeThree)
+            let st = try b.createTable(level: level.rawValue, seed: useSeed,
+                                       exchangeThree: exchangeThree,
+                                       allowPingHu: allowPingHu)
+            onlineMode = false
             managed = false
             screen = .game
             showExitConfirm = false
@@ -356,6 +526,12 @@ final class AppModel: ObservableObject {
     }
 
     func nextRound() {
+        if onlineMode {
+            guard state?.settled == true, !busy else { return }
+            log.log("ONLINE_AGAIN", "round=\(state?.round ?? 0)")
+            runOnline("again")
+            return
+        }
         guard let b = bridge, state?.settled == true else { return }
         guard !busy else { return }
         busy = true
@@ -377,6 +553,13 @@ final class AppModel: ObservableObject {
     /// UI 只会从当前 state.actions / kongs[] / 手牌槽位派发合法动作；校验仍由 bridge/core 负责。
     @discardableResult
     func send(kind: String, tile: Int = -1, suit: Int = -1, tiles: [Int] = [], b: BridgeService? = nil) -> Bool {
+        if onlineMode {
+            guard bridge != nil, state != nil, !busy else { return false }
+            let csv = tiles.map(String.init).joined(separator: ",")
+            log.log("ONLINE_ACTION", "name=\(kind) tile=\(tile) suit=\(suit)")
+            runOnline("act", args: [kind, tile, suit, csv])
+            return true
+        }
         let svc = b ?? bridge
         guard let svc else { return false }
         guard !busy else { return false }
@@ -491,7 +674,17 @@ final class AppModel: ObservableObject {
         log.log("TOGGLE_EXCHANGE", "on=\(exchangeThree)")
     }
 
+    func toggleAllowPingHu() {
+        allowPingHu.toggle()
+        Preferences.allowPingHu = allowPingHu
+        log.log("TOGGLE_PINGHU", "on=\(allowPingHu)")
+    }
+
     func toggleManaged() {
+        if onlineMode {
+            showToast("联网对战由服务端托管：断线 15 秒后自动接管")
+            return
+        }
         guard winNotice == nil else { return }
         guard screen == .game, let st = state, !st.settled else { return }
         guard !st.aiOnly else {
@@ -521,6 +714,23 @@ final class AppModel: ObservableObject {
     /// 主动返回大厅：清掉当前受信存档（与 Android「当前牌局不会保留」一致）。
     /// 系统杀进程不会调用这里，受信存档会自动恢复。
     func goHome() {
+        if onlineMode {
+            lastOnlineStage = "playing"
+            onlineMode = false
+            screen = .onlineLobby
+            showExitConfirm = false
+            winNotice = nil
+            state = nil
+            managed = false
+            windowDeadline = nil
+            windowRemaining = nil
+            resetWinTracking()
+            busy = false
+            busyText = nil
+            runOnline("leave")
+            log.log("ONLINE_LEAVE")
+            return
+        }
         showExitConfirm = false
         if screen == .game {
             log.log("EXIT_GAME", "round=\(state?.round ?? 0) settled=\(state?.settled == true)")
@@ -540,6 +750,10 @@ final class AppModel: ObservableObject {
 
     /// 回到前台：从 bridge 重新取一次状态（含窗口剩余秒数），并同步倒计时。
     func applicationBecameActive() {
+        if screen == .onlineLobby || onlineMode {
+            pollOnline()
+            return
+        }
         guard let b = bridge, screen == .game, state != nil else { return }
         do {
             let st = try b.state()
@@ -555,6 +769,7 @@ final class AppModel: ObservableObject {
 
     /// 进入后台：立即保存完整会话，确保进程被系统回收后可恢复。
     func applicationDidEnterBackground() {
+        if onlineMode || screen == .onlineLobby { return }
         guard let b = bridge, screen == .game, state != nil else { return }
         persistSession(b)
         log.log("APP_BACKGROUND", "round=\(state?.round ?? 0) settled=\(state?.settled == true)")

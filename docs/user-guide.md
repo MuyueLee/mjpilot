@@ -12,6 +12,7 @@ python3 tools/replay_report.py --help         # 单独对任意历史日志生�
 python3 -m mjpilot --ai-style rational solo   # 指定全场风格（rational 理性型 / efficiency 效率型）
 python3 -m mjpilot --ai-level hard solo       # 临场覆盖档位（风格仍跟档案走）
 python3 -m mjpilot --seed 42 solo       # 固定种子，可复盘
+python3 -m mjpilot --allow-pinghu solo  # 允许平胡（默认关闭；关闭时须有番牌型）
 python3 -m mjpilot --screen-reader solo # 屏读模式
 python3 -m mjpilot --log game.log solo  # 整局写日志到指定文件
 python3 -m mjpilot --auto-log= solo     # 指定日志目录（默认就写，见下）
@@ -26,10 +27,24 @@ python3 -m mjpilot --no-color solo      # 关掉颜色（NO_COLOR=1 同理）
 # 服务端（--fill-ai：空位由电脑补齐，一个人也能开局）
 python3 -m mjpilot serve --host 0.0.0.0 --port 9700 --fill-ai
 
-# 客户端
-python3 -m mjpilot join --host <SERVER_IP> --port 9700 --nick 老李
+# 本地明文客户端（显式 --plain）
+python3 -m mjpilot join --host <SERVER_IP> --port 9700 --plain --nick 老李
+
+# 公网节点（TLS + APP 内置挑战应答认证，默认）
+python3 -m mjpilot join --host 47.242.65.141 --port 19872 --nick 老李
 python3 -m mjpilot replay <game_id>        # 回放落库的对局
 ```
+
+服务端启用 TLS 与 APP 认证：
+
+```bash
+MJPILOT_APP_SECRET_FILE=/etc/mjpilot/app_secret \
+python3 -m mjpilot serve --host 0.0.0.0 --port 19872 --fill-ai \
+  --tls-cert /etc/mjpilot/tls/server.crt --tls-key /etc/mjpilot/tls/server.key \
+  --app-secret-file "$MJPILOT_APP_SECRET_FILE"
+```
+
+公网服务端使用 systemd `EnvironmentFile` 提供 `MJPILOT_APP_SECRET`、`MJPILOT_TLS_CERT`、`MJPILOT_TLS_KEY`；客户端固定内置 CA 证书（`mjpilot/app_auth.py`），用内置共享密钥对服务端 nonce 做 HMAC-SHA256 应答。
 
 ## 键位
 
@@ -69,7 +84,7 @@ Windows 在项目根目录执行 `.\.venv\Scripts\python.exe -m mjpilot solo --e
 - 108 张，条筒万各 1-9 各 4 张，无字牌。
 - 庄家 14 张、其余 13 张起手；定缺后缺门牌不可碰杠、不可参与胡牌。
 - 张数公式：手牌 + 副露 = `14 + 杠数`；等待摸牌时少 1。
-- 番：平胡 0、大对子 1、清一色 2、清大对 3、七对 2、龙七对 3、十八罗汉 3；根每根 +1；封顶 3 番。
+- 番：平胡 0（由 `--allow-pinghu` / 规则文件 / 客户端开关启用，默认关闭）、大对子 1、清一色 2、清大对 3、七对 2、龙七对 3、十八罗汉 3；根每根 +1；封顶 3 番。
 - 胡牌分 `2^min(番,3) + 自摸1`；杠分 暗杠 2/家、贴杠 1/家、打杠 2/点杠者。
 - 流局：花猪 8 分赔每个非花猪，查叫按理论最大番封顶赔付。
 
@@ -152,6 +167,7 @@ win\install.bat
 python3 -m mjpilot --rules my-rules.yaml solo
 ```
 
-可调项：`cap_fan`、`pig_points`、`multi_ron`、`check_call`、`rob_kong`、
-`kong_add`/`kong_an`/`kong_direct`、`selfdraw_bonus`、`exchange_three`。
+`allow_pinghu: false` 为默认值；设为 `true` 或传 `--allow-pinghu` 后，平胡牌型才可胡。房间/联网对局使用建房时传入的同名开关。
 
+可调项：`cap_fan`、`pig_points`、`multi_ron`、`check_call`、`rob_kong`、
+`kong_add`/`kong_an`/`kong_direct`、`selfdraw_bonus`、`exchange_three`、`allow_pinghu`。

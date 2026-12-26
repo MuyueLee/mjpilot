@@ -30,6 +30,8 @@ struct RootView: View {
                 HomeView()
             case .game:
                 GameTableView()
+            case .onlineLobby:
+                OnlineLobbyView()
             }
         }
         .preferredColorScheme(.dark)

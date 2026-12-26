@@ -23,7 +23,7 @@ MAX_FRAME = 8192
 #: 上行帧类型。`hello` 不属于 §2 三种，但 §4 的 `connect → hello(nick)` 需要它。
 UPLINK = frozenset({'act', 'resume', 'ping', 'hello'})
 #: 下行帧类型。
-DOWNLINK = frozenset({'evt', 'snap', 'ack', 'err', 'pong'})
+DOWNLINK = frozenset({'evt', 'snap', 'ack', 'err', 'pong', 'auth'})
 ALL_KINDS = UPLINK | DOWNLINK
 
 E_BAD_FRAME = 'E_BAD_FRAME'
@@ -38,6 +38,7 @@ CODES: dict[str, str] = {
     'E_BAD_ACTION': '非法动作',
     'E_NOT_YOUR_TURN': '还没轮到你',
     'E_BAD_GAME': '对局号不匹配',
+    'E_AUTH': '应用认证失败或尚未完成',
     'E_NO_ROOM': '房间不存在',
     'E_ROOM_FULL': '房间已满 4 人',
     'E_SERVER_FULL': '服务器满房，已排队',

@@ -1,9 +1,17 @@
 """流局结算：先查花猪，再查叫；花猪之间不互赔。"""
 import sys, unittest
 sys.path.insert(0, '.')
-from mjpilot.core.state import Game
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game
+from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.tiles import parse, tid
 from mjpilot.core.score import settle_pig
+
+
+def Game(*args, **kwargs):
+    """旧用例按 v7 口径允许平胡；平胡开关由 test_pinghu_switch 专门覆盖。"""
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
 
 
 def liuju_game(*, south_hand='123m456m789m11p99p', west_hand='1m2m4m5m7m8m1p2p4p5p7p8p9p',

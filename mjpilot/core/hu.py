@@ -264,8 +264,13 @@ def analyze_hu(
     void: int,
     new_tile: int | None = None,
     flags: Iterable[str] = (),
+    allow_pinghu: bool = True,
 ) -> HuResult:
-    """胡牌检测入口（§6.1.1）。返回全部成立牌型，fan 取最高；纯函数。"""
+    """胡牌检测入口（§6.1.1）。返回全部成立牌型，fan 取最高；纯函数。
+
+    ``allow_pinghu=False`` 时，只以平胡成立的牌型判为不胡（返回 ``err``）；
+    天胡/地胡、清一色、大对子、金钩钓、七对等有番牌型不受影响。
+    """
     r = HuResult()
     if len(hand) != TILE_TYPES:
         r.err = f"手牌计数须为 {TILE_TYPES} 位"
@@ -317,6 +322,10 @@ def analyze_hu(
 
     pool = [name for name in shape.types if name != "金钩钓"] or ["金钩钓"]
     best = max(pool, key=rank_key)
+
+    if best == "平胡" and not allow_pinghu:
+        r.err = "不允许平胡"
+        return r
 
     r.ok = True
     r.types = [name for name in ORDER if name in shape.types]
@@ -443,13 +452,14 @@ def _group_key(g: list[int]) -> tuple:
 
 
 def remaining_waits(hand: Sequence[int], melds: Sequence["Meld"], void: int,
-                    river: Sequence[int] = (), other_melds: Sequence = ()) -> dict[int, int]:
+                    river: Sequence[int] = (), other_melds: Sequence = (),
+                    allow_pinghu: bool = True) -> dict[int, int]:
     """听口剩余张数（v7 §2.2「听 X 张」口径）。
 
     对每个胡张，「剩余 = 4 − 自己手牌里已见 − 牌河已出 − 所有明牌（碰/杠）里已见」。
     只统计剩余 > 0 的张；总和即「听 X 张」。
     """
-    waits = waiting(hand, melds, void)
+    waits = waiting(hand, melds, void, allow_pinghu=allow_pinghu)
     seen = list(hand)
     for t in river:
         seen[int(t)] += 1
@@ -470,7 +480,8 @@ def remaining_waits(hand: Sequence[int], melds: Sequence["Meld"], void: int,
     return out
 
 
-def waiting(hand: Sequence[int], melds: Sequence["Meld"], void: int) -> dict[int, int]:
+def waiting(hand: Sequence[int], melds: Sequence["Meld"], void: int,
+            allow_pinghu: bool = True) -> dict[int, int]:
     """听口 -> 剩余张数（§6.2.2）。
 
     ``hand`` 为尚未补牌的手牌部分（14-3f-1 张）；剩余张数 = 4 - 手牌 - 固定搭明牌，
@@ -486,7 +497,8 @@ def waiting(hand: Sequence[int], melds: Sequence["Meld"], void: int) -> dict[int
     for t in range(TILE_TYPES):
         if suit(t) == void or visible[t] >= 4:
             continue
-        if analyze_hu(hand, melds, void, new_tile=t).ok:
+        if analyze_hu(hand, melds, void, new_tile=t,
+                      allow_pinghu=allow_pinghu).ok:
             out[t] = 4 - visible[t]
     return out
 

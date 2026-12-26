@@ -2,8 +2,15 @@
 import unittest
 
 from mjpilot.core.score import refund_kong, settle
-from mjpilot.core.state import Game
+from dataclasses import replace
+from mjpilot.core.state import Game as _Game
+from mjpilot.core.rules import DEFAULT_RULES
 from mjpilot.core.tiles import tid
+
+
+def Game(*args, **kwargs):
+    kwargs.setdefault('rules', replace(DEFAULT_RULES, allow_pinghu=True))
+    return _Game(*args, **kwargs)
 
 
 def _one_kong(actor=0, payers=None, kind='kong_add'):

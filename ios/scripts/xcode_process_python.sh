@@ -33,7 +33,7 @@ STDLIB_COMMON="${XCFW}/lib/python3.12"
 STDLIB_SLICE="${SLICE}/lib-arm64/python3.12"
 STDLIB_DST="${APP}/python/lib/python3.12"
 FW_ROOT="${APP}/Frameworks"
-MODULES="_bisect _bz2 _datetime _json _lzma _opcode _random _sha2 _sqlite3 _uuid math zlib"
+MODULES="_bisect _bz2 _datetime _json _lzma _opcode _random _sha2 _socket _sqlite3 _ssl _uuid math zlib"
 IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY:--}"
 [ -n "${IDENTITY}" ] || IDENTITY="-"
 

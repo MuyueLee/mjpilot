@@ -183,6 +183,56 @@ struct LedgerEntry: Codable, Equatable {
     let reason: String
 }
 
+// MARK: - 联网对战（服务端 mobile online bridge 的视图）
+
+/// 联网大厅/房间/对战的统一信封；`table` 与单机状态同构，因此牌桌页直接复用。
+struct OnlineSnapshot: Codable, Equatable {
+    let stage: String
+    let connected: Bool
+    let error: String
+    let info: String
+    let you: Int
+    let room: OnlineRoom?
+    let hall: [OnlineHallRoom]
+    let cumulative: [Int]
+    let table: GameState?
+}
+
+struct OnlineRoom: Codable, Equatable {
+    let id: String
+    let status: String
+    let you: Int
+    let seats: [OnlineSeat]
+    let gameId: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, status, you, seats
+        case gameId = "game_id"
+    }
+
+    var isOwner: Bool { you == 0 }
+}
+
+struct OnlineSeat: Codable, Equatable, Identifiable {
+    let seat: Int
+    let nick: String
+    let ready: Bool
+    let trust: Bool
+    let online: Bool
+    var id: Int { seat }
+}
+
+struct OnlineHallRoom: Codable, Equatable, Identifiable {
+    let room: String
+    let status: String
+    let players: Int
+    let size: Int
+    let full: Bool
+    let owner: String
+    let round: Int
+    var id: String { room }
+}
+
 // MARK: - 展示辅助（纯读取）
 
 extension GameState {

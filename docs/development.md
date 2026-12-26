@@ -29,8 +29,10 @@ python3 tools/fuzz_games.py --count 1000 --seed 9000
 ```bash
 bash deploy/build_packages.sh        # 生成 dist/：CLI / Windows / 服务端包
 python3 -m mjpilot serve --host 0.0.0.0 --port 9700 --fill-ai
-python3 -m mjpilot join --host <SERVER_IP> --port 9700 --nick 玩家
+python3 -m mjpilot join --host <SERVER_IP> --port 9700 --plain --nick 玩家
 ```
+
+公网部署使用 TLS 与 APP 内置认证：`MJPILOT_TLS_CERT` / `MJPILOT_TLS_KEY` 指向服务端证书链和私钥，`MJPILOT_APP_SECRET` 保存客户端内置共享密钥；`join` 默认启用 TLS + APP 认证，本地明文调试显式加 `--plain`。客户端固定 CA 与密钥在 `mjpilot/app_auth.py`，服务端证书必须覆盖客户端连接的 IP/域名并包含对应 SAN。
 
 部署说明：
 

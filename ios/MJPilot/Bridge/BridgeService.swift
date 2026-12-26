@@ -52,9 +52,9 @@ func friendlyErrorMessage(_ error: Error) -> String {
     return text.isEmpty ? "操作失败" : text
 }
 
-/// `@unchecked Sendable`：C 嵌入层用 pthread 互斥锁串行化每次 Python 调用，
+/// C 嵌入层用 pthread 互斥锁串行化每次 Python 调用，
 /// 因此允许 selftest 在后台队列运行、同时主线程做状态查询。
-final class BridgeService: @unchecked Sendable {
+final class BridgeService {
     let runtime: MjpilotRuntime
     let dataDir: URL
     /// `<App.app>/app` 或预览用资源 app 目录：内含 mjpilot/ 与 mjpilot_embed_runtime.py。

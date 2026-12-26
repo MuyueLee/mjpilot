@@ -74,7 +74,6 @@ struct WinNotice: Identifiable, Equatable {
     }
 }
 
-@MainActor
 final class AppModel: ObservableObject {
     // MARK: - 发布状态
 
@@ -261,7 +260,9 @@ final class AppModel: ObservableObject {
     private func startTimer() {
         timer?.invalidate()
         let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.tick() }
+            // 不用 Task/@MainActor：iOS 14 没有系统自带的 Swift 并发运行库，
+            // 直接用主队列，避免链接 @rpath/libswift_Concurrency.dylib。
+            DispatchQueue.main.async { self?.tick() }
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t

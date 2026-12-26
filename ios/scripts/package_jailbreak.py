@@ -6,9 +6,9 @@
 
 不修改源代码；输入为 xcodebuild Release 真机产物（含 AppIcon、编译后的 Assets.car、优化二进制）。
 去掉了 Apple Development 签名与 embedded.mobileprovision，改为 ad-hoc 签名（无 Team、无描述文件）。
-仅面向 arm64、iOS >= 16.0 的越狱/侧载环境；未在越狱设备上实测。
+仅面向 arm64、iOS >= 14.0 的越狱/侧载环境；未在越狱设备上实测。
 
-用法：package_jailbreak.py --app <Release-iphoneos/MJPilot.app> --out ios/Jailbreak [--version 0.7.0-ios.2]
+用法：package_jailbreak.py --app <Release-iphoneos/MJPilot.app> --out ios/Jailbreak [--version 0.7.0-ios.3]
 """
 from __future__ import annotations
 
@@ -149,7 +149,7 @@ def write_script(path: Path, text: str) -> None:
 
 
 def make_control_dir(control_dir: Path, *, arch: str, version: str, installed_kb: int,
-                     data_root: Path, rootless: bool) -> None:
+                     data_root: Path, rootless: bool, min_os: str) -> None:
     control_dir.mkdir(parents=True, exist_ok=True)
     control = f"""Package: com.mjpilot.ios
 Name: 川麻血战
@@ -160,7 +160,7 @@ Maintainer: mjpilot
 Author: mjpilot
 Section: Games
 Priority: optional
-Depends: firmware (>= 16.0)
+Depends: firmware (>= {min_os})
 Installed-Size: {installed_kb}
 """
     (control_dir / "control").write_text(control, encoding="utf-8", newline="\n")
@@ -206,7 +206,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True, help="xcodebuild Release-iphoneos/MJPilot.app")
     ap.add_argument("--out", default=str(HANDOFF / "ios/Jailbreak"))
-    ap.add_argument("--version", default="0.7.0-ios.2")
+    ap.add_argument("--version", default="0.7.0-ios.3")
     ap.add_argument("--bundle-id", default="com.mjpilot.ios")
     ap.add_argument("--work", default=str(HANDOFF / "ios/Build/JailbreakWork"))
     args = ap.parse_args()
@@ -229,7 +229,7 @@ def main() -> int:
     info = plistlib.loads((signed / "Info.plist").read_bytes())
     version = info.get("CFBundleShortVersionString", "0.7.0")
     build = info.get("CFBundleVersion", "1")
-    min_os = info.get("MinimumOSVersion", "16.0")
+    min_os = info.get("MinimumOSVersion", "14.0")
     bundle_id = info.get("CFBundleIdentifier", args.bundle_id)
     if bundle_id != args.bundle_id:
         raise RuntimeError(f"bundle id 不符: {bundle_id}")
@@ -268,7 +268,7 @@ def main() -> int:
     ctrl_rootless = work / "control-rootless"
     make_control_dir(ctrl_rootless, arch="iphoneos-arm64", version=args.version,
                      installed_kb=max(1, (dir_size(data_rootless) + 1023) // 1024),
-                     data_root=data_rootless, rootless=True)
+                     data_root=data_rootless, rootless=True, min_os=min_os)
     deb_rootless = out / f"mjpilot-ios_{args.version}_iphoneos-arm64_rootless.deb"
     make_deb(ctrl_rootless, data_rootless, deb_rootless)
 
@@ -280,7 +280,7 @@ def main() -> int:
     ctrl_rootful = work / "control-rootful"
     make_control_dir(ctrl_rootful, arch="iphoneos-arm", version=args.version,
                      installed_kb=max(1, (dir_size(data_rootful) + 1023) // 1024),
-                     data_root=data_rootful, rootless=False)
+                     data_root=data_rootful, rootless=False, min_os=min_os)
     deb_rootful = out / f"mjpilot-ios_{args.version}_iphoneos-arm_rootful.deb"
     make_deb(ctrl_rootful, data_rootful, deb_rootful)
 
@@ -318,7 +318,7 @@ def main() -> int:
         ],
         "deb_ar_members": ar_check,
         "verify": "verify_ios_app.py --slice device → RESULT=PASS（见 verify/device-verify.txt）",
-        "note": "面向 arm64、iOS >= 16.0 的越狱/侧载环境；未在越狱设备上实测。完整受信存档只在运行设备的沙盒中生成。",
+        "note": f"面向 arm64、iOS >= {min_os} 的越狱/侧载环境；未在越狱设备上实测。完整受信存档只在运行设备的沙盒中生成。",
     }
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

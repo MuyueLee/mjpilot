@@ -36,6 +36,44 @@ enum SettleMode: Equatable {
     case tableReview
 }
 
+/// 胡牌播报（设计 22）：只承载页面事件与文案，不改变任何游戏状态。
+struct WinNotice: Identifiable, Equatable {
+    let id = UUID()
+    var names: [String]
+    let tile: Int
+    let from: Int
+    let selfdraw: Bool
+    let fromName: String
+
+    var namesText: String { names.joined(separator: "、") }
+    var tag: String { selfdraw ? "自摸" : "点炮" }
+    var title: String {
+        let t = TileNaming.name(tile)
+        return "\(namesText) " + (selfdraw ? "自摸" : "点炮胡") + " \(t)"
+    }
+    var subtitle: String {
+        var s = selfdraw ? "点击继续" : "\(fromName) 放炮"
+        if !selfdraw && names.count > 1 {
+            let sound = names.count == 2 ? "一炮双响"
+                : (names.count == 3 ? "一炮三响" : "一炮多响")
+            s += " · \(sound)"
+        }
+        return s + " · 点击继续"
+    }
+    var speech: String {
+        var s = namesText + (selfdraw ? "自摸" : "点炮胡") + TileNaming.name(tile)
+        if !selfdraw {
+            s += "，" + fromName + "放炮"
+            if names.count > 1 {
+                let sound = names.count == 2 ? "一炮双响"
+                    : (names.count == 3 ? "一炮三响" : "一炮多响")
+                s += "，" + sound
+            }
+        }
+        return s
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     // MARK: - 发布状态
@@ -56,6 +94,10 @@ final class AppModel: ObservableObject {
     @Published var showExitConfirm: Bool = false
     @Published var windowRemaining: Double?
     @Published var lastError: String?
+    /// 当前展示的胡牌确认条；非 nil 时牌桌输入与本地 AI 计时均冻结。
+    @Published var winNotice: WinNotice?
+    /// 自摸按钮的轻微呼吸动效节拍（每 140ms 递增）。
+    @Published var pulseTick: Int = 0
 
     // MARK: - 私有
 
@@ -70,6 +112,14 @@ final class AppModel: ObservableObject {
     private var lastAIStep: Date = .distantPast
     private var toastToken: UUID = UUID()
     private var autoSaveFailureReported = false
+
+    // 胡牌播报队列：首次加载/重连只建基线；同 round 内 won 由 false→true 才算新事件。
+    private var winNoticeQueue: [WinNotice] = []
+    private var winNoticeDeadline: Date?
+    private var winSeen = [Bool](repeating: false, count: 4)
+    private var winTrackingRound: Int = -1
+    private var lastPulse: Date = .distantPast
+    private let winBlockDuration: TimeInterval = 5
 
     // MARK: - 初始化
 
@@ -110,6 +160,7 @@ final class AppModel: ObservableObject {
             self.state = previewState
             self.screen = .game
             if let tiles = AppEnvironment.tilesDirectory() { TileStore.shared.configure(directory: tiles) }
+            if let previewState { observeWins(previewState, baselineOnly: true) }
             return
         }
 
@@ -195,6 +246,8 @@ final class AppModel: ObservableObject {
             self.state = restored
             self.screen = .game
             self.managed = false
+            self.resetWinTracking()
+            self.observeWins(restored, baselineOnly: true)
             self.resetWindow(from: restored)
             self.log.log("RESTORE", "round=\(restored.round) phase=\(restored.phase) settled=\(restored.settled) totals=\(restored.totals)")
         } catch {
@@ -218,6 +271,14 @@ final class AppModel: ObservableObject {
 
     /// 由 0.1s 定时器调用；也可由主机测试注入时间调用。
     func tick(now: Date = Date()) {
+        if let deadline = winNoticeDeadline, now >= deadline {
+            advanceWinNotice(now)
+        }
+        if let st = state, screen == .game, !st.settled, st.canSelfWin,
+           now.timeIntervalSince(lastPulse) >= 0.14 {
+            lastPulse = now
+            pulseTick &+= 1
+        }
         guard let b = bridge, screen == .game, let st = state, !st.settled else { return }
 
         if let win = st.window {
@@ -225,7 +286,7 @@ final class AppModel: ObservableObject {
             windowRemaining = remaining
             if showExitConfirm { return }
             if managed {
-                if now.timeIntervalSince(lastAutoStep) >= 0.42 {
+                if winNotice == nil, now.timeIntervalSince(lastAutoStep) >= 0.42 {
                     lastAutoStep = now
                     autoStep(b)
                 }
@@ -245,7 +306,7 @@ final class AppModel: ObservableObject {
 
         if st.aiOnly {
             // 人类已胡：由 ai_step 逐张推进其余玩家（约 2 倍速），每次只到一个可见事件。
-            if now.timeIntervalSince(lastAIStep) >= 0.2 {
+            if winNotice == nil, now.timeIntervalSince(lastAIStep) >= 0.2 {
                 lastAIStep = now
                 aiStep(b)
             }
@@ -254,7 +315,7 @@ final class AppModel: ObservableObject {
 
         if managed {
             // 托管：auto_step 由内置代理替人类行动；节奏与 Android 一致约 420ms。
-            if now.timeIntervalSince(lastAutoStep) >= 0.42 {
+            if winNotice == nil, now.timeIntervalSince(lastAutoStep) >= 0.42 {
                 lastAutoStep = now
                 autoStep(b)
             }
@@ -287,7 +348,7 @@ final class AppModel: ObservableObject {
             showExitConfirm = false
             lastAutoStep = Date()
             lastAIStep = .distantPast
-            apply(st, b, persist: true, logSettle: true)
+            apply(st, b, persist: true, logSettle: true, winBaseline: true)
         } catch {
             fail("start_game", error)
         }
@@ -305,7 +366,7 @@ final class AppModel: ObservableObject {
             managed = false
             lastAutoStep = Date()
             lastAIStep = .distantPast
-            apply(st, b, persist: true, logSettle: true)
+            apply(st, b, persist: true, logSettle: true, winBaseline: true)
         } catch {
             fail("next_round", error)
         }
@@ -361,11 +422,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func apply(_ st: GameState, _ b: BridgeService, persist: Bool, logSettle: Bool) {
+    private func apply(_ st: GameState, _ b: BridgeService, persist: Bool, logSettle: Bool,
+                       winBaseline: Bool = false) {
         let wasSettled = state?.settled ?? false
         let wasAIOnly = state?.aiOnly ?? false
         let hadWindow = state?.window != nil
         state = st
+        observeWins(st, baselineOnly: winBaseline)
         resetWindow(from: st)
         if let win = st.window, !hadWindow {
             log.log("WINDOW_OPEN", "round=\(st.round) left=\(win.left) actions=\(st.actions.joined(separator: ","))")
@@ -428,6 +491,7 @@ final class AppModel: ObservableObject {
     }
 
     func toggleManaged() {
+        guard winNotice == nil else { return }
         guard screen == .game, let st = state, !st.settled else { return }
         guard !st.aiOnly else {
             showToast("你已胡牌，其他玩家由系统自动推进")
@@ -440,6 +504,7 @@ final class AppModel: ObservableObject {
     }
 
     func requestReturnHome() {
+        guard winNotice == nil else { return }
         guard screen == .game else { return }
         if let st = state, !st.settled {
             showExitConfirm = true
@@ -465,6 +530,7 @@ final class AppModel: ObservableObject {
         managed = false
         windowDeadline = nil
         windowRemaining = nil
+        resetWinTracking()
         busy = false
         busyText = nil
     }
@@ -477,6 +543,7 @@ final class AppModel: ObservableObject {
         do {
             let st = try b.state()
             state = st
+            observeWins(st, baselineOnly: true)
             resetWindow(from: st)
             if st.settled { managed = false }
             log.log("APP_ACTIVE", "round=\(st.round) phase=\(st.phase) settled=\(st.settled)")
@@ -511,12 +578,86 @@ final class AppModel: ObservableObject {
         showToast(msg)
     }
 
+    // MARK: - 胡牌播报（设计 22：静默视觉阻塞）
+
+    /// 点击确认条提前继续；5 秒后也由 tick 自动调用同一路径。
+    func acknowledgeWinNotice() {
+        guard winNotice != nil else { return }
+        advanceWinNotice(Date())
+    }
+
+    private func resetWinTracking() {
+        winNoticeQueue.removeAll()
+        winNotice = nil
+        winNoticeDeadline = nil
+        winSeen = [false, false, false, false]
+        winTrackingRound = -1
+    }
+
+    /// 同 round 内 won false→true 视为新胡牌事件；一炮多响按 (from,tile) 合并。
+    private func observeWins(_ st: GameState, baselineOnly: Bool, now: Date = Date()) {
+        let firstState = winTrackingRound < 0
+        let newRound = winTrackingRound != st.round
+        if firstState || newRound {
+            winNoticeQueue.removeAll()
+            winNotice = nil
+            winNoticeDeadline = nil
+            winSeen = [false, false, false, false]
+            winTrackingRound = st.round
+        }
+        var fresh: [WinNotice] = []
+        for seat in 0..<4 {
+            guard let p = st.player(seat) else { continue }
+            guard p.won, !winSeen[seat] else { continue }
+            winSeen[seat] = true
+            if baselineOnly || firstState { continue }
+            let selfdraw = p.winFrom < 0
+            let name = st.seatLabel(seat)
+            if selfdraw {
+                fresh.append(WinNotice(names: [name], tile: p.winTile, from: p.winFrom,
+                                       selfdraw: true, fromName: ""))
+            } else if let idx = fresh.firstIndex(where: {
+                !$0.selfdraw && $0.from == p.winFrom && $0.tile == p.winTile
+            }) {
+                fresh[idx].names.append(name)
+            } else {
+                fresh.append(WinNotice(names: [name], tile: p.winTile, from: p.winFrom,
+                                       selfdraw: false, fromName: st.seatLabel(p.winFrom)))
+            }
+        }
+        guard !fresh.isEmpty else { return }
+        winNoticeQueue.append(contentsOf: fresh)
+        for n in fresh {
+            log.log("WIN_NOTICE", "round=\(st.round) seat_from=\(n.from) tile=\(n.tile) selfdraw=\(n.selfdraw) count=\(n.names.count)")
+        }
+        if winNotice == nil { startNextWinNotice(now) }
+    }
+
+    private func startNextWinNotice(_ now: Date) {
+        guard winNotice == nil, !winNoticeQueue.isEmpty else { return }
+        let next = winNoticeQueue.removeFirst()
+        winNotice = next
+        winNoticeDeadline = now.addingTimeInterval(winBlockDuration)
+        lastAutoStep = .distantPast
+        lastAIStep = .distantPast
+    }
+
+    private func advanceWinNotice(_ now: Date) {
+        winNotice = nil
+        winNoticeDeadline = nil
+        lastAutoStep = .distantPast
+        lastAIStep = .distantPast
+        if !winNoticeQueue.isEmpty { startNextWinNotice(now) }
+    }
+
     // MARK: - 预览/验证辅助（不参与正常玩法）
 
     /// 仅用于主机截图/设计校验：从真实 bridge JSON 装载一个状态，不调用 Python。
     func loadPreviewState(_ st: GameState, screen target: AppScreen = .game) {
+        resetWinTracking()
         state = st
         screen = target
+        observeWins(st, baselineOnly: true)
         windowDeadline = nil
         windowRemaining = nil
         managed = false

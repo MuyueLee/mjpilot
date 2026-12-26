@@ -11,7 +11,7 @@ struct BackdropView: View {
             let h = max(1, geo.size.height)
             let u = w / 400
             let dh = h / u
-            Canvas { ctx, _ in
+            CanvasView { ctx, _ in
                 let full = CGRect(x: 0, y: 0, width: w, height: h)
                 ctx.fill(Path(full), with: .linearGradient(
                     Gradient(colors: [Palette.bgTop, Palette.bgMid, Palette.bgBottom]),

@@ -14,7 +14,7 @@ HANDOFF="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$HANDOFF/ios/spike/scripts/env.sh"
 
 MODE="${1:-all}"
-MIN="${IOS_APP_MIN:-16.0}"
+MIN="${IOS_APP_MIN:-14.0}"
 OUT_ROOT="${HANDOFF}/ios/Build/iOS"
 EV="${HANDOFF}/docs/ios/evidence/ios-app"
 APP_SRC="${HANDOFF}/ios/MJPilot"

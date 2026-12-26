@@ -199,6 +199,16 @@ final class MJPilotUITests: XCTestCase {
         tapDesign(g, x, top + 78 + 49, wait: 0.5)
     }
 
+    /// 与 TableMetrics.actionRects 一致：胡按钮 78u 宽，其余 62u。
+    private func actionButtonCenter(_ opts: [String], idx: Int) -> CGFloat {
+        let bw: CGFloat = 62, winBw: CGFloat = 78, gap: CGFloat = 10
+        let widths = opts.map { $0 == "win" ? winBw : bw }
+        let total = widths.reduce(0, +) + CGFloat(max(0, opts.count - 1)) * gap
+        var x = 200 - total / 2
+        for i in 0..<idx { x += widths[i] + gap }
+        return x + widths[idx] / 2
+    }
+
     private func tapSelfAction(_ g: Geometry, st: [String: String], kind: String) {
         let acts = list(st["actions"])
         var opts: [String] = []
@@ -206,10 +216,7 @@ final class MJPilotUITests: XCTestCase {
         if !kongs(st).isEmpty || acts.contains("kong_an") || acts.contains("kong_add") { opts.append("__kong__") }
         guard let idx = opts.firstIndex(of: kind) else { return }
         let actionY = CGFloat(Double(st["actionY"] ?? "0") ?? 0)
-        let bw: CGFloat = 62, gap: CGFloat = 10
-        let total = CGFloat(opts.count) * bw + CGFloat(max(0, opts.count - 1)) * gap
-        let x0 = 200 - total / 2
-        let cx = x0 + CGFloat(idx) * (bw + gap) + bw / 2
+        let cx = actionButtonCenter(opts, idx: idx)
         tapDesign(g, cx, actionY + 19, wait: 0.45)
     }
 
@@ -224,12 +231,9 @@ final class MJPilotUITests: XCTestCase {
         if acts.contains("pass") { opts.append("pass") }
         guard !opts.isEmpty else { return "none" }
         let actionY = CGFloat(Double(st["actionY"] ?? "0") ?? 0)
-        let bw: CGFloat = 62, gap: CGFloat = 10
-        let total = CGFloat(opts.count) * bw + CGFloat(max(0, opts.count - 1)) * gap
-        let x0 = 200 - total / 2
         let pick = opts.contains("win") ? "win" : "pass"
         let idx = opts.firstIndex(of: pick) ?? 0
-        let cx = x0 + CGFloat(idx) * (bw + gap) + bw / 2
+        let cx = actionButtonCenter(opts, idx: idx)
         tapDesign(g, cx, actionY + 19, wait: 0.6)
         return pick
     }

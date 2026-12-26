@@ -18,12 +18,12 @@ struct SettlementTilesView: View {
     let u: CGFloat
 
     var body: some View {
-        Canvas { ctx, size in
+        CanvasView { ctx, size in
             draw(ctx: &ctx, size: size)
         }
     }
 
-    private func draw(ctx: inout GraphicsContext, size: CGSize) {
+    private func draw(ctx: inout DrawContext, size: CGSize) {
         let gapD: CGFloat = 1.0, groupGapD: CGFloat = 4.0
         let nHand = row.hand.count
         let nWin = (winTile != nil) ? 1 : 0
@@ -104,7 +104,7 @@ struct SettlementTilesView: View {
         }
     }
 
-    private func drawMeld(_ ctx: inout GraphicsContext, _ m: MeldInfo, x: CGFloat, y: CGFloat,
+    private func drawMeld(_ ctx: inout DrawContext, _ m: MeldInfo, x: CGFloat, y: CGFloat,
                           tw: CGFloat, th: CGFloat, gap: CGFloat, ownerSeat: Int) {
         let tile = m.tile
         let backing = Color(hex: 0x0C3626)
@@ -212,6 +212,16 @@ private struct SummaryPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             SummaryHeader(round: state.round, liuju: state.settle?.liuju == true, u: u)
+            if let settle = state.settle, !settle.wins.isEmpty {
+                Text(Self.winSummary(state: state, settle: settle))
+                    .font(.system(size: 9.5 * u))
+                    .foregroundColor(Palette.gold)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 10 * u)
+                    .padding(.bottom, 4 * u)
+            }
             SummaryRowsView(state: state, rows: state.rankedSettleRows,
                             settle: state.settle, u: u)
                 .frame(maxHeight: .infinity)
@@ -219,12 +229,25 @@ private struct SummaryPanel: View {
             if let settle = state.settle {
                 Text("下一局庄家：\(state.seatLabel(settle.nextDealer, rows: settle.rows))")
                     .font(.system(size: 10 * u))
-                    .foregroundStyle(Palette.muted)
+                    .foregroundColor(Palette.muted)
                     .padding(.vertical, 7 * u)
             }
             SummaryButtonsView(u: u, onDetail: onDetail, onReview: onReview,
                                onNext: onNext, onHome: onHome)
         }
+    }
+
+    private static func winSummary(state: GameState, settle: SettleInfo) -> String {
+        var parts: [String] = []
+        for w in settle.wins {
+            let tile = TileNaming.name(w.tile)
+            if w.selfdraw {
+                parts.append("\(state.seatLabel(w.seat)) 自摸 \(tile)")
+            } else {
+                parts.append("\(state.seatLabel(w.seat)) 点炮胡 \(tile)（\(state.seatLabel(w.from))放炮）")
+            }
+        }
+        return "本局胡牌：" + parts.joined(separator: "；")
     }
 }
 
@@ -237,11 +260,11 @@ private struct SummaryHeader: View {
         VStack(spacing: 0) {
             Text("本局结算")
                 .font(Typography.serif(23 * u))
-                .foregroundStyle(Palette.gold)
+                .foregroundColor(Palette.gold)
                 .padding(.top, 17 * u)
             Text("第 \(round) 局 · " + (liuju ? "流局 · 查叫 · " : "") + "累计记分")
                 .font(.system(size: 10.5 * u))
-                .foregroundStyle(Palette.muted)
+                .foregroundColor(Palette.muted)
                 .padding(.top, 5 * u)
                 .padding(.bottom, 9 * u)
         }
@@ -309,22 +332,22 @@ private struct SummaryRowView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(rank)  \(row.nick)")
                     .font(.system(size: 13.5 * u, weight: .bold))
-                    .foregroundStyle(rank == 1 ? Palette.gold : Palette.text)
+                    .foregroundColor(rank == 1 ? Palette.gold : Palette.text)
                 Spacer(minLength: 4 * u)
                 Text(signed(row.delta))
                     .font(.system(size: 16 * u, weight: .bold))
-                    .foregroundStyle(deltaColor(row.delta))
+                    .foregroundColor(deltaColor(row.delta))
             }
             HStack(alignment: .firstTextBaseline) {
                 Text(row.desc)
                     .font(.system(size: 10.5 * u))
-                    .foregroundStyle(Palette.muted)
+                    .foregroundColor(Palette.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 4 * u)
                 Text("累计 \(signed(total))")
                     .font(.system(size: 9.5 * u))
-                    .foregroundStyle(Palette.gold)
+                    .foregroundColor(Palette.gold)
                     .lineLimit(1)
             }
             SettlementTilesView(row: row, winTile: winTile, u: u)
@@ -412,7 +435,7 @@ private struct DetailCardsScroller: View {
                 if maxScroll > 0.5 {
                     Text("上下滑动查看")
                         .font(.system(size: 8.6 * u))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundColor(Palette.gold)
                         .padding(.horizontal, 12 * u)
                         .padding(.vertical, 4 * u)
                         .background(Capsule().fill(Palette.panel.opacity(0.94)))
@@ -459,16 +482,16 @@ private struct DetailHeader: View {
             VStack(spacing: 2 * u) {
                 Text("结算详情")
                     .font(Typography.serif(20 * u))
-                    .foregroundStyle(Palette.gold)
+                    .foregroundColor(Palette.gold)
                 Text("第 \(round) 局 · " + (liuju ? "流局 · 查叫" : "本局结算") + " · 得分明细")
                     .font(.system(size: 9.5 * u))
-                    .foregroundStyle(Palette.muted)
+                    .foregroundColor(Palette.muted)
             }
             HStack {
                 Button(action: onBack) {
                     Text("‹ 返回")
                         .font(.system(size: 11 * u, weight: .semibold))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundColor(Palette.gold)
                         .frame(width: 62 * u, height: 25 * u)
                         .background(Capsule().fill(Color(hex: 0x204435, alpha: 0.6)))
                         .overlay(Capsule().stroke(Color(hex: 0xE8C477, alpha: 0.4), lineWidth: 1 * u))
@@ -479,7 +502,7 @@ private struct DetailHeader: View {
                 Button(action: onShowTable) {
                     Text("终局牌桌")
                         .font(.system(size: 11 * u, weight: .semibold))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundColor(Palette.gold)
                         .frame(width: 72 * u, height: 25 * u)
                         .background(Capsule().fill(Color(hex: 0x204435, alpha: 0.6)))
                         .overlay(Capsule().stroke(Color(hex: 0xE8C477, alpha: 0.4), lineWidth: 1 * u))
@@ -525,21 +548,21 @@ private struct DetailCardView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(head)
                     .font(.system(size: 12.5 * u, weight: .bold))
-                    .foregroundStyle(rank == 1 ? Palette.gold : Palette.text)
+                    .foregroundColor(rank == 1 ? Palette.gold : Palette.text)
                 Spacer(minLength: 4 * u)
                 Text(signed(row.delta))
                     .font(.system(size: 16 * u, weight: .bold))
-                    .foregroundStyle(deltaColor(row.delta))
+                    .foregroundColor(deltaColor(row.delta))
             }
             HStack(alignment: .firstTextBaseline) {
                 Text(row.desc)
                     .font(.system(size: 9.6 * u))
-                    .foregroundStyle(Palette.muted)
+                    .foregroundColor(Palette.muted)
                     .lineLimit(1)
                 Spacer(minLength: 4 * u)
                 Text(meta)
                     .font(.system(size: 9.6 * u))
-                    .foregroundStyle(Palette.gold)
+                    .foregroundColor(Palette.gold)
                     .lineLimit(1)
             }
             .padding(.top, 2 * u)
@@ -548,7 +571,7 @@ private struct DetailCardView: View {
             if entries.isEmpty {
                 Text("本局无得分往来")
                     .font(.system(size: 9.4 * u))
-                    .foregroundStyle(Palette.muted)
+                    .foregroundColor(Palette.muted)
                     .padding(.vertical, 2 * u)
             } else {
                 DetailEntriesView(entries: entries, row: row, rows: rows,
@@ -601,11 +624,11 @@ private struct DetailEntryRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(signed(pts))
                 .font(.system(size: 9.8 * u, weight: .bold))
-                .foregroundStyle(pts >= 0 ? Palette.positive : Palette.negative)
+                .foregroundColor(pts >= 0 ? Palette.positive : Palette.negative)
                 .frame(width: 42 * u, alignment: .leading)
             Text("\(who) · \(entry.reason)")
                 .font(.system(size: 9.4 * u))
-                .foregroundStyle(Palette.muted)
+                .foregroundColor(Palette.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
@@ -628,7 +651,7 @@ struct SettlementTableReviewOverlay: View {
                 Button(action: onReturn) {
                     Text("返回结算")
                         .font(.system(size: 12 * u, weight: .bold))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundColor(Palette.gold)
                         .frame(width: 120 * u, height: 30 * u)
                         .background(Capsule().fill(Color(hex: 0x123526, alpha: 0.8)))
                         .overlay(Capsule().stroke(Color(hex: 0xE8C477, alpha: 0.8), lineWidth: 1.3 * u))
@@ -661,7 +684,7 @@ struct OutlinePillButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: (height >= 40 ? 15 : 12.5) * u, weight: .bold))
-                .foregroundStyle(Palette.gold)
+                .foregroundColor(Palette.gold)
                 .frame(maxWidth: .infinity)
                 .frame(height: height * u)
                 .background(
@@ -687,7 +710,7 @@ struct GoldPillButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 16 * u, weight: .bold))
-                .foregroundStyle(Color(hex: 0x1E2A1D))
+                .foregroundColor(Color(hex: 0x1E2A1D))
                 .frame(maxWidth: .infinity)
                 .frame(height: height * u)
                 .background(

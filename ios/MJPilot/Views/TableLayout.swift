@@ -261,13 +261,15 @@ struct TableMetrics {
 
     static func actionRects(_ options: [String], metrics m: TableMetrics) -> [(String, CGRect)] {
         guard !options.isEmpty else { return [] }
-        let bw: CGFloat = 62, bh: CGFloat = 38, gap: CGFloat = 10
-        let total = CGFloat(options.count) * bw + CGFloat(options.count - 1) * gap
+        let bw: CGFloat = 62, winBw: CGFloat = 78, bh: CGFloat = 38, gap: CGFloat = 10
+        let total = options.reduce(CGFloat(0)) { $0 + ($1 == "win" ? winBw : bw) }
+            + CGFloat(options.count - 1) * gap
         var x = 200 - total / 2
         var out: [(String, CGRect)] = []
         for k in options {
-            out.append((k, CGRect(x: x, y: m.actionTop, width: bw, height: bh)))
-            x += bw + gap
+            let w = k == "win" ? winBw : bw
+            out.append((k, CGRect(x: x, y: m.actionTop, width: w, height: bh)))
+            x += w + gap
         }
         return out
     }

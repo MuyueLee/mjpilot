@@ -15,7 +15,7 @@ struct BundleTileImage: View {
             RoundedRectangle(cornerRadius: 4)
                 .fill(Color(hex: 0xF7F0DF))
                 .overlay(Text(TileNaming.name(tile)).font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x222222)))
+                    .foregroundColor(Color(hex: 0x222222)))
         }
     }
 }
@@ -47,7 +47,7 @@ struct HomeView: View {
                 // 标题
                 Text("川麻血战")
                     .font(Typography.serif(47 * u))
-                    .foregroundStyle(Palette.gold)
+                    .foregroundColor(Palette.gold)
                     .shadow(color: Color.black.opacity(0.55), radius: 0, x: 0, y: 2.5 * u)
                     .position(x: 200 * u, y: dh * 0.355 * u)
                     // 供 XCUITest / VoiceOver 读取当前安全区布局（只含尺寸，不含任何对局数据）。
@@ -55,12 +55,12 @@ struct HomeView: View {
                     .accessibilityValue("u=\(String(format: "%.5f", u));dh=\(String(format: "%.3f", dh))")
                 Text("血战到底 · 单机对战")
                     .font(.system(size: 14.5 * u, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xFFE9B8))
+                    .foregroundColor(Color(hex: 0xFFE9B8))
                     .shadow(color: Color.black.opacity(0.45), radius: 0, x: 0, y: 1.2 * u)
                     .position(x: 200 * u, y: (dh * 0.355 + 43) * u)
                 Text("三家电脑 · 累计记分 · 12 位档案对手")
                     .font(.system(size: 10.5 * u))
-                    .foregroundStyle(Palette.muted)
+                    .foregroundColor(Palette.muted)
                     .position(x: 200 * u, y: (dh * 0.355 + 63) * u)
 
                 // 单机主按钮
@@ -74,7 +74,7 @@ struct HomeView: View {
                 } label: {
                     Text("单机对战")
                         .font(.system(size: 22 * u, weight: .bold))
-                        .foregroundStyle(Color(hex: 0x1D2A1C))
+                        .foregroundColor(Color(hex: 0x1D2A1C))
                 }
                 .buttonStyle(.plain)
                 .frame(width: 216 * u, height: 58 * u)
@@ -88,13 +88,14 @@ struct HomeView: View {
                     RoundedRectangle(cornerRadius: 16 * u, style: .continuous)
                         .stroke(Color(hex: 0xFFF0BE), lineWidth: 2 * u)
                 )
-                .overlay(alignment: .top) {
+                .overlay(
                     RoundedRectangle(cornerRadius: 10 * u, style: .continuous)
                         .fill(Color.white.opacity(0.13))
                         .frame(height: 12 * u)
                         .padding(.horizontal, 5 * u)
-                        .padding(.top, 4 * u)
-                }
+                        .padding(.top, 4 * u),
+                    alignment: .top
+                )
                 .shadow(color: Color.black.opacity(0.35), radius: 8 * u, x: 0, y: 5 * u)
                 .position(x: 200 * u, y: (by0 + 29) * u)
                 .accessibilityIdentifier("home.start")
@@ -102,15 +103,15 @@ struct HomeView: View {
                 // 联网入口（后续阶段；保留视觉位置并明确标注）
                 let oy0 = by0 + 72
                 Button {
-                    model.showToast("联网对战将在后续版本开放；当前 0.7.0-ios.2 为单机版")
+                    model.showToast("联网对战将在后续版本开放；当前 0.7.0-ios.3 为单机版")
                 } label: {
                     HStack(spacing: 6 * u) {
                         Text("联网对战")
                             .font(.system(size: 20 * u, weight: .bold))
-                            .foregroundStyle(Palette.gold.opacity(0.9))
+                            .foregroundColor(Palette.gold.opacity(0.9))
                         Text("敬请期待")
                             .font(.system(size: 9.5 * u, weight: .semibold))
-                            .foregroundStyle(Palette.goldPale.opacity(0.8))
+                            .foregroundColor(Palette.goldPale.opacity(0.8))
                             .padding(.horizontal, 6 * u)
                             .padding(.vertical, 2.5 * u)
                             .background(Capsule().fill(Color.black.opacity(0.18)))
@@ -157,10 +158,10 @@ struct HomeView: View {
                     selftestLine(u: u)
                     Text("一桌三人不变 · 下一局按胡牌顺序轮庄")
                         .font(.system(size: 9 * u))
-                        .foregroundStyle(Palette.dim)
+                        .foregroundColor(Palette.dim)
                     Text("v\(AppInfo.version) · 核心 \(AppInfo.coreVersion) · 契约 \(AppInfo.contractVersion)")
                         .font(.system(size: 9 * u))
-                        .foregroundStyle(Palette.dim)
+                        .foregroundColor(Palette.dim)
                 }
                 .position(x: 200 * u, y: (dh - 36) * u)
 
@@ -169,10 +170,10 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 3 * u) {
                         Text("Python 核心未就绪")
                             .font(.system(size: 12 * u, weight: .bold))
-                            .foregroundStyle(Palette.negative)
+                            .foregroundColor(Palette.negative)
                         Text(err)
                             .font(.system(size: 10 * u))
-                            .foregroundStyle(Palette.text)
+                            .foregroundColor(Palette.text)
                             .lineLimit(2)
                     }
                     .padding(.horizontal, 12 * u)
@@ -187,11 +188,13 @@ struct HomeView: View {
             }
             .frame(width: w, height: geo.size.height, alignment: .topLeading)
         }
-        .overlay {
-            if showRules {
-                RulesOverlay(isPresented: $showRules)
+        .overlay(
+            Group {
+                if showRules {
+                    RulesOverlay(isPresented: $showRules)
+                }
             }
-        }
+        )
     }
 
     @ViewBuilder
@@ -199,22 +202,22 @@ struct HomeView: View {
         if let err = model.selftestError {
             Text("契约自检异常：\(err)")
                 .font(.system(size: 9 * u))
-                .foregroundStyle(Palette.negative)
+                .foregroundColor(Palette.negative)
                 .lineLimit(1)
         } else if let s = model.selftest {
             if s.ok {
                 Text("契约自检通过 · \(s.passed)/\(s.passed + s.failed) 向量" + (s.bridge?.ok == true ? " + bridge 冒烟" : ""))
                     .font(.system(size: 9 * u, weight: .medium))
-                    .foregroundStyle(Color(hex: 0x9FE3BD))
+                    .foregroundColor(Color(hex: 0x9FE3BD))
             } else {
                 Text("契约自检未通过 · passed=\(s.passed) failed=\(s.failed)")
                     .font(.system(size: 9 * u, weight: .medium))
-                    .foregroundStyle(Palette.negative)
+                    .foregroundColor(Palette.negative)
             }
         } else if model.runtimeReady {
             Text("正在运行契约自检…")
                 .font(.system(size: 9 * u))
-                .foregroundStyle(Palette.dim)
+                .foregroundColor(Palette.dim)
         }
     }
 }
@@ -232,7 +235,7 @@ struct HomePill: View {
         Button(action: action) {
             Text(label)
                 .font(.system(size: 12.5 * u, weight: .semibold))
-                .foregroundStyle(active ? Palette.gold : Palette.muted)
+                .foregroundColor(active ? Palette.gold : Palette.muted)
                 .frame(width: width * u, height: height * u)
                 .background(Capsule().fill(active ? Color(hex: 0x204435, alpha: 0.60)
                                                    : Color(hex: 0x20332A, alpha: 0.53)))

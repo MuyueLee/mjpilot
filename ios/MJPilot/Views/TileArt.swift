@@ -66,7 +66,7 @@ struct TileStyle {
 enum TileArt {
     static let aspect: CGFloat = 4.0 / 3.0
 
-    static func draw(tile id: Int, rect: CGRect, in ctx: inout GraphicsContext,
+    static func draw(tile id: Int, rect: CGRect, in ctx: inout DrawContext,
                      u: CGFloat, style: TileStyle = TileStyle()) {
         if style.shadow {
             let shadowRect = rect.offsetBy(dx: 1.2 * u, dy: 2.2 * u)
@@ -74,7 +74,7 @@ enum TileArt {
                      with: .color(Color.black.opacity(0.27)))
         }
         if let img = TileStore.shared.tile(id) {
-            ctx.draw(Image(decorative: img, scale: 1, orientation: .up), in: rect)
+            ctx.draw(img, in: rect)
         } else {
             let r = Path(roundedRect: rect, cornerRadius: 5 * u)
             ctx.fill(r, with: .color(Color(hex: 0xF7F0DF)))
@@ -105,14 +105,14 @@ enum TileArt {
         }
     }
 
-    static func drawBack(rect: CGRect, in ctx: inout GraphicsContext, u: CGFloat, shadow: Bool = false) {
+    static func drawBack(rect: CGRect, in ctx: inout DrawContext, u: CGFloat, shadow: Bool = false) {
         if shadow {
             let shadowRect = rect.offsetBy(dx: 1.2 * u, dy: 2.2 * u)
             ctx.fill(Path(roundedRect: shadowRect, cornerRadius: 5 * u),
                      with: .color(Color.black.opacity(0.27)))
         }
         if let img = TileStore.shared.back {
-            ctx.draw(Image(decorative: img, scale: 1, orientation: .up), in: rect)
+            ctx.draw(img, in: rect)
         } else {
             let r = Path(roundedRect: rect, cornerRadius: 5 * u)
             ctx.fill(r, with: .color(Color(hex: 0x145A40)))
@@ -121,7 +121,7 @@ enum TileArt {
     }
 
     /// 胡牌张：金框 + 小号“胡”角标（任意旋转的局部坐标中也可用）。
-    static func markWinningTile(rect: CGRect, in ctx: inout GraphicsContext, u: CGFloat) {
+    static func markWinningTile(rect: CGRect, in ctx: inout DrawContext, u: CGFloat) {
         let r = rect.insetBy(dx: -1.2 * u, dy: -1.2 * u)
         ctx.stroke(Path(roundedRect: r, cornerRadius: 4.5 * u),
                    with: .color(Color(hex: 0xFFDD8C)), lineWidth: 2.1 * u)
@@ -139,7 +139,7 @@ enum TileArt {
 
     /// 以 (cx, cy) 为旋转中心画一张牌（用于打杠横放与首页牌扇）。
     static func drawRotated(tile id: Int, cx: CGFloat, cy: CGFloat, w: CGFloat, h: CGFloat,
-                            degrees: CGFloat, in ctx: inout GraphicsContext, u: CGFloat,
+                            degrees: CGFloat, in ctx: inout DrawContext, u: CGFloat,
                             style: TileStyle = TileStyle()) {
         ctx.drawLayer { layer in
             layer.transform = CGAffineTransform(translationX: cx * u, y: cy * u)

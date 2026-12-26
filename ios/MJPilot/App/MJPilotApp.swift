@@ -33,23 +33,26 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .overlay(alignment: .top) {
-            if model.screen == .home, let toast = model.toast {
-                Text(toast)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(Capsule().fill(Color(hex: 0x8A2921, alpha: 0.94)))
-                    .overlay(Capsule().stroke(Palette.gold, lineWidth: 1))
-                    .padding(.top, 8)
-                    .padding(.horizontal, 24)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("home.toast")
-            }
-        }
-        .animation(.easeInOut(duration: 0.16), value: model.toast)
+        .overlay(
+            Group {
+                if model.screen == .home, let toast = model.toast {
+                    Text(toast)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(Color.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(Color(hex: 0x8A2921, alpha: 0.94)))
+                        .overlay(Capsule().stroke(Palette.gold, lineWidth: 1))
+                        .padding(.top, 8)
+                        .padding(.horizontal, 24)
+                        .transition(.opacity)
+                        .accessibilityIdentifier("home.toast")
+                }
+            },
+            alignment: .top
+        )
+        .animation(.easeInOut(duration: 0.16))
         .onChange(of: scenePhase) { phase in
             switch phase {
             case .background:

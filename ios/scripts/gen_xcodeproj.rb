@@ -20,7 +20,7 @@ project = Xcodeproj::Project.new(PROJECT_PATH)
 project.root_object.attributes['LastSwiftUpdateCheck'] = '2730'
 project.root_object.attributes['LastUpgradeCheck'] = '2730'
 
-target = project.new_target(:application, 'MJPilot', :ios, '16.0')
+target = project.new_target(:application, 'MJPilot', :ios, '14.0')
 target.product_reference.name = 'MJPilot.app'
 
 # xcodeproj 的 new_target 会默认加一个指向旧 SDK 的 Foundation.framework 引用；
@@ -79,7 +79,7 @@ phase.show_env_vars_in_log = '0'
 
 # ---- 构建设置 ----
 COMMON = {
-  'IPHONEOS_DEPLOYMENT_TARGET' => '16.0',
+  'IPHONEOS_DEPLOYMENT_TARGET' => '14.0',
   'SDKROOT' => 'iphoneos',
   'SWIFT_VERSION' => '5.0',
   'TARGETED_DEVICE_FAMILY' => '1',
@@ -100,7 +100,7 @@ COMMON = {
   # 没有 AccentColor 颜色集（界面色都由代码控制）；显式置空避免 actool 找不到命名颜色。
   'ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME' => '',
   'MARKETING_VERSION' => '0.7.0',
-  'CURRENT_PROJECT_VERSION' => '2',
+  'CURRENT_PROJECT_VERSION' => '3',
   'CODE_SIGN_STYLE' => 'Automatic',
   'DEVELOPMENT_TEAM' => TEAM_ID,
   'CODE_SIGN_IDENTITY' => 'Apple Development',
@@ -127,7 +127,7 @@ target.build_configurations.each do |config|
 end
 
 # ---- UI 测试 target（真实模拟器触摸冒烟：首页→开局→定缺→出牌→响应/过→恢复） ----
-ui_target = project.new_target(:ui_test_bundle, 'MJPilotUITests', :ios, '16.0')
+ui_target = project.new_target(:ui_test_bundle, 'MJPilotUITests', :ios, '14.0')
 ui_group = project.main_group.new_group('MJPilotUITests', 'MJPilotUITests')
 ui_refs = []
 Dir.glob(File.join(ROOT, 'MJPilotUITests', '*.swift')).sort.each do |abs|
@@ -141,7 +141,7 @@ ui_target.build_configurations.each do |config|
     'PRODUCT_NAME' => 'MJPilotUITests',
     'PRODUCT_MODULE_NAME' => 'MJPilotUITests',
     'TEST_TARGET_NAME' => 'MJPilot',
-    'IPHONEOS_DEPLOYMENT_TARGET' => '16.0',
+    'IPHONEOS_DEPLOYMENT_TARGET' => '14.0',
     'SWIFT_VERSION' => '5.0',
     'TARGETED_DEVICE_FAMILY' => '1',
     'SDKROOT' => 'iphoneos',
@@ -154,7 +154,7 @@ ui_target.build_configurations.each do |config|
     'ASSETCATALOG_COMPILER_APPICON_NAME' => '',
     'ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME' => '',
     'MARKETING_VERSION' => '1.0',
-    'CURRENT_PROJECT_VERSION' => '2',
+    'CURRENT_PROJECT_VERSION' => '3',
     'ENABLE_USER_SCRIPT_SANDBOXING' => 'NO',
     'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => config.name == 'Debug' ? 'DEBUG' : '',
   })

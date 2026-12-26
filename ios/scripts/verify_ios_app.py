@@ -94,7 +94,7 @@ def main() -> int:
     platform = "iphoneos" if device else "iphonesimulator"
     expected_platform_id = 2 if device else 7
     expected_fw_platform = "iPhoneOS" if device else "iPhoneSimulator"
-    expected_minos = "16.0"
+    expected_minos = "14.0"
 
     exe = app / "MJPilot"
     if not check("app_dir_exists", app.is_dir() and exe.is_file(), str(app)):
@@ -234,9 +234,9 @@ def main() -> int:
     info = plistlib.loads((app / "Info.plist").read_bytes())
     check("plist_executable_MJPilot", info.get("CFBundleExecutable") == "MJPilot", str(info.get("CFBundleExecutable")))
     check("plist_bundle_id", info.get("CFBundleIdentifier") == "com.mjpilot.ios", str(info.get("CFBundleIdentifier")))
-    check("plist_versions", info.get("CFBundleShortVersionString") == "0.7.0" and info.get("CFBundleVersion") == "2", f"{info.get('CFBundleShortVersionString')} ({info.get('CFBundleVersion')})")
-    check("plist_build_label", info.get("MJPilotBuildLabel") == "0.7.0-ios.2", str(info.get("MJPilotBuildLabel")))
-    check("plist_min_os_16", info.get("MinimumOSVersion") == "16.0", str(info.get("MinimumOSVersion")))
+    check("plist_versions", info.get("CFBundleShortVersionString") == "0.7.0" and info.get("CFBundleVersion") == "3", f"{info.get('CFBundleShortVersionString')} ({info.get('CFBundleVersion')})")
+    check("plist_build_label", info.get("MJPilotBuildLabel") == "0.7.0-ios.3", str(info.get("MJPilotBuildLabel")))
+    check("plist_min_os_14", info.get("MinimumOSVersion") == "14.0", str(info.get("MinimumOSVersion")))
     check("plist_supported_platform", info.get("CFBundleSupportedPlatforms") == [expected_fw_platform], str(info.get("CFBundleSupportedPlatforms")))
     check("plist_orientation_portrait", info.get("UISupportedInterfaceOrientations") == ["UIInterfaceOrientationPortrait"], str(info.get("UISupportedInterfaceOrientations")))
     check("plist_dark_ui", info.get("UIUserInterfaceStyle") == "Dark", str(info.get("UIUserInterfaceStyle")))

@@ -5,9 +5,13 @@
 //
 import SwiftUI
 import CoreGraphics
+#if os(iOS)
+import UIKit
+#endif
 
 struct GameTableView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var settleMode: SettleMode
     @State private var wasSettled = false
@@ -35,7 +39,7 @@ struct GameTableView: View {
                 let dh = h / u
                 let metrics = TableMetrics(state: st, dh: dh, u: u)
                 ZStack {
-                    Canvas { context, _ in
+                    CanvasView { context, _ in
                         let renderer = TableRenderer(
                             state: st, metrics: metrics,
                             selectedIndex: selectedIndex,
@@ -43,13 +47,14 @@ struct GameTableView: View {
                             windowRemaining: model.windowRemaining,
                             managed: model.managed,
                             reviewing: settleMode == .tableReview && st.settled,
-                            kongChooser: kongChooser
+                            kongChooser: kongChooser,
+                            pulse: model.pulseTick
                         )
                         renderer.draw(&context)
                     }
                     .contentShape(Rectangle())
                     .gesture(
-                        SpatialTapGesture().onEnded { value in
+                        DragGesture(minimumDistance: 0).onEnded { value in
                             handleTap(at: value.location, state: st, metrics: metrics)
                         }
                     )
@@ -76,7 +81,7 @@ struct GameTableView: View {
                         VStack(spacing: 0) {
                             Text(model.busyText ?? "思考中…")
                                 .font(.system(size: 11 * u, weight: .semibold))
-                                .foregroundStyle(Palette.gold)
+                                .foregroundColor(Palette.gold)
                                 .padding(.horizontal, 14 * u)
                                 .padding(.vertical, 7 * u)
                                 .background(Capsule().fill(Color(hex: 0x071F17, alpha: 0.82)))
@@ -89,7 +94,7 @@ struct GameTableView: View {
                     if let toast = model.toast {
                         Text(toast)
                             .font(.system(size: 11 * u, weight: .medium))
-                            .foregroundStyle(Color.white)
+                            .foregroundColor(Color.white)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 14 * u)
                             .padding(.vertical, 7 * u)
@@ -101,9 +106,15 @@ struct GameTableView: View {
                             .transition(.opacity)
                             .accessibilityIdentifier("toast")
                     }
+
+                    if let notice = model.winNotice {
+                        WinNoticeBlocker(notice: notice, u: u, reduceMotion: reduceMotion,
+                                         onContinue: { model.acknowledgeWinNotice() })
+                            .id(notice.id)
+                    }
                 }
                 .frame(width: w, height: h)
-                .animation(.easeInOut(duration: 0.16), value: model.toast)
+                .animation(.easeInOut(duration: 0.16))
             } else {
                 Color.clear
             }
@@ -117,11 +128,11 @@ struct GameTableView: View {
                 kongChooser = false
             }
         }
-        .alert("离开牌桌", isPresented: $model.showExitConfirm) {
-            Button("返回大厅", role: .destructive) { model.goHome() }
-            Button("继续打牌", role: .cancel) { model.cancelReturnHome() }
-        } message: {
-            Text("当前牌局不会保留，确定返回大厅吗？")
+        .alert(isPresented: $model.showExitConfirm) {
+            Alert(title: Text("离开牌桌"),
+                  message: Text("当前牌局不会保留，确定返回大厅吗？"),
+                  primaryButton: .destructive(Text("返回大厅")) { model.goHome() },
+                  secondaryButton: .cancel(Text("继续打牌")) { model.cancelReturnHome() })
         }
     }
 
@@ -181,6 +192,7 @@ struct GameTableView: View {
     // MARK: - 点击处理
 
     private func handleTap(at location: CGPoint, state st: GameState, metrics m: TableMetrics) {
+        guard model.winNotice == nil else { return }
         guard !st.settled, !model.showExitConfirm else { return }
         let p = CGPoint(x: location.x / m.u, y: location.y / m.u)
         guard let hit = TableHitLayout.hit(at: p, state: st, metrics: m,
@@ -290,11 +302,98 @@ struct ToastBanner: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11 * u, weight: .medium))
-            .foregroundStyle(Color.white)
+            .foregroundColor(Color.white)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 14 * u)
             .padding(.vertical, 7 * u)
             .background(Capsule().fill(Color(hex: 0x8A2921, alpha: 0.94)))
             .overlay(Capsule().stroke(Palette.gold, lineWidth: 1 * u))
+    }
+}
+
+
+/// 胡牌确认条 + 全屏遮罩：点击任意非确认条区域被吞掉，点击确认条提前继续。
+/// 只做视觉与文字提示，不使用声音或触感。
+struct WinNoticeBlocker: View {
+    let notice: WinNotice
+    let u: CGFloat
+    let reduceMotion: Bool
+    let onContinue: () -> Void
+    @State private var revealed = false
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.opacity(0.40)
+                .contentShape(Rectangle())
+                .onTapGesture { }
+
+            banner
+                .frame(width: 360 * u, height: 64 * u)
+                .contentShape(Rectangle())
+                .onTapGesture { onContinue() }
+                .offset(y: 38 * u + (revealed ? 0 : -14 * u))
+                .opacity(revealed ? 1 : 0)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(notice.speech)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("win.notice")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            if reduceMotion {
+                revealed = true
+            } else {
+                withAnimation(.easeOut(duration: 0.16)) { revealed = true }
+            }
+            #if os(iOS)
+            UIAccessibility.post(notification: .announcement, argument: notice.speech)
+            #endif
+        }
+    }
+
+    private var banner: some View {
+        ZStack(alignment: .topTrailing) {
+            RoundedRectangle(cornerRadius: 14 * u, style: .continuous)
+                .fill(Color(hex: 0x061F17, alpha: 0.93))
+                .overlay(RoundedRectangle(cornerRadius: 14 * u, style: .continuous)
+                    .stroke(Palette.gold, lineWidth: 1.5 * u))
+            HStack(alignment: .top, spacing: 10 * u) {
+                Text("胡")
+                    .font(.system(size: 18 * u, weight: .bold))
+                    .foregroundColor(Color(hex: 0xFFF4D8))
+                    .frame(width: 34 * u, height: 34 * u)
+                    .background(RoundedRectangle(cornerRadius: 8 * u, style: .continuous)
+                        .fill(Color(hex: 0xC5433A)))
+                    .overlay(RoundedRectangle(cornerRadius: 8 * u, style: .continuous)
+                        .stroke(Color(hex: 0xFFD98A), lineWidth: 1.2 * u))
+                VStack(alignment: .leading, spacing: 3 * u) {
+                    Text(notice.title)
+                        .font(.system(size: 14 * u, weight: .bold))
+                        .foregroundColor(Color(hex: 0xFFF4D8))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(notice.subtitle)
+                        .font(.system(size: 10.5 * u, weight: .regular))
+                        .foregroundColor(Palette.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.trailing, 58 * u)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10 * u)
+            .padding(.top, 12 * u)
+
+            Text(notice.tag)
+                .font(.system(size: 10.5 * u, weight: .bold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 7 * u)
+                .padding(.vertical, 3.5 * u)
+                .background(RoundedRectangle(cornerRadius: 8 * u, style: .continuous)
+                    .fill(notice.selfdraw ? Color(hex: 0x1F8A5B) : Color(hex: 0xB5532A)))
+                .padding(.top, 10 * u)
+                .padding(.trailing, 10 * u)
+        }
+        .frame(width: 360 * u, height: 64 * u)
     }
 }

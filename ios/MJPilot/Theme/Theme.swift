@@ -67,9 +67,9 @@ enum Seat {
 
 enum AppInfo {
     static let displayName = "川麻血战"
-    static let version = "0.7.0-ios.2"
+    static let version = "0.7.0-ios.3"
     static let marketingVersion = "0.7.0"
-    static let buildNumber = "2"
+    static let buildNumber = "3"
     static let coreVersion = "0.7.0"
     static let contractVersion = "mobile-view/v1"
 }
@@ -104,35 +104,29 @@ extension CGRect {
     }
 }
 
-/// 通用文本绘制：在 Canvas 中以设计坐标（u 缩放）写一行居中/左/右对齐文字。
+/// 通用文本绘制：在兼容绘制层中以设计坐标（u 缩放）写一行居中/左/右对齐文字。
 struct CanvasText {
-    let context: GraphicsContext
+    let context: DrawContext
     let u: CGFloat
 
     func centered(_ text: String, _ x: CGFloat, _ y: CGFloat, size: CGFloat,
                   color: Color = Palette.text, weight: Font.Weight = .regular,
                   serif: Bool = false, mono: Bool = false) {
-        let font: Font = serif ? Typography.serif(size * u)
-            : (mono ? Typography.mono(size * u) : Typography.sans(size * u, weight))
-        let resolved = context.resolve(Text(text).font(font).foregroundColor(color))
-        context.draw(resolved, at: CGPoint(x: x * u, y: y * u), anchor: .center)
+        context.drawText(text, at: CGPoint(x: x * u, y: y * u), anchor: .center,
+                         size: size * u, color: color, weight: weight, serif: serif, mono: mono)
     }
 
     func left(_ text: String, _ x: CGFloat, _ y: CGFloat, size: CGFloat,
               color: Color = Palette.text, weight: Font.Weight = .regular,
               serif: Bool = false, mono: Bool = false) {
-        let font: Font = serif ? Typography.serif(size * u)
-            : (mono ? Typography.mono(size * u) : Typography.sans(size * u, weight))
-        let resolved = context.resolve(Text(text).font(font).foregroundColor(color))
-        context.draw(resolved, at: CGPoint(x: x * u, y: y * u), anchor: .leading)
+        context.drawText(text, at: CGPoint(x: x * u, y: y * u), anchor: .leading,
+                         size: size * u, color: color, weight: weight, serif: serif, mono: mono)
     }
 
     func right(_ text: String, _ x: CGFloat, _ y: CGFloat, size: CGFloat,
                color: Color = Palette.text, weight: Font.Weight = .regular,
                serif: Bool = false, mono: Bool = false) {
-        let font: Font = serif ? Typography.serif(size * u)
-            : (mono ? Typography.mono(size * u) : Typography.sans(size * u, weight))
-        let resolved = context.resolve(Text(text).font(font).foregroundColor(color))
-        context.draw(resolved, at: CGPoint(x: x * u, y: y * u), anchor: .trailing)
+        context.drawText(text, at: CGPoint(x: x * u, y: y * u), anchor: .trailing,
+                         size: size * u, color: color, weight: weight, serif: serif, mono: mono)
     }
 }

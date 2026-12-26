@@ -19,15 +19,15 @@
 	<key>CFBundleShortVersionString</key>
 	<string>0.7.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.board-games</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MinimumOSVersion</key>
-	<string>16.0</string>
+	<string>14.0</string>
 	<key>MJPilotBuildLabel</key>
-	<string>0.7.0-ios.2</string>
+	<string>0.7.0-ios.3</string>
 	<key>MJPilotCoreVersion</key>
 	<string>0.7.0</string>
 	<key>MJPilotContractVersion</key>

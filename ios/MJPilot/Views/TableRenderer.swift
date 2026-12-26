@@ -4,6 +4,7 @@
 //  设计坐标：400 宽 × dh 高，u = 视图宽 / 400。坐标、颜色、字号按 Android GameView
 //  的实测值移植；绘制内容全部来自 GameState（mobile-view/v1）与视图本地选择态。
 //
+import Foundation
 import SwiftUI
 import CoreGraphics
 
@@ -16,6 +17,7 @@ struct TableRenderer {
     let managed: Bool
     let reviewing: Bool
     let kongChooser: Bool
+    let pulse: Int
 
     private var u: CGFloat { metrics.u }
     private var dh: CGFloat { metrics.dh }
@@ -26,30 +28,30 @@ struct TableRenderer {
         CGRect(x: x * u, y: y * u, width: w * u, height: h * u)
     }
 
-    private func fillRRect(_ ctx: inout GraphicsContext, _ x: CGFloat, _ y: CGFloat,
+    private func fillRRect(_ ctx: inout DrawContext, _ x: CGFloat, _ y: CGFloat,
                            _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat, _ color: Color) {
         ctx.fill(Path(roundedRect: drect(x, y, w, h), cornerRadius: radius * u), with: .color(color))
     }
 
-    private func strokeRRect(_ ctx: inout GraphicsContext, _ x: CGFloat, _ y: CGFloat,
+    private func strokeRRect(_ ctx: inout DrawContext, _ x: CGFloat, _ y: CGFloat,
                              _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat,
                              _ color: Color, _ lineWidth: CGFloat) {
         ctx.stroke(Path(roundedRect: drect(x, y, w, h), cornerRadius: radius * u),
                    with: .color(color), lineWidth: lineWidth * u)
     }
 
-    private func fillCircle(_ ctx: inout GraphicsContext, _ cx: CGFloat, _ cy: CGFloat,
+    private func fillCircle(_ ctx: inout DrawContext, _ cx: CGFloat, _ cy: CGFloat,
                             _ r: CGFloat, _ color: Color) {
         ctx.fill(Path(ellipseIn: drect(cx - r, cy - r, r * 2, r * 2)), with: .color(color))
     }
 
-    private func strokeCircle(_ ctx: inout GraphicsContext, _ cx: CGFloat, _ cy: CGFloat,
+    private func strokeCircle(_ ctx: inout DrawContext, _ cx: CGFloat, _ cy: CGFloat,
                               _ r: CGFloat, _ color: Color, _ lineWidth: CGFloat) {
         ctx.stroke(Path(ellipseIn: drect(cx - r, cy - r, r * 2, r * 2)),
                    with: .color(color), lineWidth: lineWidth * u)
     }
 
-    private func drawTile(_ ctx: inout GraphicsContext, _ id: Int, _ x: CGFloat, _ y: CGFloat,
+    private func drawTile(_ ctx: inout DrawContext, _ id: Int, _ x: CGFloat, _ y: CGFloat,
                           _ w: CGFloat, _ h: CGFloat, shadow: Bool = false,
                           selected: Bool = false, drawn: Bool = false, winning: Bool = false) {
         var style = TileStyle()
@@ -60,14 +62,14 @@ struct TableRenderer {
         TileArt.draw(tile: id, rect: drect(x, y, w, h), in: &ctx, u: u, style: style)
     }
 
-    private func drawBack(_ ctx: inout GraphicsContext, _ x: CGFloat, _ y: CGFloat,
+    private func drawBack(_ ctx: inout DrawContext, _ x: CGFloat, _ y: CGFloat,
                           _ w: CGFloat, _ h: CGFloat, shadow: Bool = false) {
         TileArt.drawBack(rect: drect(x, y, w, h), in: &ctx, u: u, shadow: shadow)
     }
 
     private func label(for kind: String) -> String {
         switch kind {
-        case "win": return "胡"
+        case "win": return state.hasHumanWindow ? "胡·点炮" : "胡·自摸"
         case "pung": return "碰"
         case "kong_direct", "__kong__", "kong_an", "kong_add": return "杠"
         case "pass": return "过"
@@ -77,7 +79,7 @@ struct TableRenderer {
 
     // MARK: - 入口
 
-    func draw(_ ctx: inout GraphicsContext) {
+    func draw(_ ctx: inout DrawContext) {
         drawBackground(&ctx)
         drawHeader(&ctx)
         let win = state.settled ? nil : state.window
@@ -99,7 +101,7 @@ struct TableRenderer {
 
     // MARK: - 背景
 
-    private func drawBackground(_ ctx: inout GraphicsContext) {
+    private func drawBackground(_ ctx: inout DrawContext) {
         let full = CGRect(x: 0, y: 0, width: 400 * u, height: dh * u)
         ctx.fill(Path(full), with: .linearGradient(
             Gradient(colors: [Palette.bgTop, Palette.bgMid, Palette.bgBottom]),
@@ -137,7 +139,7 @@ struct TableRenderer {
 
     // MARK: - 顶栏
 
-    private func drawHeader(_ ctx: inout GraphicsContext) {
+    private func drawHeader(_ ctx: inout DrawContext) {
         let tx = CanvasText(context: ctx, u: u)
         ctx.fill(Path(drect(0, 0, 400, 34)), with: .color(Palette.header))
         ctx.fill(Path(drect(0, 33.4, 400, 0.8)), with: .color(Color(hex: 0xE8C477, alpha: 0.20)))
@@ -169,7 +171,7 @@ struct TableRenderer {
         }
     }
 
-    private func drawAvatar(_ ctx: inout GraphicsContext, seat: Int, cx: CGFloat, cy: CGFloat,
+    private func drawAvatar(_ ctx: inout DrawContext, seat: Int, cx: CGFloat, cy: CGFloat,
                             r: CGFloat, active: Bool, dealer: Bool) {
         let colors = avatarColors(seat)
         let circle = Path(ellipseIn: drect(cx - r, cy - r, r * 2, r * 2))
@@ -198,7 +200,7 @@ struct TableRenderer {
         }
     }
 
-    private func drawDiscardHalo(_ ctx: inout GraphicsContext, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
+    private func drawDiscardHalo(_ ctx: inout DrawContext, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
         fillCircle(&ctx, cx, cy, r + 7, Color(hex: 0xFFD76A, alpha: 0.19))
         strokeCircle(&ctx, cx, cy, r + 3.6, Palette.goldHot, 2.6)
     }
@@ -208,7 +210,7 @@ struct TableRenderer {
         return ld.tile >= 0 && ld.tile < 27 && ld.seat == seat
     }
 
-    private func drawScore(_ ctx: inout GraphicsContext, _ cx: CGFloat, _ cy: CGFloat, _ score: Int) {
+    private func drawScore(_ ctx: inout DrawContext, _ cx: CGFloat, _ cy: CGFloat, _ score: Int) {
         let s = (score > 0 ? "+" : "") + String(score)
         let color: Color = score > 0 ? Palette.gold : (score < 0 ? Palette.negative : Palette.muted)
         let w = CGFloat(s.count) * 6.3 + 12
@@ -216,12 +218,15 @@ struct TableRenderer {
         CanvasText(context: ctx, u: u).centered(s, cx, cy, size: 10.5, color: color, weight: .bold)
     }
 
-    private func drawSeatBadge(_ ctx: inout GraphicsContext, _ seat: Int, _ pl: PlayerInfo) {
+    private func drawSeatBadge(_ ctx: inout DrawContext, _ seat: Int, _ pl: PlayerInfo) {
         let s: String
         let bg: Color
         let fg: Color
         if pl.won {
-            s = "已胡"; bg = Palette.seatBadgeWin; fg = Palette.seatBadgeWinText
+            let selfdraw = pl.winFrom < 0
+            s = "已胡·" + (selfdraw ? "自摸" : "点炮")
+            bg = selfdraw ? Palette.seatBadgeWin : Color(hex: 0x8A3E1F, alpha: 0.8)
+            fg = Palette.seatBadgeWinText
         } else if pl.missing >= 0 && pl.missing < 3 {
             s = "缺" + Suit.cn[pl.missing]; bg = Palette.seatBadgeBlue; fg = Palette.seatBadgeBlueText
         } else {
@@ -248,7 +253,7 @@ struct TableRenderer {
 
     // MARK: - 其他三家
 
-    private func drawSeat(_ ctx: inout GraphicsContext, seat: Int, win: WindowInfo?) {
+    private func drawSeat(_ ctx: inout DrawContext, seat: Int, win: WindowInfo?) {
         guard let pl = state.player(seat) else { return }
         var active = !state.over && state.turn == seat
         if let win, win.from == seat { active = true }
@@ -286,7 +291,7 @@ struct TableRenderer {
         }
     }
 
-    private func drawHandLocal(_ ctx: inout GraphicsContext, lines: [[TileSlot]]) {
+    private func drawHandLocal(_ ctx: inout DrawContext, lines: [[TileSlot]]) {
         for (li, line) in lines.enumerated() {
             let w = TableMetrics.slotsWidth(line, from: 0, to: line.count)
             var x = -w / 2
@@ -306,7 +311,7 @@ struct TableRenderer {
         }
     }
 
-    private func drawMeldsLocal(_ ctx: inout GraphicsContext, lines: [[MeldInfo]], handDepth: CGFloat,
+    private func drawMeldsLocal(_ ctx: inout DrawContext, lines: [[MeldInfo]], handDepth: CGFloat,
                                 ownerSeat: Int, tw: CGFloat, th: CGFloat, gap: CGFloat) {
         for (li, line) in lines.enumerated() {
             let w = TableMetrics.meldLinesWidth(line, tw: tw, th: th, gap: gap)
@@ -323,13 +328,13 @@ struct TableRenderer {
 
     /// 副露画法：碰 3 张；暗杠 3 背 + 1 明；补杠第四张叠在第二、三张接缝上；
     /// 打杠四张正面，按来源横放一张（上家最左、对家中间、下家最右）。
-    private func drawMeldGroup(_ ctx: inout GraphicsContext, _ m: MeldInfo, x: CGFloat, y: CGFloat,
+    private func drawMeldGroup(_ ctx: inout DrawContext, _ m: MeldInfo, x: CGFloat, y: CGFloat,
                                tw: CGFloat, th: CGFloat, gap: CGFloat, ownerSeat: Int) {
         drawMeldGroup(&ctx, m, x: x, y: y, tw: tw, th: th, gap: gap, ownerSeat: ownerSeat,
                       backing: Palette.tileBacking)
     }
 
-    private func drawMeldGroup(_ ctx: inout GraphicsContext, _ m: MeldInfo, x: CGFloat, y: CGFloat,
+    private func drawMeldGroup(_ ctx: inout DrawContext, _ m: MeldInfo, x: CGFloat, y: CGFloat,
                                tw: CGFloat, th: CGFloat, gap: CGFloat, ownerSeat: Int,
                                backing: Color) {
         let tile = m.tile
@@ -378,7 +383,7 @@ struct TableRenderer {
 
     // MARK: - 中央毛毡 / 牌墙 / 牌河
 
-    private func drawCenter(_ ctx: inout GraphicsContext, win: WindowInfo?) {
+    private func drawCenter(_ ctx: inout DrawContext, win: WindowInfo?) {
         let tx = CanvasText(context: ctx, u: u)
         let mt = metrics.matTop, mb = metrics.matBottom, cy = metrics.centerY
         fillRRect(&ctx, 80, mt, 240, mb - mt, 18, Palette.matFill)
@@ -411,7 +416,7 @@ struct TableRenderer {
     }
 
     /// 在给定区域内画牌河：rowMajor=false 横向从左到右；true 先纵后横（侧家牌河）。
-    private func drawRiverZone(_ ctx: inout GraphicsContext, tiles: [Int], x0: CGFloat, y0: CGFloat,
+    private func drawRiverZone(_ ctx: inout DrawContext, tiles: [Int], x0: CGFloat, y0: CGFloat,
                                x1: CGFloat, y1: CGFloat, rowMajor: Bool) {
         guard !tiles.isEmpty else { return }
         let n = tiles.count
@@ -452,7 +457,7 @@ struct TableRenderer {
     }
 
     /// 毛毡左上角放大显示当前弃牌；最新弃牌被碰/杠/胡取走后 last_discard 为空，隐藏。
-    private func drawLastDiscard(_ ctx: inout GraphicsContext) {
+    private func drawLastDiscard(_ ctx: inout DrawContext) {
         guard let ld = state.lastDiscard, (0..<27).contains(ld.tile) else { return }
         let cy = metrics.centerY
         let y = metrics.matTop + 4
@@ -466,7 +471,7 @@ struct TableRenderer {
 
     // MARK: - 自己区域
 
-    private func drawOwnArea(_ ctx: inout GraphicsContext) {
+    private func drawOwnArea(_ ctx: inout DrawContext) {
         let tx = CanvasText(context: ctx, u: u)
         let me = state.me
         let over = state.over
@@ -493,7 +498,10 @@ struct TableRenderer {
             msg = "本局已结束"
         } else if let win = state.window {
             let fromName = state.player(win.from)?.nick ?? "?"
-            msg = "\(fromName) 打出 \(TileNaming.name(win.tile)) · 可以碰/杠/胡"
+            let base = "\(fromName) 打出 \(TileNaming.name(win.tile))"
+            msg = actions.contains("win") ? base + " · 可以胡（点炮）" : base + " · 可以碰/杠/胡"
+        } else if state.canSelfWin {
+            msg = "可以自摸！"
         } else if actions.contains("discard") {
             msg = "轮到你出牌"
         } else if actions.contains("miss") {
@@ -555,7 +563,7 @@ struct TableRenderer {
         _ = me
     }
 
-    private func drawOwnHand(_ ctx: inout GraphicsContext) {
+    private func drawOwnHand(_ ctx: inout DrawContext) {
         let slots = TableMetrics.ownHandSlots(state)
         guard !slots.isEmpty else { return }
         var total = TableMetrics.ownTileW
@@ -583,7 +591,7 @@ struct TableRenderer {
         }
     }
 
-    private func drawOwnMelds(_ ctx: inout GraphicsContext) {
+    private func drawOwnMelds(_ ctx: inout DrawContext) {
         let melds = state.player(0)?.melds ?? []
         let lines = TableMetrics.packMelds(melds, span: TableMetrics.ownSpan,
                                            tw: TableMetrics.ownTileW,
@@ -599,7 +607,7 @@ struct TableRenderer {
         }
     }
 
-    private func drawActionButtons(_ ctx: inout GraphicsContext) {
+    private func drawActionButtons(_ ctx: inout DrawContext) {
         let options: [String]
         if state.hasHumanWindow {
             options = state.responseOptions
@@ -625,14 +633,21 @@ struct TableRenderer {
                      with: .linearGradient(Gradient(colors: [top, bottom]),
                                            startPoint: CGPoint(x: r.minX * u, y: r.minY * u),
                                            endPoint: CGPoint(x: r.minX * u, y: r.maxY * u)))
+            if kind == "win" {
+                let phase = 0.5 + 0.5 * sin(Double(pulse) * 0.636)
+                let glow = Color(hex: 0xFFD778, alpha: 0.18 + 0.22 * phase)
+                strokeRRect(&ctx, r.minX - 2.2, r.minY - 2.2, r.width + 4.4, r.height + 4.4,
+                            12, glow, 3.2)
+            }
             strokeRRect(&ctx, r.minX, r.minY, r.width, r.height, 10, border, 1.6)
             fillRRect(&ctx, r.minX + 3, r.minY + 2, r.width - 6, 8, 6, Color.white.opacity(0.13))
-            tx.centered(label(for: kind), r.midX, r.midY, size: 17,
+            let name = label(for: kind)
+            tx.centered(name, r.midX, r.midY, size: name.contains("·") ? 13.5 : 17,
                         color: Color.white, weight: .bold)
         }
     }
 
-    private func drawWindowCountdown(_ ctx: inout GraphicsContext, _ win: WindowInfo) {
+    private func drawWindowCountdown(_ ctx: inout DrawContext, _ win: WindowInfo) {
         let remaining = max(0, windowRemaining ?? Double(win.left))
         let frac = max(0, min(1, remaining / 8.0))
         let top = metrics.actionTop
@@ -648,7 +663,7 @@ struct TableRenderer {
 
     // MARK: - 定缺 / 换三张手牌
 
-    private func drawMissHand(_ ctx: inout GraphicsContext) {
+    private func drawMissHand(_ ctx: inout DrawContext) {
         let total = state.hand.count + (state.drawn >= 0 ? 1 : 0)
         guard total > 0 else { return }
         let gap: CGFloat = 2, rowGap: CGFloat = 3
@@ -680,7 +695,7 @@ struct TableRenderer {
 
     // MARK: - 浮层：换三张 / 定缺 / 多杠选择
 
-    private func drawExchangeOverlay(_ ctx: inout GraphicsContext) {
+    private func drawExchangeOverlay(_ ctx: inout DrawContext) {
         let tx = CanvasText(context: ctx, u: u)
         let cut = TableMetrics.handCutY(state, metrics: metrics)
         ctx.fill(Path(drect(0, 0, 400, max(0, cut))), with: .color(Color.black.opacity(0.69)))
@@ -718,7 +733,7 @@ struct TableRenderer {
         tx.centered("你的3张交给下家 · 收到上家的3张", 200, bottom - 18, size: 9, color: Palette.muted)
     }
 
-    private func drawMissOverlay(_ ctx: inout GraphicsContext) {
+    private func drawMissOverlay(_ ctx: inout DrawContext) {
         let tx = CanvasText(context: ctx, u: u)
         let cut = TableMetrics.handCutY(state, metrics: metrics)
         ctx.fill(Path(drect(0, 0, 400, max(0, cut))), with: .color(Color.black.opacity(0.69)))
@@ -741,7 +756,7 @@ struct TableRenderer {
         tx.centered("提示：一般选张数最少的那门", 200, bottom - 18, size: 9.5, color: Palette.dim)
     }
 
-    private func drawKongChooser(_ ctx: inout GraphicsContext) {
+    private func drawKongChooser(_ ctx: inout DrawContext) {
         let tx = CanvasText(context: ctx, u: u)
         let kongs = state.kongs
         guard !kongs.isEmpty else { return }

@@ -29,7 +29,7 @@ struct RulesOverlay: View {
         ("响应窗口", "别人打出可碰/杠/胡的牌时弹出按钮并倒计时 8 秒；超时自动过。点「胡」优先于碰/杠。"),
         ("结算与回看", "结算摘要显示名次、本局得失、累计分、胡牌番型与四家牌面；「结算详情」逐笔列出谁给谁多少分；「终局牌桌」可回看终局牌面，再返回结算。"),
         ("断点恢复", "每次动作后会自动把完整会话写入 App 私有沙盒；进程被系统回收后重新打开会恢复上一局。主动返回大厅会清掉当前牌局（与 Android 一致）。"),
-        ("范围说明", "当前版本 0.7.0-ios.2 为单机版，联网对战在后续阶段开放；规则、番型、计分、AI 全部由内嵌 CPython 的 mjpilot 核心提供，iOS 侧不复制算法。")
+        ("范围说明", "当前版本 0.7.0-ios.3 为单机版，联网对战在后续阶段开放；规则、番型、计分、AI 全部由内嵌 CPython 的 mjpilot 核心提供，iOS 侧不复制算法。")
     ]
 
     var body: some View {
@@ -42,11 +42,11 @@ struct RulesOverlay: View {
                 VStack(spacing: 0) {
                     Text("玩法说明")
                         .font(Typography.serif(21 * u))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundColor(Palette.gold)
                         .padding(.top, 20 * u)
                     Text("四川麻将 · 血战到底 · 手机单机版")
                         .font(.system(size: 10.5 * u))
-                        .foregroundStyle(Palette.muted)
+                        .foregroundColor(Palette.muted)
                         .padding(.top, 4 * u)
                     RulesContentScroller(sections: rules, u: u, initialOffset: initialOffset)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,7 +55,7 @@ struct RulesOverlay: View {
                     } label: {
                         Text("知道了")
                             .font(.system(size: 15 * u, weight: .bold))
-                            .foregroundStyle(Palette.gold)
+                            .foregroundColor(Palette.gold)
                             .frame(width: 170 * u, height: 40 * u)
                             .background(Capsule().fill(Color(hex: 0x204435, alpha: 0.75)))
                             .overlay(Capsule().stroke(Color(hex: 0xE8C477, alpha: 0.65), lineWidth: 1.3 * u))
@@ -108,10 +108,10 @@ private struct RulesContentScroller: View {
                         VStack(alignment: .leading, spacing: 3 * u) {
                             Text(rule.0)
                                 .font(.system(size: 13 * u, weight: .bold))
-                                .foregroundStyle(Palette.gold)
+                                .foregroundColor(Palette.gold)
                             Text(rule.1)
                                 .font(.system(size: 11.5 * u))
-                                .foregroundStyle(Palette.text)
+                                .foregroundColor(Palette.text)
                                 .lineSpacing(3 * u)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -132,7 +132,7 @@ private struct RulesContentScroller: View {
                 if maxOff > 0.5 {
                     Text(current >= maxOff - 1 ? "已到底部" : "上下滑动查看全部")
                         .font(.system(size: 8.8 * u))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundColor(Palette.gold)
                         .padding(.horizontal, 12 * u)
                         .padding(.vertical, 4 * u)
                         .background(Capsule().fill(Palette.panel.opacity(0.96)))

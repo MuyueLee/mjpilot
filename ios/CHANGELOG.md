@@ -3,6 +3,18 @@
 > 原交接包的 `changelog.jsonl` / `CHANGELOG.md` / `VERSION.md` 属于 0.7.0 封板快照，保持逐字节不变
 > （`SHA256SUMS` 360/360 OK）。iOS 侧新增内容记录在本文件与 `docs/ios/HANDOFF-REPORT.md`。
 
+## 0.7.0-ios.3 — 2026-12-26（胡牌阻塞 + iOS 14 越狱版）
+
+**基线**：mjpilot `0.7.0` / `mobile-view/v1`，核心零改动。
+
+### 变更
+
+- **胡牌阻塞**（design 22）：`AppModel` 新增 `WinNotice` 队列与同 round 内 `won` 由 false→true 的检测（一炮多响按 from+tile 合并）；`GameTableView` 顶部确认条 + 全屏遮罩，默认冻结 5 秒、点击提前继续，冻结期间牌桌输入/托管/AI 计时暂停；徽章 `已胡·自摸/点炮`；自己可胡按钮 `胡·自摸/胡·点炮` 并加宽呼吸；结算摘要顶部显示本局胡牌摘要；无声音/触感。
+- **iOS 14 兼容**：`MinimumOSVersion=14.0`；新增 `Views/DrawSurface.swift`（iOS 用 Core Graphics/UIViewRepresentable，macOS 预览继续用 SwiftUI Canvas）；替换 `foregroundStyle`、`overlay(alignment:)`/`overlay{}`、`.animation(_:value:)`、`SpatialTapGesture`、新版 `alert`；移除 `Task`/`@MainActor`/`@unchecked Sendable`，避免 iOS 14 需要 `libswift_Concurrency.dylib`。
+- **版本**：`0.7.0-ios.3`（build 3）；`Info.plist`、`AppInfo`、`gen_xcodeproj.rb`、`build_ios_app.sh`、`verify_ios_app.py`、`package_jailbreak.py` 对齐；deb `Depends: firmware (>= 14.0)` 由 `MinimumOSVersion` 派生。
+- **CI**：runner 改为 `macos-15` + Xcode 16.4；新增构建/核验失败注解与 evidence 上传。
+- **产物**：GitHub Release `v0.7.0-ios.3`（IPA + rootless/rootful deb + manifest + SHA256SUMS）。未在 iOS 14 真机/越狱机实测。
+
 ## 0.7.0-ios.2 — 2026-12-24（真机验证版 / 发布整理）
 
 **基线**：mjpilot `0.7.0` / `mobile-view/v1`，核心零改动；原包 `SHA256SUMS` 360/360 OK。

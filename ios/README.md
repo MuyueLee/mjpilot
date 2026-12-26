@@ -1,12 +1,12 @@
-# mjpilot iOS 客户端（0.7.0-ios.2）
+# mjpilot iOS 客户端（0.7.0-ios.3）
 
-原生 SwiftUI 单机版「川麻血战」：**SwiftUI/Canvas 只做界面与平台适配；规则、番型、计分、状态机、AI 全部由内嵌 CPython 3.12 运行原样 `mjpilot` 核心**。发布说明见 [RELEASE-NOTES-0.7.0-ios.2.md](../RELEASE-NOTES-0.7.0-ios.2.md)，详细交接结论见 [docs/ios/HANDOFF-REPORT.md](../docs/ios/HANDOFF-REPORT.md)，模拟器证据见 [docs/ios/RUNTIME-VERIFICATION.md](../docs/ios/RUNTIME-VERIFICATION.md)，真机证据见 [docs/ios/DEVICE-VERIFICATION.md](../docs/ios/DEVICE-VERIFICATION.md)，Gate 证据见 [docs/ios/gate-spike.md](../docs/ios/gate-spike.md)，状态契约见 [docs/ios/state-matrix.md](../docs/ios/state-matrix.md)，界面规格见 [design/21-ios-ux-spec.md](../design/21-ios-ux-spec.md)。
+原生 SwiftUI 单机版「川麻血战」：**SwiftUI/Canvas 只做界面与平台适配；规则、番型、计分、状态机、AI 全部由内嵌 CPython 3.12 运行原样 `mjpilot` 核心**。发布说明见 [RELEASE-NOTES-0.7.0-ios.3.md](../RELEASE-NOTES-0.7.0-ios.3.md)，详细交接结论见 [docs/ios/HANDOFF-REPORT.md](../docs/ios/HANDOFF-REPORT.md)，模拟器证据见 [docs/ios/RUNTIME-VERIFICATION.md](../docs/ios/RUNTIME-VERIFICATION.md)，真机证据见 [docs/ios/DEVICE-VERIFICATION.md](../docs/ios/DEVICE-VERIFICATION.md)，Gate 证据见 [docs/ios/gate-spike.md](../docs/ios/gate-spike.md)，状态契约见 [docs/ios/state-matrix.md](../docs/ios/state-matrix.md)，界面规格见 [design/21-ios-ux-spec.md](../design/21-ios-ux-spec.md)。
 
-## 当前状态（2026-12-24）
+## 当前状态（2026-12-26）
 
 | 项 | 状态 |
 |---|---|
-| 项目版本 | `0.7.0-ios.2`（营销版本 `0.7.0`，build `2`，bundle id `com.mjpilot.ios`；`.1` 为已替换的首版） |
+| 项目版本 | `0.7.0-ios.3`（营销版本 `0.7.0`，build `3`，bundle id `com.mjpilot.ios`；`.2` 及以前仅支持 iOS 16+） |
 | 核心 / 契约 | mjpilot `0.7.0` / `mobile-view/v1`，**未改动任何核心文件** |
 | 单机完整流程 | 已实现：首页→定缺/换三张→出牌/碰杠胡过→结算摘要/详情/终局回看→下一局 |
 | 托管 / ai_only | 已实现：托管约 420ms/步；已胡后约 200ms/步 `ai_step` 逐张推进；响应 8s 超时由 UI 自动 `pass` |
@@ -15,7 +15,7 @@
 | iOS 构建/静态核验 | PASS：Xcode `xcodebuild` Debug/Release 均成功；direct device/simulator arm64 各自 36/36；Release 模拟器 App 36/36；ad-hoc 签名 |
 | iOS 模拟器实际运行 | **PASS（`.1` 详细验证 + `.2` 复验）**：iPhone 18 Pro / iOS 27.3；CPython 自检 53/53；真实触摸多局（过/胡/8s 自动过、自摸、ai_only 逐张、详情/回看、换三张、暗杠、再来一局）；冷恢复；Release 启动 53/53；`.1` 全量 UI **3 tests / 0 failures / 149.05s**；`.2` 复验 **3 tests / 0 failures / 153.456s**（自动过 8.047s、ai_only 6 步 1.360s） |
 | iOS 真机实际运行 | **PASS（`.1`，2026-12-24 17:00–17:30）**：Personal Team `89AFM7927F` 签名构建 → iPhone SE 2 / iOS 26.6.1（375×667 小屏）安装启动；CPython 自检 53/53；XCUITest 3 场景真实触摸对局 0 failures（含 8.036s 自动过、`ai_only` 6 步 1.212s、换三张+暗杠、窗口点胡/过、详情/回看）；冷恢复 `RESTORE round=2`；25 张真机截图。**`.2` 真机复跑待新 iPhone 连接**（发布时旧机 unavailable） |
-| 越狱/侧载安装包 | **`.2` 已打包（未在越狱设备实测）**：rootless `.deb`（`iphoneos-arm64` → `/var/jb/Applications`）、rootful `.deb`（`iphoneos-arm` → `/Applications`）、ad-hoc `.ipa`（TrollStore/AppSync）；arm64 / iOS ≥ 16.0；36/36 + codesign + md5sums 校验；见 [Jailbreak/README.md](Jailbreak/README.md) |
+| 越狱/侧载安装包 | **`.3` 已由 GitHub Actions 构建并发布（未在越狱设备实测）**：rootless `.deb`（`iphoneos-arm64` → `/var/jb/Applications`）、rootful `.deb`（`iphoneos-arm` → `/Applications`）、ad-hoc `.ipa`（TrollStore/AppSync）；arm64 / **iOS ≥ 14.0**；36/36 + codesign + md5sums 校验；见 [release v0.7.0-ios.3](https://github.com/MuyueLee/mjpilot/releases/tag/v0.7.0-ios.3) 与 [Jailbreak/README.md](Jailbreak/README.md) |
 | `.2` 发布复验 | **PASS**：主机 `RENDER/FLOW/RESTORE/HIT` 通过；直接构建 device/sim 各 36/36；Release 模拟器 36/36；模拟器全量 UI 3 tests / 0 failures / 153.456s；越狱包重打并校验；见 [docs/ios/RELEASE-VERIFICATION.md](../docs/ios/RELEASE-VERIFICATION.md) |
 | TestFlight / App Store | **未验证**：Personal Team 不支持；需付费 Apple Developer Program、Archive/导出、隐私清单与审核 |
 | 联网对战 | **未实现**（阶段二；`mjpilot.bridge` 当前无联网接口；首页按钮显示「敬请期待」） |
@@ -54,7 +54,7 @@ ios/
 
 ## 快速开始
 
-前提：macOS + Xcode（含 iPhoneOS SDK）。本机实测 Xcode 27.3 / Swift 6.4.4；CPython 3.12（macOS 主机 3.12.10；iOS 运行时 3.12.16）。脚本不依赖 CocoaPods/Chaquopy/网络安装器（首次会从 GitHub release 下载 2 个支持包）。
+前提：macOS + Xcode（含 iPhoneOS SDK）。**iOS 14 目标需 Xcode 16.x**（CI 用 `macos-15` + Xcode 16.4；Xcode 27 最低只支持 iOS 15）；CPython 3.12（macOS 主机 3.12.10；iOS 运行时 3.12.16）。脚本不依赖 CocoaPods/Chaquopy/网络安装器（首次会从 GitHub release 下载 2 个支持包）。
 
 ```bash
 # 在 mjpilot 仓库根目录执行
@@ -87,7 +87,7 @@ xcodebuild -project ios/MJPilot.xcodeproj -scheme MJPilot \
 - **模拟器已实测**（Xcode 27.3 + iOS 27.3 runtime，iPhone 18 Pro）：`xcodebuild` Debug/Release 构建成功、App 真实启动并自检 53/53、真实触摸完整对局/结算/下一局、杀进程冷恢复；详见 [docs/ios/RUNTIME-VERIFICATION.md](../docs/ios/RUNTIME-VERIFICATION.md)。
 - **真机已实测**（iPhone SE 2 / iOS 26.6.1 / 375×667，Personal Team）：签名构建、安装、信任后启动、自检 53/53、3 个 XCUITest 场景 0 failures、冷恢复；详见 [docs/ios/DEVICE-VERIFICATION.md](../docs/ios/DEVICE-VERIFICATION.md)。真机 UI 测试需 `DEVELOPMENT_TEAM=89AFM7927F -allowProvisioningUpdates`，并在 iPhone 上开启开发者模式/UI 自动化、信任证书。
 - 复跑 UI 测试：`xcodebuild -project ios/MJPilot.xcodeproj -scheme MJPilot -destination "platform=iOS Simulator,id=<UDID>" -derivedDataPath "$PWD/ios/Build/DerivedData" test`（Debug 构建固定 seed=143 以覆盖响应窗口；正式包忽略该环境变量）。
-- **干净工作区提示（0.7.0-ios.2 发布包）**：发布归档已清理 `.toolchain/` 与 `ios/Build/`（可由脚本重建）；**保留的安装包**在 `ios/Jailbreak/`，可直接使用。首次从干净工作区构建/测试前先执行 `bash ios/scripts/bootstrap.sh`（下载/校验 Python-Apple-support 3.12-b15、stage `ios/Build/Python.xcframework` 与 `Resources`、重新生成工程；默认团队 `89AFM7927F`，可用 `MJPILOT_DEVELOPMENT_TEAM` 覆盖）。详见 [RELEASE-NOTES-0.7.0-ios.2.md](../RELEASE-NOTES-0.7.0-ios.2.md) 与 [docs/ios/RELEASE-VERIFICATION.md](../docs/ios/RELEASE-VERIFICATION.md)。
+- **干净工作区提示（0.7.0-ios.3 发布包）**：发布归档已清理 `.toolchain/` 与 `ios/Build/`（可由脚本重建）；`.3` 安装包在 GitHub Release `v0.7.0-ios.3`（二进制不入 git 历史）。首次从干净工作区构建/测试前先执行 `bash ios/scripts/bootstrap.sh`（下载/校验 Python-Apple-support 3.12-b15、stage `ios/Build/Python.xcframework` 与 `Resources`、重新生成工程；默认团队 `89AFM7927F`，可用 `MJPILOT_DEVELOPMENT_TEAM` 覆盖）。详见 [RELEASE-NOTES-0.7.0-ios.3.md](../RELEASE-NOTES-0.7.0-ios.3.md) 与 [docs/ios/RELEASE-VERIFICATION.md](../docs/ios/RELEASE-VERIFICATION.md)。
 - **越狱/侧载安装包 `.2`（未在越狱设备实测）**：`ios/Jailbreak/` 下有 rootless `.deb`、rootful `.deb`、ad-hoc `.ipa`（Xcode Release `.2` 真机产物去 Apple 签名/描述文件后 `codesign --sign -` 重签；含 AppIcon/Assets.car；arm64、iOS ≥ 16.0）。打包/格式/签名/载荷校验通过（`verify_ios_app.py` 36/36；`codesign --verify --deep --strict`；deb ar/control/md5sums），但未在越狱设备上安装/启动。详见 [ios/Jailbreak/README.md](Jailbreak/README.md)；重建脚本 `ios/scripts/package_jailbreak.py`。旧 `.1` 包已由 `.2` 替换。
 
 ### B. 不用 xcodebuild 的直接构建（本机实际执行的方式）

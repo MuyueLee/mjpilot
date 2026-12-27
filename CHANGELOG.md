@@ -5,7 +5,7 @@
 
 ## v0.7.0 — 2026-12-23
 
-共 15 条。
+共 17 条。
 
 ### 新增（added）
 
@@ -28,6 +28,10 @@
   - 按数字比较版本号，核对 APK 附件，跳过预发布版和 iOS 版。点击查看更新进入对应发布页。
   - 文件：`android/app/src/main/java/com/mjpilot/android/ReleaseCheck.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/README.md`
   - 测试：`android/tools/ReleaseCheckTest.java`
+- `core/state` 增加默认关闭的禁平胡开关
+  - 安卓和 iOS 单机首页及命令行支持禁止零番接炮。零番自摸正常收分，带根或特殊加番仍可接炮。流局查叫至少一番。
+  - 文件：`mjpilot/core/state.py`、`mjpilot/core/hu.py`、`mjpilot/core/rules.py`、`mjpilot/bridge/session.py`
+  - 测试：`mjpilot/tests/test_no_ping_hu.py`
 
 ### 变更（changed）
 
@@ -54,6 +58,10 @@
   - 复用 Android 下载管理器任务，校验 APK 大小、摘要、版本、包名和签名，不再打开浏览器。
   - 文件：`android/app/src/main/java/com/mjpilot/android/ReleaseCheck.java`、`android/app/src/main/java/com/mjpilot/android/ApkUpdate.java`、`android/app/src/main/java/com/mjpilot/android/MainActivity.java`、`android/app/src/main/AndroidManifest.xml`、`android/README.md`
   - 测试：`android/tools/ReleaseCheckTest.java`
+- `ui` 按座位高亮本人结算结果
+  - 移动端结算总览和明细增加金框与我的成绩标签，命令行加我字标记及颜色。保持得分排序。
+  - 文件：`android/app/src/main/java/com/mjpilot/android/GameView.java`、`ios/MJPilot/Views/SettlementViews.swift`、`mjpilot/cli/render.py`
+  - 测试：`mjpilot/tests/test_ui_v11.py`
 
 ### 修复（fixed）
 

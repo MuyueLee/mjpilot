@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 
 from .errors import Err
-from .hu import analyze_hu, size_check, void_check, waiting
+from .hu import HuResult, analyze_hu, size_check, void_check, waiting
 from .rules import DEFAULT_RULES, Rules
 from .tiles import TILE_TYPES, tname
 from .clock import default_clock, read_clock
@@ -211,8 +211,8 @@ class Game:
         dealer_opening = (seat == self.dealer and not self.river
                           and not p.melds and p.hand_count == 14)
         if p.missing is not None and (just_drew or dealer_opening):
-            r = analyze_hu(p.hand, p.melds, p.missing)
-            if r.ok:
+            r = self._win_result(seat, self.drawn, None, True)
+            if r.allowed(self.rules.no_ping_hu, selfdraw=True):
                 opts.append('win')
         return opts
 
@@ -386,25 +386,22 @@ class Game:
         for s in self.alive():
             if s == kong_seat or self.players[s].won or self.players[s].out:
                 continue
-            p = self.players[s]
             if not self._can_touch(s, tile):
                 continue
-            r = analyze_hu(p.hand, p.melds,
-                           p.missing if p.missing is not None else -1,
-                           new_tile=tile)
-            if r.ok:
+            r = self._win_result(s, tile, kong_seat, False, rob_kong=True)
+            if r.allowed(self.rules.no_ping_hu):
                 out.append(s)
         if not out:
             return []
         return sorted(out)[:1] if not self.rules.multi_ron else out
 
-    def _responses(self, seat: int, tile: int) -> list[str]:
+    def _responses(self, seat: int, tile: int, from_seat: int | None = None) -> list[str]:
         p = self.players[seat]
         if p.out or p.won or not self._can_touch(seat, tile):
             return []
         opts = []
-        r = analyze_hu(p.hand, p.melds, p.missing if p.missing is not None else -1, new_tile=tile)
-        if r.ok:
+        r = self._win_result(seat, tile, from_seat, False)
+        if r.allowed(self.rules.no_ping_hu):
             opts.append('win')
         if p.hand[tile] >= 2:
             opts.append('pung')
@@ -413,7 +410,7 @@ class Game:
         return opts
 
     def _open_window(self, from_seat: int, tile: int) -> None:
-        cands = {s: self._responses(s, tile) for s in self.alive() if s != from_seat}
+        cands = {s: self._responses(s, tile, from_seat) for s in self.alive() if s != from_seat}
         cands = {s: o for s, o in cands.items() if o}
         if not cands:
             self._next_turn(from_seat)
@@ -621,8 +618,15 @@ class Game:
                 return '地胡'
         return None
 
-    def _declare_win(self, seat: int, tile: int | None, from_seat: int | None, selfdraw: bool) -> None:
+    def _win_result(self, seat: int, tile: int | None, from_seat: int | None,
+                    selfdraw: bool, *, rob_kong: bool = False) -> HuResult:
         p = self.players[seat]
+        void = p.missing if p.missing is not None else -1
+        new_tile = None if selfdraw else tile
+        # 先确认成牌，再计天胡、地胡等局势番，避免起手未成牌也能胡。
+        base = analyze_hu(p.hand, p.melds, void, new_tile=new_tile)
+        if not base.ok:
+            return base
         flags = ['自摸'] if selfdraw else []
         first = self._first_turn_bonus(seat, selfdraw)
         if first:
@@ -636,12 +640,16 @@ class Game:
             src = self.players[from_seat]
             if src.last_draw_was_end:
                 flags.append('海底炮')          # 放炮者刚摸的是牌墙最后一张
-            if getattr(self, '_rob_kong_seat', None) == from_seat:
+            if rob_kong or self._rob_kong_seat == from_seat:
                 flags.append('抢杠胡')          # 这张是贴杠的那张，被抢
-                self._rob_kong_seat = None
-        r = analyze_hu(p.hand, p.melds, p.missing if p.missing is not None else -1,
-                       new_tile=None if selfdraw else tile, flags=tuple(flags))
-        if not r.ok:
+        if not flags or flags == ['自摸']:
+            return base
+        return analyze_hu(p.hand, p.melds, void, new_tile=new_tile, flags=tuple(flags))
+
+    def _declare_win(self, seat: int, tile: int | None, from_seat: int | None, selfdraw: bool) -> None:
+        p = self.players[seat]
+        r = self._win_result(seat, tile, from_seat, selfdraw)
+        if not r.allowed(self.rules.no_ping_hu, selfdraw=selfdraw):
             raise Err('E_NOT_WIN', r.err or '不满足胡牌条件')
         # 先算付款方：自摸向「此刻尚未胡牌者」收，点炮只向放炮者收
         if selfdraw:
@@ -877,7 +885,7 @@ class Game:
         forms = _trim_forms(p.hand, total - base)
         best = None
         for hand in forms:
-            for t in waiting(hand, p.melds, p.missing):
+            for t in waiting(hand, p.melds, p.missing, no_ping_hu=self.rules.no_ping_hu):
                 r = analyze_hu(hand, p.melds, p.missing, new_tile=t)
                 if not r.ok:
                     continue

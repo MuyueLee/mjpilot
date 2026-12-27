@@ -107,6 +107,21 @@ class TestTileReport(unittest.TestCase):
 
 
 class TestBoardIntegration(unittest.TestCase):
+    def test_highlight_tracks_seat_not_rank_or_name(self):
+        players = [{'seat': s, 'seat_cn': '东南西北'[s], 'nick': '同名'} for s in range(4)]
+        view = {'me': players[2], 'players': players}
+        self.addCleanup(color.enable if color.enabled() else color.disable)
+        for mode in (color.disable, color.enable):
+            mode()
+            for score, rank in ((9, 1), (0, 3), (-9, 4)):
+                rows = settle_board(view, {0: 3, 1: 0, 2: score, 3: -3}, [], 46)
+                marked = [line for line in rows if ' 我 ' in line]
+                self.assertEqual(len(marked), 1)
+                self.assertIn(f'{rank} 我 西 同名', marked[0])
+                self.assertIn(f'{score:+d}', marked[0])
+                self.assertEqual('\033[93m' in marked[0], color.enabled())
+                self.assertLessEqual(dwidth(marked[0]), 46)
+
     def _board(self, seed=6, width=114):
         g = play(seed)
         g.settle()

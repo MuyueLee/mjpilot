@@ -69,10 +69,11 @@ def selftest(vectors_dir=None) -> str:
     return json.dumps(contract.selftest(vectors_dir or None), ensure_ascii=False, separators=(',', ':'))
 
 
-def create_table(data_dir, level='normal', seed=-1, exchange_three=False) -> str:
+def create_table(data_dir, level='normal', seed=-1, exchange_three=False, no_ping_hu=False) -> str:
     """新建一桌；返回 mobile-view/v1 状态 JSON 字符串。seed<0 表示随机。"""
     return _bridge().create_table(
-        data_dir, level=level, seed=int(seed), exchange_three=bool(exchange_three))
+        data_dir, level=level, seed=int(seed), exchange_three=bool(exchange_three),
+        no_ping_hu=bool(no_ping_hu))
 
 
 def new_session(data_dir, level='normal', exchange_three=False) -> str:
@@ -130,7 +131,8 @@ def _dispatch(method: str, args: dict):
         return json.loads(selftest(args.get('vectors_dir')))
     if method == 'create_table':
         return create_table(args['data_dir'], args.get('level', 'normal'),
-                            args.get('seed', -1), args.get('exchange_three', False))
+                            args.get('seed', -1), args.get('exchange_three', False),
+                            args.get('no_ping_hu', False))
     if method == 'new_session':
         return new_session(args['data_dir'], args.get('level', 'normal'),
                            args.get('exchange_three', False))

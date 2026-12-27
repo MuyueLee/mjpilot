@@ -241,6 +241,7 @@ def settle_board(view: dict, delta: dict, wins: list[dict], width: int) -> list[
     lines = [(_col('名次', rank_w) + _col('玩家', name_w) + _col('本局', delta_w, 'right')
               + '  ' + _col('说明', desc_w) + '牌面').rstrip()]
     blank = ' ' * (rank_w + name_w + delta_w + 2 + desc_w)
+    my_seat = (view.get("me") or {}).get("seat")
     for rank, p in enumerate(order, 1):
         seat = p.get('seat', 0)
         w = win_of.get(seat)
@@ -255,11 +256,12 @@ def settle_board(view: dict, delta: dict, wins: list[dict], width: int) -> list[
             desc = f"未胡·听{int(p['caller_fan'])}番"
         else:
             desc = '未胡'
-        first = (_col(str(rank), rank_w)
+        mine = seat == my_seat
+        first = (_col(f"{rank} 我" if mine else str(rank), rank_w)
                  + _col(f"{p.get('seat_cn', '?')} {p.get('nick', '?')}", name_w)
                  + _col(f"{delta.get(seat, 0):+d}", delta_w, 'right')
                  + '  ' + _col(desc, desc_w))
-        lines.append(first.rstrip())
+        lines.append(color.paint(first.rstrip(), "bold", "byellow") if mine else first.rstrip())
         for tl in _tile_report(p, win_of, report_w):
             lines.append((blank + tl).rstrip())
     return lines

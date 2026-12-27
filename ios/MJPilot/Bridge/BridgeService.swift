@@ -111,9 +111,10 @@ final class BridgeService {
         }
     }
 
-    func createTable(level: String, seed: Int = -1, exchangeThree: Bool = false) throws -> GameState {
+    func createTable(level: String, seed: Int = -1, exchangeThree: Bool = false,
+                     noPingHu: Bool = false) throws -> GameState {
         let obj = try runtime.createTable(dataDir: dataDir.path, level: level,
-                                          seed: seed, exchangeThree: exchangeThree)
+                                          seed: seed, exchangeThree: exchangeThree, noPingHu: noPingHu)
         return try decodeState(obj)
     }
 

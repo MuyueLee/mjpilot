@@ -100,6 +100,9 @@ class HuResult:
     capped: int = 0
     err: str = ""
 
+    def allowed(self, no_ping_hu: bool, *, selfdraw: bool = False) -> bool:
+        return self.ok and (selfdraw or not no_ping_hu or self.fan > 0)
+
 
 @dataclass
 class _Shape:
@@ -470,7 +473,7 @@ def remaining_waits(hand: Sequence[int], melds: Sequence["Meld"], void: int,
     return out
 
 
-def waiting(hand: Sequence[int], melds: Sequence["Meld"], void: int) -> dict[int, int]:
+def waiting(hand: Sequence[int], melds: Sequence["Meld"], void: int, *, no_ping_hu: bool = False) -> dict[int, int]:
     """听口 -> 剩余张数（§6.2.2）。
 
     ``hand`` 为尚未补牌的手牌部分（14-3f-1 张）；剩余张数 = 4 - 手牌 - 固定搭明牌，
@@ -486,7 +489,7 @@ def waiting(hand: Sequence[int], melds: Sequence["Meld"], void: int) -> dict[int
     for t in range(TILE_TYPES):
         if suit(t) == void or visible[t] >= 4:
             continue
-        if analyze_hu(hand, melds, void, new_tile=t).ok:
+        if analyze_hu(hand, melds, void, new_tile=t).allowed(no_ping_hu):
             out[t] = 4 - visible[t]
     return out
 

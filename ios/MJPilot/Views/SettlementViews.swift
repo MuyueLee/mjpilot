@@ -318,6 +318,33 @@ private struct SummaryButtonsView: View {
     }
 }
 
+private struct MyResultBadge: View {
+    let u: CGFloat
+
+    var body: some View {
+        Text("我的成绩")
+            .font(.system(size: 10.5 * u, weight: .bold))
+            .foregroundColor(Color(hex: 0x143B2B))
+            .padding(.horizontal, 6 * u)
+            .padding(.vertical, 2 * u)
+            .background(RoundedRectangle(cornerRadius: 5 * u).fill(Color(hex: 0xFFDB82)))
+            .fixedSize()
+    }
+}
+
+private struct ResultCardBackground: View {
+    let mine: Bool
+    let detail: Bool
+    let u: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: (detail ? 12 : 10) * u, style: .continuous)
+        shape.fill(mine ? Color(hex: 0x175A43) : Color.black.opacity(0.21))
+            .overlay(shape.stroke(mine ? Color(hex: 0xFFDB82) :
+                Color(hex: 0xE8C477, alpha: detail ? 0.20 : 0), lineWidth: (mine ? 1.8 : 0.8) * u))
+    }
+}
+
 private struct SummaryRowView: View {
     let state: GameState
     let row: SettleRow
@@ -328,11 +355,19 @@ private struct SummaryRowView: View {
     var body: some View {
         let total = state.totals.count > row.seat ? state.totals[row.seat] : row.delta
         let winTile = settle?.winningTile(for: row.seat)
+        let mine = row.seat == state.me.seat
         VStack(alignment: .leading, spacing: 2.5 * u) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(rank)  \(row.nick)")
+                Text("\(rank)")
                     .font(.system(size: 13.5 * u, weight: .bold))
                     .foregroundColor(rank == 1 ? Palette.gold : Palette.text)
+                if mine { MyResultBadge(u: u) }
+                if !mine || row.nick != "你" {
+                    Text(row.nick)
+                        .font(.system(size: 13.5 * u, weight: .bold))
+                        .foregroundColor(rank == 1 ? Palette.gold : Palette.text)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 4 * u)
                 Text(signed(row.delta))
                     .font(.system(size: 16 * u, weight: .bold))
@@ -357,10 +392,7 @@ private struct SummaryRowView: View {
         .padding(.horizontal, 11 * u)
         .padding(.vertical, 6 * u)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 10 * u, style: .continuous)
-                .fill(Color.black.opacity(0.21))
-        )
+        .background(ResultCardBackground(mine: mine, detail: false, u: u))
     }
 }
 
@@ -527,9 +559,8 @@ private struct DetailCardView: View {
 
     private var head: String {
         let dealer = state.dealer == row.seat
-        let mySeat = state.me.seat
-        var s = "\(Seat.cn[(row.seat % 4 + 4) % 4]) · \(row.nick)"
-        if row.seat == mySeat && row.nick != "你" { s += "（你）" }
+        var s = Seat.cn[(row.seat % 4 + 4) % 4]
+        if row.seat != state.me.seat || row.nick != "你" { s += " · \(row.nick)" }
         if dealer { s += " · 庄" }
         return s
     }
@@ -546,7 +577,9 @@ private struct DetailCardView: View {
         let entries = settle?.entries(for: row.seat, rows: rows) ?? []
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
+                if row.seat == state.me.seat { MyResultBadge(u: u) }
                 Text(head)
+                    .lineLimit(1)
                     .font(.system(size: 12.5 * u, weight: .bold))
                     .foregroundColor(rank == 1 ? Palette.gold : Palette.text)
                 Spacer(minLength: 4 * u)
@@ -581,14 +614,7 @@ private struct DetailCardView: View {
         .padding(.horizontal, 11 * u)
         .padding(.vertical, 10 * u)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12 * u, style: .continuous)
-                .fill(Color.black.opacity(0.21))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12 * u, style: .continuous)
-                .stroke(Color(hex: 0xE8C477, alpha: 0.20), lineWidth: 0.8 * u)
-        )
+        .background(ResultCardBackground(mine: row.seat == state.me.seat, detail: true, u: u))
     }
 }
 

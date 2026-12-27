@@ -14,6 +14,7 @@ class Rules:
     selfdraw_bonus: int = 1
     exchange_three: bool = False
     seat_count: int = 4
+    no_ping_hu: bool = False
 
     def as_dict(self):
         return {k: getattr(self, k) for k in self.__dataclass_fields__}

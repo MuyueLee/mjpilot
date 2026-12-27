@@ -62,6 +62,11 @@ enum Preferences {
         set { defaults.set(newValue.rawValue, forKey: "mjpilot.aiLevel") }
     }
 
+    static var noPingHu: Bool {
+        get { defaults.bool(forKey: "mjpilot.noPingHu") }
+        set { defaults.set(newValue, forKey: "mjpilot.noPingHu") }
+    }
+
     static var exchangeThree: Bool {
         get { defaults.bool(forKey: "mjpilot.exchangeThree") }
         set { defaults.set(newValue, forKey: "mjpilot.exchangeThree") }
@@ -71,6 +76,7 @@ enum Preferences {
     static func resetForUITests() {
         defaults.removeObject(forKey: "mjpilot.aiLevel")
         defaults.removeObject(forKey: "mjpilot.exchangeThree")
+        defaults.removeObject(forKey: "mjpilot.noPingHu")
     }
 }
 

@@ -211,11 +211,19 @@ struct HomeView: View {
                 .accessibilityIdentifier("home.level")
 
                 HomePill(label: "换三张：\(model.exchangeThree ? "开" : "关")", u: u,
-                         width: 140, height: 36, active: model.exchangeThree) {
+                         width: 104, height: 36, active: model.exchangeThree) {
                     model.toggleExchangeThree()
                 }
-                .position(x: 200 * u, y: (sy + 44 + 18) * u)
+                .position(x: 144 * u, y: (sy + 44 + 18) * u)
                 .accessibilityIdentifier("home.exchange")
+
+                HomePill(label: "禁平胡：\(model.noPingHu ? "开" : "关")", u: u,
+                         width: 104, height: 36, active: model.noPingHu) {
+                    model.noPingHu.toggle()
+                }
+                .position(x: 256 * u, y: (sy + 44 + 18) * u)
+                .accessibilityIdentifier("home.noPingHu")
+                .accessibilityHint("零番不能接炮，自摸正常收分")
 
                 HomePill(label: "对手设置", u: u, width: 104, height: 36, active: true) {
                     showOpponents = true

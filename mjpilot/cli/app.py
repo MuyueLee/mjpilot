@@ -47,6 +47,8 @@ def _global_options(p, suppress=False):
     p.add_argument('--screen-reader', action='store_true', default=dflt(False))
     p.add_argument('--no-color', action='store_true', default=dflt(False))
     p.add_argument('--rules', default=dflt(None), help='rules.yaml 路径（可选）')
+    p.add_argument('--no-ping-hu', action='store_true', default=dflt(False),
+                   help='禁平胡：零番不能接炮，自摸正常收分')
     p.add_argument('--exchange-three', action='store_true', default=dflt(False),
                    help='开启换三张：每局发牌后先换三张，再定缺')
     p.add_argument('--log', default=dflt(None), metavar='FILE',
@@ -142,6 +144,8 @@ def main(argv=None):
     rules = load_rules(args.rules)
     if getattr(args, 'exchange_three', False):
         rules = replace(rules, exchange_three=True)
+    if getattr(args, 'no_ping_hu', False):
+        rules = replace(rules, no_ping_hu=True)
     if args.cmd is None:
         # 没有子命令：服务端精简包里可能没有 solo，给出可读提示而不是 ImportError
         try:

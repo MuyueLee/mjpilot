@@ -201,7 +201,18 @@ public final class MjpilotRuntime {
     }
 
     public func createTable(dataDir: String, level: String = "normal",
-                            seed: Int = -1, exchangeThree: Bool = false) throws -> [String: Any] {
+                            seed: Int = -1, exchangeThree: Bool = false,
+                            noPingHu: Bool = false) throws -> [String: Any] {
+        if noPingHu {
+            // 用通用接口传递额外规则，兼容现有 C 接口。
+            guard let state = try call("create_table", args: [
+                "data_dir": dataDir, "level": level, "seed": seed,
+                "exchange_three": exchangeThree, "no_ping_hu": true
+            ]) as? [String: Any] else {
+                throw RuntimeError.malformedResponse("create_table")
+            }
+            return state
+        }
         let raw: UnsafeMutablePointer<CChar>? = dataDir.withCString { d in
             level.withCString { l in
                 mjpilot_embed_create_table(d, l, Int32(seed), exchangeThree ? 1 : 0)

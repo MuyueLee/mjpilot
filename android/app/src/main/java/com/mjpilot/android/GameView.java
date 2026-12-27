@@ -62,6 +62,7 @@ public class GameView extends View {
         void onOnlineDisconnect();
         void onExchange(int[] tiles);
         void onToggleExchangeThree();
+        void onToggleNoPingHu();
         void onWinAcknowledged();
     }
 
@@ -100,6 +101,7 @@ public class GameView extends View {
     private static final int H_WIN_NOTICE = 29;
     private static final int H_OPPONENTS = 30;
     private static final int H_QUOTES = 31;
+    private static final int H_NO_PING_HU = 32;
 
     private static final String[] SUIT_CN = {"条", "筒", "万"};
     private static final String[] SEAT_CN = {"东", "南", "西", "北"};
@@ -173,6 +175,7 @@ public class GameView extends View {
     private boolean missOverlay = false;
     private boolean exchangeOverlay = false;
     private boolean exchangeThree = false;
+    private boolean noPingHu = false;
     private final List<Integer> exchangePicks = new ArrayList<>();
     private boolean settleShown = false;
     private boolean settleDetail = false;   // 结算详情页（可返回结算摘要）
@@ -262,6 +265,7 @@ public class GameView extends View {
     public void setListener(Listener l) { listener = l; }
     public void setAiLevelName(String s) { aiLevelName = s; invalidate(); }
     public void setExchangeThree(boolean on) { exchangeThree = on; invalidate(); }
+    public void setNoPingHu(boolean on) { noPingHu = on; invalidate(); }
     public boolean isHome() { return screen == SCR_HOME; }
     public boolean isSettled() { return settleShown; }
     public boolean isWinBlocking() { return winNotice != null; }
@@ -2132,6 +2136,17 @@ public class GameView extends View {
         return th;
     }
 
+    private int settlementSeat() {
+        JSONObject me = state.optJSONObject("me");
+        return me == null ? -1 : me.optInt("seat", -1);
+    }
+
+    private void drawMyResultBadge(Canvas c, float x, float y) {
+        fillRRect(c, x, y - 8, x + 54, y + 8, 5, 0xFFFFDB82);
+        text(10.5f, 0xFF143B2B, true, false);
+        drawTextC(c, "我的成绩", x + 27, y);
+    }
+
     private void drawSettle(Canvas c) {
         JSONObject settle = state.optJSONObject("settle");
         if (settle == null) return;
@@ -2173,6 +2188,7 @@ public class GameView extends View {
             }
         });
         JSONArray tots = settle.optJSONArray("totals");
+        int mySeat = settlementSeat();
         float rowsTop = top + (hasWins ? 96 : 74);
         float rowsBottom = bottom - 148;
         float rowH = (rowsBottom - rowsTop) / Math.max(1, rows.size());
@@ -2180,14 +2196,22 @@ public class GameView extends View {
             JSONObject r = rows.get(i);
             float rt = rowsTop + i * rowH;
             float rb = rt + rowH - 6;
-            fillRRect(c, 34, rt + 2, 366, rb, 10, 0x33000000);
+            boolean mine = r.optInt("seat", -2) == mySeat;
+            fillRRect(c, 34, rt + 2, 366, rb, 10, mine ? 0xFF175A43 : 0x33000000);
+            if (mine) strokeRRect(c, 34, rt + 2, 366, rb, 10, 0xFFFFDB82, 1.8f);
             hits.add(new Hit(H_SETTLE_DETAIL, new RectF(34, rt + 2, 366, rb)));
             int seat = r.optInt("seat", 0);
             int delta = r.optInt("delta", 0);
             float nameY = rt + Math.min(22f, rowH * 0.24f);
+            String nick = r.optString("nick", "?");
             text(13.5f, i == 0 ? C_GOLD : C_TEXT, true, false);
-            drawTextL(c, (i + 1) + "  " + r.optString("nick", "?"), 44, nameY);
-            text(15f, delta > 0 ? 0xFFFFE08A : (delta < 0 ? 0xFFFF9C8E : C_MUTED), true, false);
+            drawTextL(c, String.valueOf(i + 1), 44, nameY);
+            if (mine) drawMyResultBadge(c, 62, nameY);
+            if (!mine || !"你".equals(nick)) {
+                text(13.5f, i == 0 ? C_GOLD : C_TEXT, true, false);
+                drawTextL(c, fitText(nick, mine ? 145 : 206), mine ? 123 : 62, nameY);
+            }
+            text(mine ? 17f : 15f, delta > 0 ? 0xFFFFE08A : (delta < 0 ? 0xFFFF9C8E : C_MUTED), true, false);
             drawTextR(c, (delta >= 0 ? "+" : "") + delta, 356, nameY);
             float descY = nameY + Math.min(19f, rowH * 0.20f);
             text(10.5f, C_MUTED, false, false);
@@ -2205,8 +2229,6 @@ public class GameView extends View {
 
         int nd = settle.optInt("next_dealer", -1);
         if (nd >= 0) {
-            JSONObject meObj = state.optJSONObject("me");
-            int mySeat = meObj == null ? 0 : meObj.optInt("seat", 0);
             String ndName = seatLabel(nd, rowsArr, mySeat);
             text(10f, C_MUTED, false, false);
             drawTextC(c, "下一局庄家：" + ndName, 200, bottom - 124);
@@ -2307,9 +2329,7 @@ public class GameView extends View {
             }
         });
         JSONArray tots = settle.optJSONArray("totals");
-        int mySeat = 0;
-        JSONObject meObj = state.optJSONObject("me");
-        if (meObj != null) mySeat = meObj.optInt("seat", 0);
+        int mySeat = settlementSeat();
 
         List<List<DetailEntry>> allEntries = new ArrayList<>();
         List<Float> heights = new ArrayList<>();
@@ -2339,18 +2359,20 @@ public class GameView extends View {
             float h = heights.get(i);
             float ct = cy;
             float cb = cy + h - 6;
-            fillRRect(c, 24, ct + 2, 376, cb, 12, 0x33000000);
-            strokeRRect(c, 24, ct + 2, 376, cb, 12, 0x33E8C477, 0.8f);
+            boolean mine = r.optInt("seat", -2) == mySeat;
+            fillRRect(c, 24, ct + 2, 376, cb, 12, mine ? 0xFF175A43 : 0x33000000);
+            strokeRRect(c, 24, ct + 2, 376, cb, 12,
+                    mine ? 0xFFFFDB82 : 0x33E8C477, mine ? 1.8f : 0.8f);
 
             int seat = r.optInt("seat", 0);
             int delta = r.optInt("delta", 0);
             String nm = r.optString("nick", "?");
             boolean dealer = state.optInt("dealer", -1) == seat;
-            String head = SEAT_CN[seat % 4] + " · " + nm
-                    + (seat == mySeat && !"你".equals(nm) ? "（你）" : "")
+            String head = SEAT_CN[seat % 4] + (mine && "你".equals(nm) ? "" : " · " + nm)
                     + (dealer ? " · 庄" : "");
+            if (mine) drawMyResultBadge(c, 36, ct + 20);
             text(12.5f, i == 0 ? C_GOLD : C_TEXT, true, false);
-            drawTextL(c, fitText(head, 190), 36, ct + 20);
+            drawTextL(c, fitText(head, mine ? 146 : 190), mine ? 97 : 36, ct + 20);
             text(16f, delta > 0 ? 0xFFFFE08A : (delta < 0 ? 0xFFFF9C8E : C_MUTED), true, false);
             drawTextR(c, (delta >= 0 ? "+" : "") + delta, 364, ct + 20);
 
@@ -2728,12 +2750,18 @@ public class GameView extends View {
         sy += 44;
         drawHomePill(c, 204, sy - 44, 308, sy - 8, "罗老师语录", C_GOLD,
                 0x99204435, 0x66E8C477, H_QUOTES, C_GOLD);
-        drawHomePill(c, 130, sy, 270, sy + 36,
+        drawHomePill(c, 92, sy, 196, sy + 36,
                 "换三张：" + (exchangeThree ? "开" : "关"),
                 exchangeThree ? C_GOLD : C_MUTED,
                 exchangeThree ? 0x99204435 : 0x8820332A,
                 exchangeThree ? C_GOLD : 0x66E8C477,
                 H_EXCHANGE, exchangeThree ? C_GOLD : C_MUTED);
+        drawHomePill(c, 204, sy, 308, sy + 36,
+                "禁平胡：" + (noPingHu ? "开" : "关"),
+                noPingHu ? C_GOLD : C_MUTED,
+                noPingHu ? 0x99204435 : 0x8820332A,
+                noPingHu ? C_GOLD : 0x66E8C477,
+                H_NO_PING_HU, noPingHu ? C_GOLD : C_MUTED);
 
         sy += 44;
         drawHomePill(c, 92, sy, 196, sy + 36, "对手设置", C_GOLD, 0x99204435,
@@ -2840,6 +2868,9 @@ public class GameView extends View {
                 break;
             case H_LEVEL:
                 listener.onPickLevel();
+                break;
+            case H_NO_PING_HU:
+                listener.onToggleNoPingHu();
                 break;
             case H_EXCHANGE:
                 listener.onToggleExchangeThree();

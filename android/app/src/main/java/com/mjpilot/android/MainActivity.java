@@ -46,6 +46,7 @@ public class MainActivity extends Activity implements GameView.Listener {
     private SharedPreferences prefs;
     private int aiLevel = 1;
     private boolean exchangeThree = false;
+    private boolean noPingHu;
     private boolean busy = false;
     private boolean onlineMode = false;
     private boolean previewMode = false;
@@ -104,6 +105,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         prefs = getSharedPreferences("mjpilot", MODE_PRIVATE);
         aiLevel = prefs.getInt("ai_level", 1);
         if (aiLevel < 0 || aiLevel > 2) aiLevel = 1;
+        noPingHu = prefs.getBoolean("no_ping_hu", false);
         exchangeThree = prefs.getBoolean("exchange_three", false);
         gameLog = new DailyGameLog(this);
         gameLog.log("APP_START", "version=" + BuildConfig.VERSION_NAME
@@ -115,6 +117,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         view.setListener(this);
         view.setAiLevelName(LEVEL_NAMES[aiLevel]);
         view.setExchangeThree(exchangeThree);
+        view.setNoPingHu(noPingHu);
         setContentView(view);
         previewMode = BuildConfig.DEBUG && getIntent().getBooleanExtra("preview", false);
         bridge = new BridgeClient();
@@ -322,7 +325,7 @@ public class MainActivity extends Activity implements GameView.Listener {
         bridge.call("create_table", new BridgeClient.Callback() {
             @Override public void onState(JSONObject st) { done(st); }
             @Override public void onError(String msg) { failed(msg); }
-        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], seedArg, exchangeThree);
+        }, getFilesDir().getAbsolutePath(), LEVELS[aiLevel], seedArg, exchangeThree, noPingHu);
     }
 
     @Override
@@ -371,6 +374,15 @@ public class MainActivity extends Activity implements GameView.Listener {
         if (gameLog != null) gameLog.log("TOGGLE_EXCHANGE", "on=" + exchangeThree);
         prefs.edit().putBoolean("exchange_three", exchangeThree).apply();
         view.setExchangeThree(exchangeThree);
+    }
+
+    @Override
+    public void onToggleNoPingHu() {
+        noPingHu = !noPingHu;
+        prefs.edit().putBoolean("no_ping_hu", noPingHu).apply();
+        view.setNoPingHu(noPingHu);
+        Toast.makeText(this, noPingHu ? "零番不能接炮，自摸正常收分" : "单机允许零番胡牌",
+                Toast.LENGTH_SHORT).show();
     }
 
     private static String tilesCsv(int[] tiles) {

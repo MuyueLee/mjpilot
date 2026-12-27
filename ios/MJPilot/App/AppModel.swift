@@ -80,6 +80,9 @@ final class AppModel: ObservableObject {
     @Published var screen: AppScreen = .home
     @Published var state: GameState?
     @Published var level: Difficulty = .normal
+    @Published var noPingHu: Bool = false {
+        didSet { Preferences.noPingHu = noPingHu }
+    }
     @Published var exchangeThree: Bool = false
     @Published var managed: Bool = false
     @Published var busy: Bool = false
@@ -153,6 +156,7 @@ final class AppModel: ObservableObject {
         self.log = GameLog(directory: dir.appendingPathComponent("logs", isDirectory: true))
         self.level = Preferences.level
         self.exchangeThree = Preferences.exchangeThree
+        self.noPingHu = Preferences.noPingHu
 
         if previewState != nil {
             self.bridge = nil
@@ -343,7 +347,8 @@ final class AppModel: ObservableObject {
         defer { busy = false; busyText = nil }
         log.log("START_GAME", "level=\(level.rawValue) exchange=\(exchangeThree) seed=\(useSeed)")
         do {
-            let st = try b.createTable(level: level.rawValue, seed: useSeed, exchangeThree: exchangeThree)
+            let st = try b.createTable(level: level.rawValue, seed: useSeed, exchangeThree: exchangeThree,
+                                       noPingHu: noPingHu)
             managed = false
             screen = .game
             showExitConfirm = false

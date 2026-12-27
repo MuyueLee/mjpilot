@@ -3,6 +3,12 @@
 > 原交接包的 `changelog.jsonl` / `CHANGELOG.md` / `VERSION.md` 属于 0.7.0 封板快照，保持逐字节不变
 > （`SHA256SUMS` 360/360 OK）。iOS 侧新增内容记录在本文件与 `docs/ios/HANDOFF-REPORT.md`。
 
+## 0.7.0-ios.5 — 2026-12-27（胡牌倒计时/海底炮结算修复）
+
+- 胡牌确认条：独立一次性定时器 + tick 双保险，5 秒自动继续；显示剩余秒数。
+- 结算顶部摘要显示牌型与番数（海底炮等加番项可见）；核心加番回归测试通过。
+- 版本 `0.7.0-ios.5`（build 5）。
+
 ## 0.7.0-ios.4 — 2026-12-26（单机对手设置）
 
 **基线**：mjpilot `0.7.0` / `mobile-view/v1`，核心零改动；合入 `feat/solo-opponents-quotes`（`83deafc`）。

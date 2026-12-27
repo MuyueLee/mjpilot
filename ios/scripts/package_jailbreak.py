@@ -8,7 +8,7 @@
 去掉了 Apple Development 签名与 embedded.mobileprovision，改为 ad-hoc 签名（无 Team、无描述文件）。
 仅面向 arm64、iOS >= 14.0 的越狱/侧载环境；未在越狱设备上实测。
 
-用法：package_jailbreak.py --app <Release-iphoneos/MJPilot.app> --out ios/Jailbreak [--version 0.7.0-ios.4]
+用法：package_jailbreak.py --app <Release-iphoneos/MJPilot.app> --out ios/Jailbreak [--version 0.7.0-ios.5]
 """
 from __future__ import annotations
 
@@ -206,7 +206,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True, help="xcodebuild Release-iphoneos/MJPilot.app")
     ap.add_argument("--out", default=str(HANDOFF / "ios/Jailbreak"))
-    ap.add_argument("--version", default="0.7.0-ios.4")
+    ap.add_argument("--version", default="0.7.0-ios.5")
     ap.add_argument("--bundle-id", default="com.mjpilot.ios")
     ap.add_argument("--work", default=str(HANDOFF / "ios/Build/JailbreakWork"))
     args = ap.parse_args()

@@ -173,7 +173,7 @@ struct HomeView: View {
                 // 联网入口（后续阶段；保留视觉位置并明确标注）
                 let oy0 = by0 + 72
                 Button {
-                    model.showToast("联网对战将在后续版本开放；当前 0.7.0-ios.4 为单机版")
+                    model.showToast("联网对战将在后续版本开放；当前 0.7.0-ios.5 为单机版")
                 } label: {
                     HStack(spacing: 6 * u) {
                         Text("联网对战")

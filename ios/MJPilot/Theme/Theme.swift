@@ -67,9 +67,9 @@ enum Seat {
 
 enum AppInfo {
     static let displayName = "川麻血战"
-    static let version = "0.7.0-ios.4"
+    static let version = "0.7.0-ios.5"
     static let marketingVersion = "0.7.0"
-    static let buildNumber = "4"
+    static let buildNumber = "5"
     static let coreVersion = "0.7.0"
     static let contractVersion = "mobile-view/v1"
 }

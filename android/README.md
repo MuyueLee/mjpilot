@@ -106,7 +106,7 @@ android/
 
 ```bash
 cd android
-./build.sh release        # 产物：dist/mjpilot-android-0.7.0-android.4-release.apk
+./build.sh release        # 产物：dist/mjpilot-android-0.7.0-android.5-release.apk
 ./build.sh                # debug 包
 ```
 

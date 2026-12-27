@@ -1,7 +1,8 @@
 name: iOS Build
 
-# runner：GitHub 托管 macOS arm64（macos-15 + Xcode 16.4）。
+# runner：GitHub 托管 macOS Intel（macos-15-intel + Xcode 16.4）。
 # 必须用 Xcode 16.x：Xcode 27 的最低部署目标是 iOS 15，无法构建 iOS 14 目标。
+# 使用 Intel 池是因为 macos-15 arm64 池近期容量紧张导致作业被取消；交叉编译 arm64 iOS 目标不受影响。
 # 公开仓库免费；私有仓库按 macOS 计费倍率扣额度。
 # 本地 Linux/macOS 也能跑同样的脚本；CI 只是换一台 macOS 机器执行。
 on:
@@ -32,7 +33,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - name: Checkout

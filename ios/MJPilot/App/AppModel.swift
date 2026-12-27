@@ -95,6 +95,8 @@ final class AppModel: ObservableObject {
     @Published var lastError: String?
     /// 当前展示的胡牌确认条；非 nil 时牌桌输入与本地 AI 计时均冻结。
     @Published var winNotice: WinNotice?
+    /// 当前确认条剩余秒数（仅用于界面显示；真正推进由 tick 的 deadline 驱动）。
+    @Published var winNoticeRemaining: Int = 5
     /// 自摸按钮的轻微呼吸动效节拍（每 140ms 递增）。
     @Published var pulseTick: Int = 0
 
@@ -274,6 +276,9 @@ final class AppModel: ObservableObject {
     func tick(now: Date = Date()) {
         if let deadline = winNoticeDeadline, now >= deadline {
             advanceWinNotice(now)
+        }
+        if let deadline = winNoticeDeadline {
+            winNoticeRemaining = max(1, Int(ceil(deadline.timeIntervalSince(now))))
         }
         if let st = state, screen == .game, !st.settled, st.canSelfWin,
            now.timeIntervalSince(lastPulse) >= 0.14 {
@@ -639,13 +644,22 @@ final class AppModel: ObservableObject {
         let next = winNoticeQueue.removeFirst()
         winNotice = next
         winNoticeDeadline = now.addingTimeInterval(winBlockDuration)
+        winNoticeRemaining = Int(winBlockDuration)
         lastAutoStep = .distantPast
         lastAIStep = .distantPast
+        // 双保险：除 tick 外再用独立的一次性定时器，避免主计时器被系统挂起/阻塞时
+        // 确认条必须手动点击才消失。token 防止用户提前点击后误关下一条。
+        let token = next.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + winBlockDuration) { [weak self] in
+            guard let self, self.winNotice?.id == token else { return }
+            self.advanceWinNotice(Date())
+        }
     }
 
     private func advanceWinNotice(_ now: Date) {
         winNotice = nil
         winNoticeDeadline = nil
+        winNoticeRemaining = 0
         lastAutoStep = .distantPast
         lastAIStep = .distantPast
         if !winNoticeQueue.isEmpty { startNextWinNotice(now) }

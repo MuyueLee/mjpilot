@@ -77,6 +77,31 @@ class TestSeaBottom(unittest.TestCase):
         for s in list(g.pending):
             g.apply(s, {'kind': 'win'} if s == 1 else {'kind': 'pass'})
         self.assertIn('海底炮', g.win_log[-1]['types'])
+        # 平胡底番 0 + 海底炮 1 番 = 1 番（2 分），结算必须按 1 番计。
+        self.assertEqual(g.win_log[-1]['fan'], 1)
+        g.settle()
+        win_items = [it for it in g.settle_ledger if it.get('kind') == 'win']
+        self.assertEqual(len(win_items), 1)
+        self.assertEqual(win_items[0]['points'], 2)
+        self.assertIn('海底炮 1番', win_items[0]['reason'])
+
+    def test_haidipao_adds_fan_to_da_dui_zi(self):
+        g = fresh(0)
+        # 南家：111筒 222筒 333万 444万 5万，听 5万；大对子 1 番。
+        g.players[1].hand = H((1, [1, 1, 1, 2, 2, 2]), (2, [3, 3, 3, 4, 4, 4, 5]))
+        g.players[0].hand = H((1, [1, 1, 2, 2, 3, 3]), (2, [5, 5, 6, 6, 7, 7, 8]))
+        g.turn, g.drawn = 0, None
+        g.wall = [tid(2, 5)]
+        g._draw_for(0)
+        g.apply(0, {'kind': 'discard', 'tile': tid(2, 5)})
+        for s in list(g.pending):
+            g.apply(s, {'kind': 'win'} if s == 1 else {'kind': 'pass'})
+        self.assertEqual(g.win_log[-1]['types'], ['大对子', '海底炮'])
+        self.assertEqual(g.win_log[-1]['fan'], 2)
+        g.settle()
+        win_items = [it for it in g.settle_ledger if it.get('kind') == 'win']
+        self.assertEqual(win_items[0]['points'], 4)
+        self.assertIn('大对子 海底炮 2番', win_items[0]['reason'])
 
     def test_not_sea_bottom_when_wall_remains(self):
         g = fresh(0)

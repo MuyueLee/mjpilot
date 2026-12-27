@@ -2025,7 +2025,20 @@ public class GameView extends View {
             sb.append(seatLabel(seat, rows, 0))
                     .append(selfdraw ? " 自摸 " : " 点炮胡 ")
                     .append(tileName(w.optInt("tile", -1)));
-            if (!selfdraw) {
+            JSONArray types = w.optJSONArray("types");
+            if (types != null && types.length() > 0) {
+                sb.append("（");
+                for (int t = 0; t < types.length(); t++) {
+                    if (t > 0) sb.append(' ');
+                    sb.append(types.optString(t));
+                }
+                sb.append(' ').append(w.optInt("fan", 0)).append("番");
+                if (!selfdraw) {
+                    int from = w.optInt("from", -1);
+                    if (from >= 0) sb.append(" · ").append(seatLabel(from, rows, 0)).append("放炮");
+                }
+                sb.append("）");
+            } else if (!selfdraw) {
                 int from = w.optInt("from", -1);
                 if (from >= 0) sb.append("（").append(seatLabel(from, rows, 0)).append("放炮）");
             }
@@ -2465,6 +2478,8 @@ public class GameView extends View {
         drawTextL(c, fitText(title, titleMax), x + 54,
                 n.selfdraw ? y + 32 : y + 23);
 
+        int leftSec = (int) Math.max(1, Math.ceil((winNoticeUntil - now) / 1000.0));
+        String continueText = "点击继续 · 剩 " + leftSec + "s";
         if (!n.selfdraw) {
             String sub = n.fromName + " 放炮";
             if (n.names.size() > 1) {
@@ -2472,19 +2487,22 @@ public class GameView extends View {
                         : (n.names.size() == 3 ? "一炮三响" : "一炮多响");
                 sub += " · " + sounds;
             }
-            sub += " · 点击继续";
+            sub += " · " + continueText;
             text(10.5f, C_MUTED, false, false);
             drawTextL(c, fitText(sub, w - 54 - 20), x + 54, y + 45);
         } else {
             text(10.5f, C_MUTED, false, false);
-            drawTextL(c, "点击继续", x + 54, y + 45);
+            drawTextL(c, continueText, x + 54, y + 45);
         }
 
         // 点击播报条可提前继续；5 秒后自动继续。
         hits.add(new Hit(H_WIN_NOTICE, new RectF(x, y, x + w, y + h)));
         c.restore();
 
-        if (now + 80 < winNoticeUntil) postInvalidateDelayed(100);
+        // 必须持续安排下一帧直到截止时刻：若在最后 80ms 内不再排帧，
+        // 视图会停在「看起来还剩 0 秒」的状态，永远不会走到 advanceWinNotice。
+        long leftMs = winNoticeUntil - now;
+        if (leftMs > 0) postInvalidateDelayed(Math.max(16, Math.min(leftMs, 100)));
     }
 
     private boolean animationsEnabled() {

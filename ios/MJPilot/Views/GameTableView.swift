@@ -109,6 +109,7 @@ struct GameTableView: View {
 
                     if let notice = model.winNotice {
                         WinNoticeBlocker(notice: notice, u: u, reduceMotion: reduceMotion,
+                                         remaining: model.winNoticeRemaining,
                                          onContinue: { model.acknowledgeWinNotice() })
                             .id(notice.id)
                     }
@@ -318,6 +319,7 @@ struct WinNoticeBlocker: View {
     let notice: WinNotice
     let u: CGFloat
     let reduceMotion: Bool
+    let remaining: Int
     let onContinue: () -> Void
     @State private var revealed = false
 
@@ -372,7 +374,7 @@ struct WinNoticeBlocker: View {
                         .foregroundColor(Color(hex: 0xFFF4D8))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(notice.subtitle)
+                    Text("\(notice.subtitle) · 剩 \(max(1, remaining))s")
                         .font(.system(size: 10.5 * u, weight: .regular))
                         .foregroundColor(Palette.muted)
                         .lineLimit(1)

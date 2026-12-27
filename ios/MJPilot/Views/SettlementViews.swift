@@ -241,10 +241,11 @@ private struct SummaryPanel: View {
         var parts: [String] = []
         for w in settle.wins {
             let tile = TileNaming.name(w.tile)
+            let fanText = "\(w.types.joined(separator: " ")) \(w.fan)番"
             if w.selfdraw {
-                parts.append("\(state.seatLabel(w.seat)) 自摸 \(tile)")
+                parts.append("\(state.seatLabel(w.seat)) 自摸 \(tile)（\(fanText)）")
             } else {
-                parts.append("\(state.seatLabel(w.seat)) 点炮胡 \(tile)（\(state.seatLabel(w.from))放炮）")
+                parts.append("\(state.seatLabel(w.seat)) 点炮胡 \(tile)（\(fanText) · \(state.seatLabel(w.from))放炮）")
             }
         }
         return "本局胡牌：" + parts.joined(separator: "；")
